@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   UserCheck, Calendar, Clock, CheckCircle2, Award, 
-  Activity, Dumbbell, DollarSign, User, ChevronRight, Sparkles,
+  Activity, Dumbbell, DollarSign, User, ChevronRight, ChevronLeft, Sparkles,
   Phone, PlusCircle, Shield, MessageSquare, Send, X
 } from 'lucide-react';
 import { PtBooking, InBodyMetric, Membership, CoachNote } from '../../types';
@@ -40,6 +40,44 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   // Modal ghi chú cho hội viên
   const [noteTargetMember, setNoteTargetMember] = useState<{ name: string; phone?: string } | null>(null);
   const [noteText, setNoteText] = useState('');
+  const [scheduleDate, setScheduleDate] = useState(new Date().toISOString().split('T')[0]);
+  const [weekOffset, setWeekOffset] = useState(0);
+
+  const timeSlots = [
+    '07:00 - 08:00',
+    '09:00 - 10:00',
+    '15:00 - 16:00',
+    '17:00 - 18:00',
+    '18:00 - 19:00',
+    '19:15 - 20:15',
+    '20:30 - 21:30',
+  ];
+
+  const todayIso = new Date().toISOString().split('T')[0];
+  const normalizeBookingDate = (d: string) => (d === 'Hôm nay' ? todayIso : d);
+
+  // Tính 7 ngày trong tuần đang xem (Thứ 2 -> Chủ Nhật)
+  const weekDays = (() => {
+    const base = new Date();
+    const dayOfWeek = base.getDay(); // 0 = CN, 1 = T2...
+    const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMon + weekOffset * 7);
+    const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
+
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = d.toISOString().split('T')[0];
+      const shortDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+      return {
+        iso,
+        label: dayNames[i],
+        shortDate,
+        isToday: iso === todayIso,
+      };
+    });
+  })();
 
   const normalizePtName = (name: string) =>
     (name || '').replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim();
@@ -266,6 +304,237 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
         )}
       </div>
 
+      {/* ==================== PHẦN 1.5: THỜI KHÓA BIỂU TUẦN & BIỂU ĐỒ GIỜ DẠY THỰC TẾ ==================== */}
+      <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-city-red" />
+              <span>Thời Khóa Biểu Lịch Dạy Tuần (Dữ Liệu Thực Tế)</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Tổng hợp trực tiếp từ các lịch đã đặt với bạn theo từng ngày và khung giờ.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setWeekOffset((w) => w - 1)}
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              title="Tuần trước"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setWeekOffset(0)}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors"
+            >
+              Tuần Này ({weekDays[0].shortDate} - {weekDays[6].shortDate})
+            </button>
+            <button
+              onClick={() => setWeekOffset((w) => w + 1)}
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              title="Tuần sau"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Chú thích màu trạng thái */}
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Đã Xác Nhận
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300">
+            <span className="w-2 h-2 rounded-full bg-amber-500" /> Chờ PT Xác Nhận
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            <span className="w-2 h-2 rounded-full bg-slate-500" /> Đã Hoàn Thành
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-slate-400 border border-dashed border-slate-300">
+            Trống lịch
+          </span>
+        </div>
+
+        {/* Lưới Thời Khóa Biểu 7 ngày x 7 khung giờ */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-900 text-white">
+                <th className="p-3 text-left font-black uppercase text-[10px] rounded-tl-2xl w-28">
+                  Khung Giờ
+                </th>
+                {weekDays.map((day, idx) => (
+                  <th
+                    key={day.iso}
+                    className={`p-2.5 text-center font-bold ${
+                      idx === 6 ? 'rounded-tr-2xl' : ''
+                    } ${day.isToday ? 'bg-city-red text-white' : ''}`}
+                  >
+                    <p className="text-xs font-black">{day.label}</p>
+                    <p className={`text-[10px] font-mono ${day.isToday ? 'text-red-100' : 'text-slate-400'}`}>
+                      {day.shortDate}
+                    </p>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 border border-slate-200">
+              {timeSlots.map((slot) => (
+                <tr key={slot} className="hover:bg-slate-50/50">
+                  <td className="p-2.5 font-mono font-black text-[11px] text-slate-700 bg-slate-50 border-r border-slate-200 whitespace-nowrap">
+                    {slot}
+                  </td>
+                  {weekDays.map((day) => {
+                    const matched = trainerBookings.filter(
+                      (b) => normalizeBookingDate(b.date) === day.iso && b.time.includes(slot)
+                    );
+
+                    return (
+                      <td
+                        key={`${day.iso}-${slot}`}
+                        className={`p-1.5 border-r border-slate-100 align-top min-w-[100px] ${
+                          day.isToday ? 'bg-red-50/20' : ''
+                        }`}
+                      >
+                        {matched.length === 0 ? (
+                          <div className="h-11 rounded-xl border border-dashed border-slate-200 flex items-center justify-center text-[10px] text-slate-300 font-semibold">
+                            Trống
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            {matched.map((item) => (
+                              <div
+                                key={item.id}
+                                title={`${item.memberName} • ${item.goal} (${item.time})`}
+                                className={`px-2 py-1.5 rounded-xl border text-[10px] font-bold leading-tight ${
+                                  item.status === 'PENDING_CONFIRM'
+                                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                    : item.status === 'COMPLETED'
+                                    ? 'bg-slate-100 border-slate-200 text-slate-600'
+                                    : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                }`}
+                              >
+                                <p className="font-black truncate">
+                                  {item.status === 'PENDING_CONFIRM'
+                                    ? '⏳ '
+                                    : item.status === 'COMPLETED'
+                                    ? '✓ '
+                                    : '📅 '}
+                                  {item.memberName}
+                                </p>
+                                <p className="text-[9px] opacity-80 truncate">{item.goal}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Biểu đồ mật độ buổi dạy theo khung giờ (Dữ liệu thật) */}
+        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black text-slate-800 uppercase tracking-wide">
+              📊 Biểu Đồ Mật Độ Lịch Tập Theo Khung Giờ
+            </span>
+            <span className="text-[11px] text-slate-500 font-semibold">
+              Tổng: {trainerBookings.length} buổi trong hệ thống
+            </span>
+          </div>
+          <div className="space-y-2">
+            {timeSlots.map((slot) => {
+              const count = trainerBookings.filter((b) => b.time.includes(slot)).length;
+              const maxCount = Math.max(
+                1,
+                ...timeSlots.map((s) => trainerBookings.filter((b) => b.time.includes(s)).length)
+              );
+              const pct = Math.round((count / maxCount) * 100);
+              return (
+                <div key={`chart-${slot}`} className="flex items-center gap-3 text-xs">
+                  <span className="w-28 font-mono font-bold text-slate-700 shrink-0">{slot}</span>
+                  <div className="flex-1 h-5 bg-white border border-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        count === 0 ? 'bg-transparent' : 'bg-gradient-to-r from-city-red to-amber-500'
+                      }`}
+                      style={{ width: `${count === 0 ? 0 : Math.max(10, pct)}%` }}
+                    />
+                  </div>
+                  <span className="w-16 text-right font-black text-slate-800 shrink-0">
+                    {count} buổi
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Kiểm tra nhanh 1 ngày cụ thể */}
+        <div className="pt-2 border-t border-slate-100 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black text-slate-700 uppercase">
+              Kiểm Tra Nhanh Trạng Thái Ngày Cụ Thể:
+            </span>
+            <input
+              type="date"
+              value={scheduleDate}
+              onChange={(e) => setScheduleDate(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-city-red"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            {timeSlots.map((slot) => {
+              const confirmedInSlot = trainerBookings.find(
+                (b) =>
+                  normalizeBookingDate(b.date) === scheduleDate &&
+                  b.time.includes(slot) &&
+                  (b.status === 'CONFIRMED' || b.status === 'SCHEDULED')
+              );
+              const pendingInSlot = trainerBookings.find(
+                (b) =>
+                  normalizeBookingDate(b.date) === scheduleDate &&
+                  b.time.includes(slot) &&
+                  b.status === 'PENDING_CONFIRM'
+              );
+
+              return (
+                <div
+                  key={slot}
+                  className={`p-3 rounded-2xl border text-center transition-all ${
+                    confirmedInSlot
+                      ? 'bg-red-50 border-red-200 text-red-900'
+                      : pendingInSlot
+                      ? 'bg-amber-50 border-amber-300 text-amber-900'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  }`}
+                >
+                  <p className="font-mono font-black text-xs">{slot}</p>
+                  {confirmedInSlot ? (
+                    <p className="text-[10px] font-bold mt-1 truncate" title={confirmedInSlot.memberName}>
+                      ⛔ Kín: {confirmedInSlot.memberName}
+                    </p>
+                  ) : pendingInSlot ? (
+                    <p className="text-[10px] font-bold mt-1 truncate" title={pendingInSlot.memberName}>
+                      ⏳ Chờ: {pendingInSlot.memberName}
+                    </p>
+                  ) : (
+                    <p className="text-[10px] font-bold mt-1 text-emerald-700">✓ Còn trống</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* ==================== PHẦN 2: LỊCH DẠY KÈM 1-1 (XÁC NHẬN LỊCH -> TẬP XONG TRỪ 1 BUỔI) ==================== */}
       <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
         <div className="flex flex-wrap justify-between items-center gap-2">
@@ -358,17 +627,43 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
                     <span>InBody</span>
                   </button>
 
-                  {b.status === 'PENDING_CONFIRM' ? (
-                    <button
-                      onClick={() => {
-                        if (onConfirmBooking) onConfirmBooking(b.id);
-                      }}
-                      className="flex-1 sm:flex-initial px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black rounded-xl text-xs shadow-md flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Xác Nhận Lịch Tập</span>
-                    </button>
-                  ) : b.status === 'CONFIRMED' || b.status === 'SCHEDULED' ? (
+                  {b.status === 'PENDING_CONFIRM' ? (() => {
+                    const hasConflict = trainerBookings.some(
+                      (other) =>
+                        other.id !== b.id &&
+                        other.date === b.date &&
+                        other.time === b.time &&
+                        (other.status === 'CONFIRMED' || other.status === 'SCHEDULED')
+                    );
+
+                    return (
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        {hasConflict ? (
+                          <span className="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 text-[10px] font-black border border-red-200">
+                            ⚠️ Trùng khung giờ đã xác nhận
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                            ✓ Khung giờ còn trống
+                          </span>
+                        )}
+                        <button
+                          disabled={hasConflict}
+                          onClick={() => {
+                            if (!hasConflict && onConfirmBooking) onConfirmBooking(b.id);
+                          }}
+                          className={`flex-1 sm:flex-initial px-4 py-2 font-black rounded-xl text-xs shadow-md flex items-center justify-center gap-1.5 transition-all ${
+                            hasConflict
+                              ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none'
+                              : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>{hasConflict ? 'Trùng Lịch (Không Thể Xác Nhận)' : 'Xác Nhận Lịch Tập'}</span>
+                        </button>
+                      </div>
+                    );
+                  })() : b.status === 'CONFIRMED' || b.status === 'SCHEDULED' ? (
                     <button
                       onClick={() => onCompleteBooking(b.id)}
                       className="flex-1 sm:flex-initial px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black rounded-xl text-xs shadow-md shadow-emerald-600/30 flex items-center justify-center gap-1.5 transition-all"

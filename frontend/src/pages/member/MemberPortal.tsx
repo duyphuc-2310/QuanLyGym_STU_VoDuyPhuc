@@ -85,6 +85,29 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   const [bookingTime, setBookingTime] = useState('18:00 - 19:00');
   const [bookingGoal, setBookingGoal] = useState('Tăng cơ - Hypertrophy vai & ngực');
 
+  const timeSlots = [
+    '07:00 - 08:00',
+    '09:00 - 10:00',
+    '15:00 - 16:00',
+    '17:00 - 18:00',
+    '18:00 - 19:00',
+    '19:15 - 20:15',
+    '20:30 - 21:30',
+  ];
+
+  const isSlotBusy = (slot: string) => {
+    const cleanSelected = selectedTrainer.replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim().toLowerCase();
+    return ptBookings.some((b) => {
+      const cleanBooked = (b.trainerName || '').replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim().toLowerCase();
+      return (
+        (cleanBooked === cleanSelected || cleanBooked.includes(cleanSelected) || cleanSelected.includes(cleanBooked)) &&
+        b.date === bookingDate &&
+        b.time === slot &&
+        (b.status === 'PENDING_CONFIRM' || b.status === 'CONFIRMED' || b.status === 'SCHEDULED')
+      );
+    });
+  };
+
   const myBookings = ptBookings.filter(
     (b) =>
       (member.memberPhone && b.memberPhone === member.memberPhone) ||
@@ -361,16 +384,20 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-700 uppercase mb-1">Khung Giờ Rảnh:</label>
+                      <label className="block font-bold text-slate-700 uppercase mb-1">Khung Giờ Rảnh (Theo HLV):</label>
                       <select
                         value={bookingTime}
                         onChange={(e) => setBookingTime(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
                       >
-                        <option value="17:00 - 18:00">17:00 - 18:00 (Trống)</option>
-                        <option value="18:00 - 19:00">18:00 - 19:00 (Khuyên dùng)</option>
-                        <option value="19:15 - 20:15">19:15 - 20:15 (Trống)</option>
-                        <option value="20:30 - 21:30">20:30 - 21:30 (Trống)</option>
+                        {timeSlots.map((slot) => {
+                          const busy = isSlotBusy(slot);
+                          return (
+                            <option key={slot} value={slot} disabled={busy}>
+                              {slot} {busy ? '(Đã kín lịch)' : '(Còn trống)'}
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
                   </div>
