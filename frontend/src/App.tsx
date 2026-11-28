@@ -1001,6 +1001,8 @@ export default function App() {
                     checkinLogs={checkinLogs}
                     onCheckinSuccess={handleCheckinSuccess}
                     onUpdateLeadStatus={handleUpdateLeadStatus}
+                    onSyncLead={handleRegisterTrial}
+                    onSyncMembership={handleAddMembership}
                   />
                 )}
                 {currentTab === 'memberships' && (
@@ -1147,6 +1149,8 @@ export default function App() {
                     checkinLogs={checkinLogs}
                     onCheckinSuccess={handleCheckinSuccess}
                     onUpdateLeadStatus={handleUpdateLeadStatus}
+                    onSyncLead={handleRegisterTrial}
+                    onSyncMembership={handleAddMembership}
                   />
                 )}
                 {currentTab === 'memberships' && (

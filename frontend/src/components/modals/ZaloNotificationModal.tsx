@@ -149,9 +149,9 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                       </p>
                       <div className="inline-block p-2 bg-white rounded-xl border border-slate-200 shadow-inner">
                         <QRCodeSVG
-                          value={`CITYGYM|${message.contractCode || message.ticketCode || ''}|${message.recipientPhone}`}
-                          size={136}
-                          level="M"
+                          value={`CG|H|${message.contractCode || message.ticketCode || ''}|${message.recipientName}|${message.recipientPhone}|${message.customData?.packageName || 'CityVIP 12 Tháng'}`}
+                          size={140}
+                          level="L"
                         />
                       </div>
                       <p className="font-mono font-black text-xs text-slate-900">
@@ -220,9 +220,13 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                       </p>
                       <div className="inline-block p-2 bg-white rounded-xl border border-slate-200 shadow-inner">
                         <QRCodeSVG
-                          value={message.ticketCode || message.contractCode || message.recipientPhone}
-                          size={140}
-                          level="M"
+                          value={
+                            message.templateType === 'CONTRACT_ACTIVATED'
+                              ? `CG|P|${message.ticketCode || message.contractCode || ''}|${message.recipientName}|${message.recipientPhone}|${message.customData?.packageName || 'Gói Hội Viên'}`
+                              : `CG|T|${message.ticketCode || 'TRIAL-2026'}|${message.recipientName}|${message.recipientPhone}|${new Date().toISOString().split('T')[0]}`
+                          }
+                          size={144}
+                          level="L"
                         />
                       </div>
                       <p className="font-mono font-black text-xs text-slate-900">

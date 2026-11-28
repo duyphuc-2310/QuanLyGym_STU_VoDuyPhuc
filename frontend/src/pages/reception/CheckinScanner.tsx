@@ -12,6 +12,8 @@ interface CheckinScannerProps {
   checkinLogs: CheckInLog[];
   onCheckinSuccess: (log: CheckInLog) => void;
   onUpdateLeadStatus: (ticketCode: string, status: any) => void;
+  onSyncLead?: (lead: Lead) => void;
+  onSyncMembership?: (m: Membership) => void;
 }
 
 export const CheckinScanner: React.FC<CheckinScannerProps> = ({
@@ -20,6 +22,8 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
   checkinLogs,
   onCheckinSuccess,
   onUpdateLeadStatus,
+  onSyncLead,
+  onSyncMembership,
 }) => {
   const [scanInput, setScanInput] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -90,17 +94,39 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     const timeStr = new Date().toLocaleTimeString('vi-VN');
     setLastScannedCode(val);
 
-    // Parse structured QR payload: CITYGYM|<contractCode>|<phone>|<timestamp>
+    // Parse structured QR payload:
+    // - CG|T|<ticketCode>|<name>|<phone>|<date>
+    // - CG|P|<orderCode>|<name>|<phone>|<packageName>
+    // - CG|H|<contractCode>|<name>|<phone>|<packageName>|<endDate>|<remainingSessions>
+    // - CITYGYM|<contractCode>|<phone>|<timestamp>
+    let parsedType: 'T' | 'P' | 'H' | null = null;
     let parsedCode = val;
+    let parsedName = '';
     let parsedPhone = val;
-    if (val.toUpperCase().startsWith('CITYGYM|')) {
+    let parsedExtra = '';
+    let parsedEndDate = '';
+    let parsedSessions = 0;
+
+    if (val.toUpperCase().startsWith('CG|')) {
+      const parts = val.split('|');
+      const kind = (parts[1] || '').toUpperCase();
+      if (kind === 'T' || kind === 'P' || kind === 'H') parsedType = kind;
+      parsedCode = (parts[2] || '').trim();
+      parsedName = (parts[3] || '').trim();
+      parsedPhone = (parts[4] || '').trim();
+      parsedExtra = (parts[5] || '').trim();
+      parsedEndDate = (parts[6] || '').trim();
+      parsedSessions = parseInt(parts[7] || '0', 10) || 0;
+      setLastScannedCode(parsedCode || val);
+    } else if (val.toUpperCase().startsWith('CITYGYM|')) {
       const parts = val.split('|');
       parsedCode = (parts[1] || '').trim();
       parsedPhone = (parts[2] || '').trim();
+      setLastScannedCode(parsedCode || val);
     }
 
-    // 1. Kiểm tra nếu là Vé tập thử E-Pass (TRIAL-...)
-    if (parsedCode.toUpperCase().includes('TRIAL-') || parsedCode.toUpperCase().startsWith('TRIAL')) {
+    // 1. Kiểm tra nếu là Vé tập thử E-Pass (TRIAL-... hoặc CG|T|...)
+    if (parsedType === 'T' || parsedCode.toUpperCase().includes('TRIAL-') || parsedCode.toUpperCase().startsWith('TRIAL')) {
       const lead = leads.find((l) => l.ticketCode.toUpperCase() === parsedCode.toUpperCase());
       if (lead) {
         const result = {
@@ -121,6 +147,37 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           type: 'TẬP THỬ',
           status: 'SUCCESS',
           note: `Vé ${lead.ticketCode} check-in hợp lệ`,
+          time: timeStr,
+        });
+      } else if (parsedType === 'T' && parsedName && parsedPhone) {
+        // Cross-device QR: Khách đăng ký trên máy khác -> tự động đồng bộ vào CRM thiết bị Lễ tân & cho phép Check-in!
+        const syncedLead: Lead = {
+          id: Date.now(),
+          ticketCode: parsedCode,
+          fullName: parsedName,
+          phone: parsedPhone,
+          service: 'Vé Tập Thử E-Pass 0Đ (Quét QR Zalo)',
+          status: 'TRIAL_CHECKED_IN',
+          date: parsedExtra || new Date().toISOString().split('T')[0],
+        };
+        if (onSyncLead) onSyncLead(syncedLead);
+
+        setActiveResult({
+          status: 'SUCCESS',
+          name: parsedName,
+          phone: parsedPhone,
+          title: 'VÉ TẬP THỬ 03 NGÀY HỢP LỆ (ĐỒNG BỘ QR)',
+          detail: `Mã vé ${parsedCode} hợp lệ từ tin nhắn Zalo / Landing Page.`,
+          subDetail: 'Đã tự động đồng bộ thông tin khách vào danh sách CRM Lễ tân.',
+        });
+        playSound('SUCCESS');
+        triggerFlash('SUCCESS');
+        onCheckinSuccess({
+          id: Date.now(),
+          name: parsedName,
+          type: 'TẬP THỬ',
+          status: 'SUCCESS',
+          note: `Vé ${parsedCode} check-in hợp lệ (QR Zalo)`,
           time: timeStr,
         });
       } else {
@@ -146,60 +203,78 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
       return;
     }
 
-    // 2. Kiểm tra nếu là Mã đơn thanh toán VietQR (PAY-...)
-    if (parsedCode.toUpperCase().startsWith('PAY-')) {
+    // 2. Kiểm tra nếu là Mã đơn thanh toán VietQR (PAY-... hoặc CG|P|...)
+    if (parsedType === 'P' || parsedCode.toUpperCase().startsWith('PAY-')) {
       const lead = leads.find((l) => l.ticketCode.toUpperCase() === parsedCode.toUpperCase());
-      if (lead) {
-        const activeM = memberships.find(
-          (m) => m.memberPhone === lead.phone && m.status === 'ACTIVE'
-        );
-        if (activeM) {
-          setActiveResult({
-            status: 'SUCCESS',
-            name: activeM.memberName,
-            phone: activeM.memberPhone,
-            title: 'CHECK-IN HỘI VIÊN THÀNH CÔNG',
-            detail: `Gói tập: ${activeM.packageName} (Hợp đồng ${activeM.contractCode}).`,
-            subDetail: `Số buổi PT 1-1 còn lại: ${activeM.remainingSessions} buổi.`,
-          });
-          playSound('SUCCESS');
-          triggerFlash('SUCCESS');
-          onCheckinSuccess({
+      const targetPhone = lead?.phone || parsedPhone;
+      const targetName = lead?.fullName || parsedName || 'Khách Mua Gói';
+      const targetPkg = lead?.packageName || lead?.service || parsedExtra || 'Gói Hội Viên';
+
+      const activeM = memberships.find(
+        (m) => m.memberPhone === targetPhone && m.status === 'ACTIVE'
+      );
+      if (activeM) {
+        setActiveResult({
+          status: 'SUCCESS',
+          name: activeM.memberName,
+          phone: activeM.memberPhone,
+          title: 'CHECK-IN HỘI VIÊN THÀNH CÔNG',
+          detail: `Gói tập: ${activeM.packageName} (Hợp đồng ${activeM.contractCode}).`,
+          subDetail: `Số buổi PT 1-1 còn lại: ${activeM.remainingSessions} buổi.`,
+        });
+        playSound('SUCCESS');
+        triggerFlash('SUCCESS');
+        onCheckinSuccess({
+          id: Date.now(),
+          name: activeM.memberName,
+          type: 'HỘI VIÊN',
+          status: 'SUCCESS',
+          note: `${activeM.packageName} check-in hợp lệ`,
+          time: timeStr,
+          contractCode: activeM.contractCode,
+        });
+        if (rawVal === undefined) setScanInput('');
+        return;
+      }
+
+      if (lead || (parsedType === 'P' && parsedName && parsedPhone)) {
+        if (!lead && onSyncLead) {
+          onSyncLead({
             id: Date.now(),
-            name: activeM.memberName,
-            type: 'HỘI VIÊN',
-            status: 'SUCCESS',
-            note: `${activeM.packageName} check-in hợp lệ`,
-            time: timeStr,
-            contractCode: activeM.contractCode,
-          });
-        } else {
-          setActiveResult({
-            status: 'SUCCESS',
-            name: lead.fullName,
-            phone: lead.phone,
-            title: 'ĐÃ THANH TOÁN VIETQR (CHỜ DUYỆT HĐ)',
-            detail: `Khách đã thanh toán ${lead.packageName || lead.service} (${lead.ticketCode}).`,
-            subDetail: 'Lễ tân/Admin có thể duyệt cấp tài khoản trong mục Lead CRM.',
-          });
-          playSound('SUCCESS');
-          triggerFlash('SUCCESS');
-          onCheckinSuccess({
-            id: Date.now(),
-            name: lead.fullName,
-            type: 'HỘI VIÊN',
-            status: 'SUCCESS',
-            note: `Đơn ${lead.ticketCode} đã trả VietQR - Check-in tại quầy`,
-            time: timeStr,
+            ticketCode: parsedCode,
+            fullName: targetName,
+            phone: targetPhone,
+            service: targetPkg,
+            packageName: targetPkg,
+            status: 'PAID_PENDING_APPROVAL',
+            date: new Date().toISOString().split('T')[0],
           });
         }
+        setActiveResult({
+          status: 'SUCCESS',
+          name: targetName,
+          phone: targetPhone,
+          title: 'ĐÃ THANH TOÁN VIETQR (CHỜ DUYỆT HĐ)',
+          detail: `Khách đã thanh toán ${targetPkg} (${parsedCode}).`,
+          subDetail: 'Lễ tân/Admin có thể duyệt cấp tài khoản trong mục Lead CRM.',
+        });
+        playSound('SUCCESS');
+        triggerFlash('SUCCESS');
+        onCheckinSuccess({
+          id: Date.now(),
+          name: targetName,
+          type: 'HỘI VIÊN',
+          status: 'SUCCESS',
+          note: `Đơn ${parsedCode} đã trả VietQR - Check-in tại quầy`,
+          time: timeStr,
+        });
         if (rawVal === undefined) setScanInput('');
         return;
       }
     }
 
-    // 3. Kiểm tra nếu là Hội viên (quét QR Token, Mã HĐ HD-..., hoặc nhập SĐT)
-    const member = memberships.find(
+    // 3. Kiểm tra nếu là Hội viên (quét QR Token, Mã HĐ HD-..., CG|H|..., hoặc nhập SĐT)
+    let member = memberships.find(
       (m) =>
         (parsedPhone && m.memberPhone === parsedPhone) ||
         (parsedCode && m.contractCode.toUpperCase() === parsedCode.toUpperCase()) ||
@@ -208,6 +283,27 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         val.toLowerCase() === 'member' ||
         val.includes('CITYGYM-MEMBER-PHUC')
     );
+
+    // Cross-device QR cho Hợp đồng chính thức (CG|H|HD-...|Ten|SDT|Goi|EndDate|Sessions)
+    if (!member && parsedType === 'H' && parsedCode && parsedName && parsedPhone) {
+      const syncedMember: Membership = {
+        id: Date.now(),
+        contractCode: parsedCode,
+        memberName: parsedName,
+        memberPhone: parsedPhone,
+        packageName: parsedExtra || 'CityVIP 12 Tháng',
+        packagePrice: 5800000,
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: parsedEndDate || new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
+        remainingSessions: parsedSessions || 0,
+        totalSessions: parsedSessions || 0,
+        status: 'ACTIVE',
+        maxFreezeDays: 60,
+        frozenDaysUsed: 0,
+      };
+      if (onSyncMembership) onSyncMembership(syncedMember);
+      member = syncedMember;
+    }
 
     if (member) {
       if (member.status === 'FROZEN') {

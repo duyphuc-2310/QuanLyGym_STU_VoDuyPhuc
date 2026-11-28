@@ -1634,7 +1634,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className="bg-white p-4 rounded-2xl shadow-inner space-y-2 text-slate-900">
               <div className="w-40 h-40 mx-auto flex items-center justify-center">
-                <QRCodeSVG value={ticketData.code} size={156} level="M" />
+                <QRCodeSVG
+                  value={`CG|T|${ticketData.code}|${ticketData.name}|${ticketData.phone}|${new Date().toISOString().split('T')[0]}`}
+                  size={156}
+                  level="L"
+                />
               </div>
               <p className="font-mono font-black text-base text-[#DC2626] tracking-wider">{ticketData.code}</p>
               <p className="text-[10px] text-slate-500">Xuất trình mã này tại quầy Lễ tân hoặc cổng xoay để quét vào tập.</p>

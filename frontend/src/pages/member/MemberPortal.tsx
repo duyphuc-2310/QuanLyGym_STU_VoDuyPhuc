@@ -167,9 +167,9 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
               <div className="w-44 h-44 mx-auto flex items-center justify-center">
                 <QRCodeSVG
                   key={qrTokenKey}
-                  value={`CITYGYM|${member.contractCode}|${member.memberPhone}|${qrTokenKey}`}
+                  value={`CG|H|${member.contractCode}|${member.memberName}|${member.memberPhone}|${member.packageName}|${member.endDate}|${member.remainingSessions}|${qrTokenKey}`}
                   size={172}
-                  level="M"
+                  level="L"
                 />
               </div>
 
