@@ -92,7 +92,7 @@ export interface CheckInLog {
   contractCode?: string;
 }
 
-export type BookingStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type BookingStatus = 'PENDING_CONFIRM' | 'CONFIRMED' | 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 
 export interface PtBooking {
   id: number;
@@ -104,6 +104,15 @@ export interface PtBooking {
   status: BookingStatus;
   goal: string;
   notes?: string;
+}
+
+export interface CoachNote {
+  id: number;
+  memberName: string;
+  memberPhone?: string;
+  trainerName: string;
+  content: string;
+  createdAt: string;
 }
 
 export interface InBodyMetric {

@@ -28,7 +28,9 @@ export type SyncEventType =
   | 'ACCOUNT_UPSERT'
   | 'ACCOUNT_TOGGLE'
   | 'BOOKING_ADD'
-  | 'BOOKING_COMPLETE';
+  | 'BOOKING_CONFIRM'
+  | 'BOOKING_COMPLETE'
+  | 'COACH_NOTE_ADD';
 
 export interface SyncMessage {
   senderId: string;

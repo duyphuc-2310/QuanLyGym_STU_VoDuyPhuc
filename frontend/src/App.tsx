@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   User, UserRole, PortalType, Membership, Lead, 
-  CheckInLog, PtBooking, InBodyMetric, SystemAccount, ZaloZnsMessage 
+  CheckInLog, PtBooking, InBodyMetric, SystemAccount, ZaloZnsMessage, CoachNote 
 } from './types';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LandingPage } from './pages/public/LandingPage';
@@ -249,6 +249,23 @@ export default function App() {
     return INITIAL_PT_BOOKINGS;
   });
 
+  const [coachNotes, setCoachNotes] = useState<CoachNote[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_coach_notes');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [
+      {
+        id: 1,
+        memberName: 'Võ Duy Phúc',
+        memberPhone: '0901234567',
+        trainerName: 'Nguyễn Minh Tuấn (PT)',
+        content: 'Buổi tới tăng tạ Bench Press lên 40kg x 8 reps, chú ý giữ lưng thẳng và bổ sung 25g đạm sau tập.',
+        createdAt: '10:30 28/11',
+      },
+    ];
+  });
+
   // TỰ ĐỘNG LƯU VÀO LOCALSTORAGE
   useEffect(() => {
     try {
@@ -279,6 +296,12 @@ export default function App() {
       localStorage.setItem('citygym_pt_bookings', JSON.stringify(ptBookings));
     } catch (e) {}
   }, [ptBookings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_coach_notes', JSON.stringify(coachNotes));
+    } catch (e) {}
+  }, [coachNotes]);
 
   useEffect(() => {
     try {
@@ -446,12 +469,33 @@ export default function App() {
         case 'BOOKING_ADD': {
           const incomingB = msg.payload as PtBooking;
           setPtBookings((prev) => (prev.some((b) => b.id === incomingB.id) ? prev : [incomingB, ...prev]));
+          if (isLive) {
+            showToast(`Lịch tập mới: ${incomingB.memberName} với ${incomingB.trainerName}`, '📅 Đặt Lịch PT Mới', 'info');
+          }
+          break;
+        }
+        case 'BOOKING_CONFIRM': {
+          const { bookingId } = msg.payload || {};
+          if (bookingId) {
+            setPtBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status: 'CONFIRMED' } : b)));
+            if (isLive) {
+              showToast('Huấn luyện viên vừa xác nhận lịch tập của bạn!', '✅ PT Đã Xác Nhận Lịch', 'success');
+            }
+          }
           break;
         }
         case 'BOOKING_COMPLETE': {
           const { bookingId } = msg.payload || {};
           if (bookingId) {
             setPtBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status: 'COMPLETED' } : b)));
+          }
+          break;
+        }
+        case 'COACH_NOTE_ADD': {
+          const incomingNote = msg.payload as CoachNote;
+          setCoachNotes((prev) => (prev.some((n) => n.id === incomingNote.id) ? prev : [incomingNote, ...prev]));
+          if (isLive) {
+            showToast(`${incomingNote.trainerName} đã gửi ghi chú cho ${incomingNote.memberName}`, '📝 Ghi Chú Mới Từ HLV', 'info');
           }
           break;
         }
@@ -1022,6 +1066,21 @@ export default function App() {
     );
   };
 
+  const handleConfirmBooking = (bookingId: number) => {
+    const booking = ptBookings.find((b) => b.id === bookingId);
+    setPtBookings((prev) =>
+      prev.map((b) => (b.id === bookingId ? { ...b, status: 'CONFIRMED' } : b))
+    );
+    publishSyncEvent('BOOKING_CONFIRM', { bookingId });
+    if (booking) {
+      showToast(
+        `Đã xác nhận lịch tập cho ${booking.memberName} (${booking.time} - ${booking.date})!`,
+        '✅ Đã Xác Nhận Lịch Tập',
+        'success'
+      );
+    }
+  };
+
   const handleCompleteBooking = (bookingId: number) => {
     const booking = ptBookings.find((b) => b.id === bookingId);
     setPtBookings((prev) =>
@@ -1030,37 +1089,49 @@ export default function App() {
     publishSyncEvent('BOOKING_COMPLETE', { bookingId });
     if (booking) {
       setMemberships((prev) =>
-        prev.map((m) =>
-          m.memberName === booking.memberName
-            ? { ...m, remainingSessions: Math.max(0, m.remainingSessions - 1) }
-            : m
-        )
+        prev.map((m) => {
+          const isMatch =
+            (booking.memberPhone && m.memberPhone === booking.memberPhone) ||
+            m.memberName.toLowerCase() === booking.memberName.toLowerCase();
+          if (!isMatch) return m;
+          const updated = { ...m, remainingSessions: Math.max(0, m.remainingSessions - 1) };
+          publishSyncEvent('MEMBERSHIP_UPSERT', updated);
+          return updated;
+        })
       );
-      showToast(`Đã xác nhận hoàn thành buổi tập và trừ 1 buổi cho ${booking.memberName}!`, 'Trừ Buổi PT', 'info');
+      showToast(
+        `Đã hoàn thành buổi tập & trừ 1 buổi cho ${booking.memberName} (+150.000đ hoa hồng)!`,
+        'Hoàn Thành & Trừ Buổi PT',
+        'success'
+      );
     }
   };
 
-  // Dữ liệu hội viên phục vụ hiển thị thẻ Cổng Hội Viên
-  const currentMemberData: Membership = memberships.find(
-    (m) =>
-      (currentUser && m.memberName.toLowerCase() === currentUser.name.toLowerCase()) ||
-      (currentUser && m.memberPhone === currentUser.phone)
-  ) || {
-    id: currentUser ? currentUser.id : Date.now(),
-    contractCode: 'HD-2026-MEMBER',
-    memberName: currentUser ? currentUser.name : (pendingMemberUser?.name || 'Võ Duy Phúc'),
-    memberPhone: currentUser ? currentUser.phone : (pendingMemberUser?.phone || '0901234567'),
-    packageName: 'CityVIP 12 Tháng',
-    packagePrice: 5800000,
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
-    remainingSessions: 20,
-    totalSessions: 20,
-    status: 'ACTIVE',
-    maxFreezeDays: 60,
-    frozenDaysUsed: 0,
-    assignedPtName: 'Nguyễn Minh Tuấn (PT)',
+  const handleAddCoachNote = (note: CoachNote) => {
+    setCoachNotes((prev) => [note, ...prev]);
+    publishSyncEvent('COACH_NOTE_ADD', note);
+    showToast(`Đã gửi ghi chú cho hội viên ${note.memberName} & đồng bộ Realtime!`, '📝 Đã Gửi Ghi Chú', 'success');
   };
+
+  // Dữ liệu hội viên phục vụ hiển thị thẻ Cổng Hội Viên (Ưu tiên khớp theo Tên trước, sau đó SĐT)
+  const currentMemberData: Membership =
+    (currentUser &&
+      memberships.find((m) => m.memberName.trim().toLowerCase() === currentUser.name.trim().toLowerCase())) ||
+    (currentUser && memberships.find((m) => m.memberPhone === currentUser.phone)) || {
+      id: currentUser ? currentUser.id : Date.now(),
+      contractCode: 'HD-2026-MEMBER',
+      memberName: currentUser ? currentUser.name : (pendingMemberUser?.name || 'Hội Viên Mới'),
+      memberPhone: currentUser ? currentUser.phone : (pendingMemberUser?.phone || '0901234567'),
+      packageName: 'CityBasic 1 Tháng',
+      packagePrice: 650000,
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
+      remainingSessions: 0,
+      totalSessions: 0,
+      status: 'ACTIVE',
+      maxFreezeDays: 0,
+      frozenDaysUsed: 0,
+    };
 
   // ==================== ĐỊNH TUYẾN URL HASH BẢO MẬT DOANH NGHIỆP ====================
   const isAuthAdminRoute = 
@@ -1132,6 +1203,8 @@ export default function App() {
                     member={currentMemberData}
                     onBookPtSession={handleBookPtSession}
                     ptBookings={ptBookings}
+                    coachNotes={coachNotes}
+                    trainers={systemAccounts}
                   />
                 )}
                 {currentTab === 'nutrition' && (
@@ -1263,11 +1336,17 @@ export default function App() {
               >
                 {currentTab === 'pt_portal' && (
                   <TrainerPortal
+                    currentTrainerName={authorizedUser.name}
+                    currentTrainerRole={authorizedUser.role}
+                    currentTrainerDept={authorizedUser.department}
                     memberships={memberships}
                     ptBookings={ptBookings}
+                    coachNotes={coachNotes}
+                    onConfirmBooking={handleConfirmBooking}
                     onCompleteBooking={handleCompleteBooking}
                     onSaveInBodyMetric={(m) => console.log('InBody:', m)}
                     onAddBooking={handleBookPtSession}
+                    onAddCoachNote={handleAddCoachNote}
                   />
                 )}
                 {currentTab === 'nutrition' && (
@@ -1365,11 +1444,17 @@ export default function App() {
                 )}
                 {currentTab === 'pt_portal' && (
                   <TrainerPortal
+                    currentTrainerName={authorizedUser.name}
+                    currentTrainerRole={authorizedUser.role}
+                    currentTrainerDept={authorizedUser.department}
                     memberships={memberships}
                     ptBookings={ptBookings}
+                    coachNotes={coachNotes}
+                    onConfirmBooking={handleConfirmBooking}
                     onCompleteBooking={handleCompleteBooking}
                     onSaveInBodyMetric={(m) => console.log('InBody:', m)}
                     onAddBooking={handleBookPtSession}
+                    onAddCoachNote={handleAddCoachNote}
                   />
                 )}
                 {currentTab === 'member_portal' && (
@@ -1377,6 +1462,8 @@ export default function App() {
                     member={currentMemberData}
                     onBookPtSession={handleBookPtSession}
                     ptBookings={ptBookings}
+                    coachNotes={coachNotes}
+                    trainers={systemAccounts}
                   />
                 )}
                 {currentTab === 'nutrition' && (

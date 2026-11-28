@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, RefreshCw, Calendar, Clock, User,
   ShieldCheck, Activity, Award, Flame, CheckCircle2, ChevronRight,
-  Camera, Utensils, Sparkles
+  Camera, Utensils, Sparkles, MessageSquare
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Membership, PtBooking, InBodyMetric } from '../../types';
+import { Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount } from '../../types';
 import { SmartNutritionPlanner } from '../../components/nutrition/SmartNutritionPlanner';
 import { InBodyProgression } from '../../components/member/InBodyProgression';
 
@@ -13,12 +13,16 @@ interface MemberPortalProps {
   member: Membership;
   onBookPtSession: (newBooking: PtBooking) => void;
   ptBookings: PtBooking[];
+  coachNotes?: CoachNote[];
+  trainers?: SystemAccount[];
 }
 
 export const MemberPortal: React.FC<MemberPortalProps> = ({
   member,
   onBookPtSession,
   ptBookings,
+  coachNotes = [],
+  trainers = [],
 }) => {
   // Main view navigation: 'CARD_AND_PT' | 'NUTRITION_AI'
   const [activeMainView, setActiveMainView] = useState<'CARD_AND_PT' | 'NUTRITION_AI'>('CARD_AND_PT');
@@ -41,10 +45,36 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   }, []);
 
   // PT Booking state
-  const [selectedTrainer, setSelectedTrainer] = useState('Nguyễn Minh Tuấn (PT)');
-  const [bookingDate, setBookingDate] = useState('2026-11-21');
+  const hasPtPackage = member.totalSessions > 0;
+  const trainerOptions = trainers.length > 0
+    ? trainers.filter((t) => t.role === 'TRAINER' && t.status === 'ACTIVE').map((t) => ({
+        value: `${t.name} (PT)`,
+        label: `${t.name} (${t.department || 'HLV PT'})`,
+      }))
+    : [
+        { value: 'Nguyễn Minh Tuấn (PT)', label: 'Nguyễn Minh Tuấn (Tăng cơ - NASM)' },
+        { value: 'Trần Hoàng Yến (PT)', label: 'Trần Hoàng Yến (Siết mỡ - ACE)' },
+        { value: 'Lê Văn Hùng (PT)', label: 'Lê Văn Hùng (Functional & Phục hồi)' },
+      ];
+
+  const [selectedTrainer, setSelectedTrainer] = useState(
+    member.assignedPtName || (trainerOptions[0]?.value || 'Nguyễn Minh Tuấn (PT)')
+  );
+  const [bookingDate, setBookingDate] = useState(new Date().toISOString().split('T')[0]);
   const [bookingTime, setBookingTime] = useState('18:00 - 19:00');
   const [bookingGoal, setBookingGoal] = useState('Tăng cơ - Hypertrophy vai & ngực');
+
+  const myBookings = ptBookings.filter(
+    (b) =>
+      (member.memberPhone && b.memberPhone === member.memberPhone) ||
+      b.memberName.toLowerCase() === member.memberName.toLowerCase()
+  );
+
+  const myCoachNotes = coachNotes.filter(
+    (n) =>
+      (member.memberPhone && n.memberPhone === member.memberPhone) ||
+      n.memberName.toLowerCase() === member.memberName.toLowerCase()
+  );
 
   // InBody biometrics sample
   const [inbody] = useState<InBodyMetric>({
@@ -73,7 +103,7 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
         b.trainerName === selectedTrainer &&
         b.date === bookingDate &&
         b.time === bookingTime &&
-        b.status === 'SCHEDULED'
+        (b.status === 'PENDING_CONFIRM' || b.status === 'CONFIRMED' || b.status === 'SCHEDULED')
     );
 
     if (hasConflict) {
@@ -90,12 +120,11 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
       trainerName: selectedTrainer,
       date: bookingDate,
       time: bookingTime,
-      status: 'SCHEDULED',
+      status: 'PENDING_CONFIRM',
       goal: bookingGoal,
     };
 
     onBookPtSession(newBooking);
-    alert(`Đặt lịch tập 1-1 với ${selectedTrainer} thành công!\nThời gian: ${bookingTime} (${bookingDate})`);
   };
 
   return (
@@ -207,79 +236,175 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
           {/* Right: PT Booking & InBody Progress */}
           <div className="lg:col-span-7 space-y-6">
 
-            {/* PT Booking Form */}
-            <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-red-50 text-city-red flex items-center justify-center">
-                  <Calendar className="w-4 h-4" />
+            {/* PT Booking Form (Chỉ hiển thị cho gói có buổi tập PT 1-1) */}
+            {hasPtPackage ? (
+              <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-red-50 text-city-red flex items-center justify-center">
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-slate-900 text-base">Đặt Lịch Kèm 1-1 Với Huấn Luyện Viên</h3>
+                      <p className="text-xs text-slate-500">
+                        Gói của bạn còn <strong className="text-city-red">{member.remainingSessions} / {member.totalSessions}</strong> buổi PT 1-1
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-black text-slate-900 text-base">Đặt Lịch Kèm 1-1 Với Huấn Luyện Viên</h3>
-                  <p className="text-xs text-slate-500">Tự động chống trùng lịch theo thời gian thực</p>
+
+                <form onSubmit={handleBookingSubmit} className="space-y-4 text-xs pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 uppercase mb-1">Chọn Huấn Luyện Viên (PT):</label>
+                      <select
+                        value={selectedTrainer}
+                        onChange={(e) => setSelectedTrainer(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
+                      >
+                        {trainerOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 uppercase mb-1">Mục Tiêu Tập Luyện:</label>
+                      <input
+                        type="text"
+                        value={bookingGoal}
+                        onChange={(e) => setBookingGoal(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 uppercase mb-1">Ngày Tập:</label>
+                      <input
+                        type="date"
+                        value={bookingDate}
+                        onChange={(e) => setBookingDate(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 uppercase mb-1">Khung Giờ Rảnh:</label>
+                      <select
+                        value={bookingTime}
+                        onChange={(e) => setBookingTime(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
+                      >
+                        <option value="17:00 - 18:00">17:00 - 18:00 (Trống)</option>
+                        <option value="18:00 - 19:00">18:00 - 19:00 (Khuyên dùng)</option>
+                        <option value="19:15 - 20:15">19:15 - 20:15 (Trống)</option>
+                        <option value="20:30 - 21:30">20:30 - 21:30 (Trống)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-black rounded-xl text-xs shadow-md shadow-city-red/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Gửi Yêu Cầu Đặt Lịch Huấn Luyện Viên</span>
+                  </button>
+                </form>
+
+                {/* Lịch tập PT của hội viên & trạng thái PT xác nhận */}
+                {myBookings.length > 0 && (
+                  <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                    <p className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
+                      Lịch Tập PT Đã Đặt ({myBookings.length})
+                    </p>
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {myBookings.map((b) => (
+                        <div key={b.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <p className="font-bold text-slate-900">{b.trainerName}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {b.time} • {b.date} • {b.goal}
+                            </p>
+                          </div>
+                          <div className="shrink-0">
+                            {b.status === 'PENDING_CONFIRM' && (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
+                                ⏳ Chờ PT Xác Nhận
+                              </span>
+                            )}
+                            {(b.status === 'CONFIRMED' || b.status === 'SCHEDULED') && (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                ✅ PT Đã Xác Nhận
+                              </span>
+                            )}
+                            {b.status === 'COMPLETED' && (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-200 text-slate-700">
+                                🏁 Hoàn Thành (-1 buổi)
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200 flex items-start gap-3.5 text-xs">
+                <div className="w-10 h-10 rounded-2xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center shrink-0 shadow-sm">
+                  <Dumbbell className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-black text-slate-900 text-sm">Gói Tập Tự Do 24/7 ({member.packageName})</h3>
+                  <p className="text-slate-600 leading-relaxed">
+                    Tài khoản của bạn thuộc gói tập tự do không kèm buổi PT 1-1. Bạn có thể sử dụng <strong>Thẻ QR 60s</strong> để mở cửa phòng tập 24/7, theo dõi chỉ số <strong>InBody</strong> và dùng <strong>AI Dinh Dưỡng</strong>. Liên hệ Lễ tân nếu bạn muốn nâng cấp gói có HLV kèm riêng!
+                  </p>
                 </div>
               </div>
+            )}
 
-              <form onSubmit={handleBookingSubmit} className="space-y-4 text-xs pt-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Chọn Huấn Luyện Viên (PT):</label>
-                    <select
-                      value={selectedTrainer}
-                      onChange={(e) => setSelectedTrainer(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
-                    >
-                      <option value="Nguyễn Minh Tuấn (PT)">Nguyễn Minh Tuấn (Tăng cơ - NASM)</option>
-                      <option value="Trần Hoàng Yến (PT)">Trần Hoàng Yến (Siết mỡ - ACE)</option>
-                      <option value="Lê Văn Hùng (PT)">Lê Văn Hùng (Functional & Phục hồi)</option>
-                    </select>
+            {/* Ghi chú & Dặn dò từ Huấn Luyện Viên (Đồng bộ Realtime) */}
+            {(hasPtPackage || myCoachNotes.length > 0) && (
+              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <MessageSquare className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-slate-900 text-base">Ghi Chú & Dặn Dò Từ Huấn Luyện Viên</h3>
+                      <p className="text-xs text-slate-500">Đồng bộ trực tiếp từ ứng dụng của HLV PT</p>
+                    </div>
                   </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Mục Tiêu Tập Luyện:</label>
-                    <input
-                      type="text"
-                      value={bookingGoal}
-                      onChange={(e) => setBookingGoal(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
-                    />
-                  </div>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    {myCoachNotes.length} ghi chú
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Ngày Tập:</label>
-                    <input
-                      type="date"
-                      value={bookingDate}
-                      onChange={(e) => setBookingDate(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
-                    />
+                {myCoachNotes.length > 0 ? (
+                  <div className="space-y-2.5 max-h-56 overflow-y-auto">
+                    {myCoachNotes.map((note) => (
+                      <div key={note.id} className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200/80 space-y-1 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-black text-blue-900">{note.trainerName}</span>
+                          <span className="text-[10px] text-slate-400 font-mono">{note.createdAt}</span>
+                        </div>
+                        <p className="text-slate-700 leading-relaxed">{note.content}</p>
+                      </div>
+                    ))}
                   </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Khung Giờ Rảnh:</label>
-                    <select
-                      value={bookingTime}
-                      onChange={(e) => setBookingTime(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
-                    >
-                      <option value="17:00 - 18:00">17:00 - 18:00 (Trống)</option>
-                      <option value="18:00 - 19:00">18:00 - 19:00 (Khuyên dùng)</option>
-                      <option value="19:15 - 20:15">19:15 - 20:15 (Trống)</option>
-                      <option value="20:30 - 21:30">20:30 - 21:30 (Trống)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-black rounded-xl text-xs shadow-md shadow-city-red/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Xác Nhận Đặt Lịch Huấn Luyện Viên</span>
-                </button>
-              </form>
-            </div>
+                ) : (
+                  <p className="text-xs text-slate-400 italic py-2">
+                    Chưa có ghi chú nào từ Huấn luyện viên. Sau mỗi buổi tập, nhận xét và hướng dẫn từ PT sẽ hiển thị tại đây.
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* InBody Biometric Card */}
             <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
