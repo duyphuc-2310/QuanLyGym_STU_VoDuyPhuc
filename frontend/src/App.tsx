@@ -17,6 +17,7 @@ import { CityAICoachModal } from './components/ai/CityAICoachModal';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { ToastNotification } from './components/common/ToastNotification';
 import { ZaloNotificationModal } from './components/modals/ZaloNotificationModal';
+import { publishSyncEvent, subscribeSyncEvents } from './utils/realtimeSync';
 
 // Dữ liệu ban đầu mặc định cho hệ thống (Khi chưa có cache trong localStorage)
 const INITIAL_MEMBERSHIPS: Membership[] = [
@@ -354,6 +355,112 @@ export default function App() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [pendingMemberUser, isPendingMemberActive]);
 
+  // Đồng bộ Realtime xuyên thiết bị (Điện thoại <-> Máy tính) qua HTTPS SSE
+  useEffect(() => {
+    const unsubscribe = subscribeSyncEvents((msg) => {
+      const isLive = Date.now() - msg.ts < 15000;
+
+      switch (msg.type) {
+        case 'CHECKIN_ADD': {
+          const log = msg.payload as CheckInLog;
+          setCheckinLogs((prev) => {
+            if (prev.some((c) => c.id === log.id || (c.name === log.name && c.time === log.time && c.note === log.note))) {
+              return prev;
+            }
+            return [log, ...prev];
+          });
+          if (isLive) {
+            showToast(
+              `${log.name} — ${log.note}`,
+              log.status === 'SUCCESS' ? '🔄 Check-in Realtime Từ Thiết Bị Khác' : '⚠️ Cảnh Báo Check-in Từ Thiết Bị Khác',
+              log.status === 'SUCCESS' ? 'success' : 'error'
+            );
+          }
+          break;
+        }
+        case 'LEAD_UPSERT': {
+          const incoming = msg.payload as Lead;
+          setLeads((prev) => {
+            const idx = prev.findIndex((l) => l.ticketCode === incoming.ticketCode || l.id === incoming.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = { ...copy[idx], ...incoming };
+              return copy;
+            }
+            return [incoming, ...prev];
+          });
+          if (isLive) {
+            showToast(`Khách mới: ${incoming.fullName} (${incoming.ticketCode})`, '🔄 Đồng Bộ CRM Realtime', 'info');
+          }
+          break;
+        }
+        case 'LEAD_STATUS': {
+          const { ticketCode, status } = msg.payload || {};
+          if (ticketCode) {
+            setLeads((prev) =>
+              prev.map((l) => (l.ticketCode.toUpperCase() === String(ticketCode).toUpperCase() ? { ...l, status } : l))
+            );
+          }
+          break;
+        }
+        case 'LEAD_CONVERT': {
+          const { leadId } = msg.payload || {};
+          if (leadId) {
+            setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: 'CONVERTED' } : l)));
+          }
+          break;
+        }
+        case 'MEMBERSHIP_UPSERT': {
+          const incomingM = msg.payload as Membership;
+          setMemberships((prev) => {
+            const idx = prev.findIndex((m) => m.contractCode === incomingM.contractCode || m.id === incomingM.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = { ...copy[idx], ...incomingM };
+              return copy;
+            }
+            return [incomingM, ...prev];
+          });
+          break;
+        }
+        case 'ACCOUNT_UPSERT': {
+          const incomingA = msg.payload as SystemAccount;
+          setSystemAccounts((prev) => {
+            const idx = prev.findIndex((a) => a.phone === incomingA.phone || a.id === incomingA.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = { ...copy[idx], ...incomingA };
+              return copy;
+            }
+            return [incomingA, ...prev];
+          });
+          break;
+        }
+        case 'ACCOUNT_TOGGLE': {
+          const { accountId, status } = msg.payload || {};
+          if (accountId) {
+            setSystemAccounts((prev) => prev.map((a) => (a.id === accountId ? { ...a, status } : a)));
+          }
+          break;
+        }
+        case 'BOOKING_ADD': {
+          const incomingB = msg.payload as PtBooking;
+          setPtBookings((prev) => (prev.some((b) => b.id === incomingB.id) ? prev : [incomingB, ...prev]));
+          break;
+        }
+        case 'BOOKING_COMPLETE': {
+          const { bookingId } = msg.payload || {};
+          if (bookingId) {
+            setPtBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status: 'COMPLETED' } : b)));
+          }
+          break;
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   // Xử lý Đăng Nhập Thành Công: Tự động điều hướng đến URL riêng của từng vai trò
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
@@ -512,6 +619,7 @@ export default function App() {
       }
       return [newLead, ...prev];
     });
+    publishSyncEvent('LEAD_UPSERT', newLead);
 
     // 2. Cập nhật hoặc thêm tài khoản vào danh sách RBAC (LOCKED chờ duyệt)
     setSystemAccounts((prev) => {
@@ -627,6 +735,8 @@ export default function App() {
     setLeads((prev) =>
       prev.map((l) => (l.id === lead.id ? { ...l, status: 'CONVERTED' } : l))
     );
+    publishSyncEvent('MEMBERSHIP_UPSERT', newM);
+    publishSyncEvent('LEAD_STATUS', { ticketCode: lead.ticketCode, status: 'CONVERTED' });
 
     // 5. Cập nhật pendingMemberUser nếu trùng khớp
     if (pendingMemberUser && (pendingMemberUser.phone === lead.phone || pendingMemberUser.username === lead.username)) {
@@ -769,16 +879,22 @@ export default function App() {
 
   const handleAccountCreated = (newAcc: SystemAccount) => {
     setSystemAccounts((prev) => [newAcc, ...prev]);
+    publishSyncEvent('ACCOUNT_UPSERT', newAcc);
     showToast(`Đã tạo tài khoản ${newAcc.name} (${newAcc.role}) thành công!`, 'Tạo Tài Khoản', 'success');
   };
 
   const handleRegisterTrial = (newLead: Lead) => {
-    setLeads((prev) => [newLead, ...prev]);
+    setLeads((prev) => {
+      if (prev.some((l) => l.ticketCode === newLead.ticketCode)) return prev;
+      return [newLead, ...prev];
+    });
+    publishSyncEvent('LEAD_UPSERT', newLead);
     showToast(`Đăng ký vé tập thử thành công! Mã vé: ${newLead.ticketCode}`, 'Đăng Ký Tập Thử', 'success');
   };
 
   const handleCheckinSuccess = (log: CheckInLog) => {
     setCheckinLogs((prev) => [log, ...prev]);
+    publishSyncEvent('CHECKIN_ADD', log);
     if (log.status === 'SUCCESS') {
       showToast(`Check-in thành công: ${log.name} (${log.note})`, 'Cửa Khẩu Check-in', 'success');
     } else {
@@ -790,14 +906,20 @@ export default function App() {
     setLeads((prev) =>
       prev.map((l) => (l.ticketCode.toUpperCase() === ticketCode.toUpperCase() ? { ...l, status } : l))
     );
+    publishSyncEvent('LEAD_STATUS', { ticketCode, status });
   };
 
   const handleConvertLead = (leadId: number) => {
     setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: 'CONVERTED' } : l)));
+    publishSyncEvent('LEAD_CONVERT', { leadId });
   };
 
   const handleAddMembership = (newM: Membership) => {
-    setMemberships((prev) => [newM, ...prev]);
+    setMemberships((prev) => {
+      if (prev.some((m) => m.contractCode === newM.contractCode)) return prev;
+      return [newM, ...prev];
+    });
+    publishSyncEvent('MEMBERSHIP_UPSERT', newM);
     showToast(`Đã lập hợp đồng mới ${newM.contractCode} cho ${newM.memberName}!`, 'Hợp Đồng Mới', 'success');
     if (newM.remainingSessions > 0 && newM.assignedPtName) {
       const newBooking: PtBooking = {
@@ -811,16 +933,19 @@ export default function App() {
         goal: `Kèm 1-1 (${newM.packageName})`,
       };
       setPtBookings((prev) => [newBooking, ...prev]);
+      publishSyncEvent('BOOKING_ADD', newBooking);
     }
   };
 
   const handleUpdateMembership = (updated: Membership) => {
     setMemberships((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    publishSyncEvent('MEMBERSHIP_UPSERT', updated);
     showToast(`Đã cập nhật hợp đồng ${updated.contractCode}!`, 'Cập Nhật Hợp Đồng', 'info');
   };
 
   const handleBookPtSession = (newBooking: PtBooking) => {
     setPtBookings((prev) => [newBooking, ...prev]);
+    publishSyncEvent('BOOKING_ADD', newBooking);
     showToast(
       `Đặt lịch tập 1-1 với ${newBooking.trainerName} lúc ${newBooking.time} (${newBooking.date}) thành công!`,
       'Đặt Lịch Huấn Luyện Viên',
@@ -833,6 +958,7 @@ export default function App() {
     setPtBookings((prev) =>
       prev.map((b) => (b.id === bookingId ? { ...b, status: 'COMPLETED' } : b))
     );
+    publishSyncEvent('BOOKING_COMPLETE', { bookingId });
     if (booking) {
       setMemberships((prev) =>
         prev.map((m) =>
