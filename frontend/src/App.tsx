@@ -1408,7 +1408,14 @@ export default function App() {
                 onLogout={handleLogout}
                 onGoHome={() => { window.location.hash = '#/'; }}
               >
-                {currentTab === 'analytics' && <AnalyticsDashboard />}
+                {currentTab === 'analytics' && (
+                  <AnalyticsDashboard
+                    memberships={memberships}
+                    leads={leads}
+                    checkinLogs={checkinLogs}
+                    ptBookings={ptBookings}
+                  />
+                )}
                 {currentTab === 'users' && (
                   <AccountManagement
                     accounts={systemAccounts}
