@@ -760,21 +760,47 @@ export default function App() {
       setPtBookings((prev) => [newBooking, ...prev]);
     }
 
-    // 3. Cập nhật Lead thành CONVERTED & đồng bộ Realtime
+    // 3. Cập nhật Lead thành CONVERTED & đưa vào hàng chờ Chờ Admin Cấp TK bên tab Cấp Tài Khoản
     setLeads((prev) =>
       prev.map((l) => (l.id === lead.id ? { ...l, status: 'CONVERTED' } : l))
     );
     publishSyncEvent('MEMBERSHIP_UPSERT', newM);
     publishSyncEvent('LEAD_STATUS', { ticketCode: lead.ticketCode, status: 'CONVERTED' });
 
+    const alreadyHasAcc = systemAccounts.some(
+      (a) => a.name.trim().toLowerCase() === lead.fullName.trim().toLowerCase() && a.phone === lead.phone
+    );
+    if (!alreadyHasAcc) {
+      const pendingAcc: SystemAccount = {
+        id: Date.now() + 3,
+        name: lead.fullName,
+        email: `${(lead.username || lead.phone).toLowerCase()}@citygym.vn`,
+        phone: lead.phone,
+        role: 'MEMBER',
+        status: 'LOCKED',
+        createdAt: new Date().toISOString().split('T')[0],
+        department: `Chờ Admin Cấp TK (${newM.packageName})`,
+        permissions: [
+          'Mã QR thẻ tập động 60s',
+          'Đặt lịch tập 1-1 với PT',
+          'Xem hồ sơ InBody cá nhân',
+          'AI Food Scanner & Thực đơn',
+        ],
+        age: lead.age,
+        username: lead.username || lead.phone,
+      };
+      setSystemAccounts((prev) => [pendingAcc, ...prev]);
+      publishSyncEvent('ACCOUNT_UPSERT', pendingAcc);
+    }
+
     showToast(
-      `Đã xác nhận & kích hoạt hợp đồng ${newM.contractCode} (${newM.packageName}) cho ${lead.fullName}!`,
+      `Đã kích hoạt hợp đồng ${newM.contractCode} (${newM.packageName}). Vào tab "Cấp Tài Khoản" để cấp TK & gửi Zalo cho ${lead.fullName}!`,
       '✅ Đã Kích Hoạt Hợp Đồng',
       'success'
     );
   };
 
-  // Toggle trạng thái tài khoản trong RBAC (Mở khóa / Kích hoạt hội viên)
+  // Toggle trạng thái tài khoản trong RBAC (Cấp TK & Gửi Zalo / Mở khóa / Tạm khóa)
   const handleToggleAccountStatus = (accountId: number) => {
     const target = systemAccounts.find((a) => a.id === accountId);
     if (!target) return;
@@ -785,27 +811,45 @@ export default function App() {
     const nextStatus = target.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
     
     // 1. Cập nhật systemAccounts
-    setSystemAccounts((prev) =>
-      prev.map((a) => (a.id === accountId ? { ...a, status: nextStatus } : a))
-    );
+    const existingContract = memberships.find(
+      (m) =>
+        m.memberName.trim().toLowerCase() === target.name.trim().toLowerCase() &&
+        m.memberPhone === target.phone
+    ) || memberships.find((m) => m.memberPhone === target.phone);
 
-    // 2. NẾU MỞ KHÓA / KÍCH HOẠT HỘI VIÊN (ACTIVE):
-    if (nextStatus === 'ACTIVE') {
-      const relatedLead = leads.find((l) => l.phone === target.phone || (target.username && l.username === target.username));
-      const pkgName = relatedLead?.packageName || (target.department.includes('VIP') ? 'CityVIP 12 Tháng' : target.department.includes('Pro') ? 'CityPro 6 Tháng' : 'CityBasic 1 Tháng');
-      const ptSessions = pkgName.includes('VIP') ? 20 : pkgName.includes('Pro') ? 5 : 0;
-      const pkgPrice = pkgName.includes('VIP') ? 5800000 : pkgName.includes('Pro') ? 3200000 : 650000;
+    const relatedLead = leads.find(
+      (l) => l.fullName.trim().toLowerCase() === target.name.trim().toLowerCase() && l.phone === target.phone
+    );
+    const pkgName =
+      existingContract?.packageName ||
+      relatedLead?.packageName ||
+      (target.department.includes('VIP')
+        ? 'CityVIP 12 Tháng'
+        : target.department.includes('Pro')
+        ? 'CityPro 6 Tháng'
+        : 'CityBasic 1 Tháng');
+
+    const updatedAcc: SystemAccount = {
+      ...target,
+      status: nextStatus,
+      department:
+        nextStatus === 'ACTIVE' && target.role === 'MEMBER'
+          ? `Hội Viên Chính Thức (${pkgName})`
+          : target.department,
+    };
+
+    setSystemAccounts((prev) => prev.map((a) => (a.id === accountId ? updatedAcc : a)));
+    publishSyncEvent('ACCOUNT_UPSERT', updatedAcc);
+
+    // 2. NẾU CẤP / KÍCH HOẠT TÀI KHOẢN HỘI VIÊN (ACTIVE):
+    if (nextStatus === 'ACTIVE' && target.role === 'MEMBER') {
+      const ptSessions = existingContract?.remainingSessions ?? (pkgName.includes('VIP') ? 20 : pkgName.includes('Pro') ? 5 : 0);
+      const pkgPrice = existingContract?.packagePrice ?? (pkgName.includes('VIP') ? 5800000 : pkgName.includes('Pro') ? 3200000 : 650000);
       const durationDays = pkgName.includes('12') ? 365 : pkgName.includes('6') ? 180 : 30;
 
-      // Tạo Hợp đồng nếu chưa có
-      setMemberships((prev) => {
-        const existingIdx = prev.findIndex((m) => m.memberPhone === target.phone || m.memberName === target.name);
-        if (existingIdx >= 0) {
-          const copy = [...prev];
-          copy[existingIdx] = { ...copy[existingIdx], status: 'ACTIVE' };
-          return copy;
-        }
-        const newM: Membership = {
+      let finalContract = existingContract;
+      if (!finalContract) {
+        finalContract = {
           id: Date.now(),
           contractCode: 'HD-2026-' + Math.floor(1000 + Math.random() * 9000),
           memberName: target.name,
@@ -818,62 +862,48 @@ export default function App() {
           remainingSessions: ptSessions,
           totalSessions: ptSessions,
           status: 'ACTIVE',
-          maxFreezeDays: durationDays > 100 ? 60 : 30,
+          maxFreezeDays: durationDays > 100 ? 60 : durationDays > 30 ? 30 : 0,
           frozenDaysUsed: 0,
           assignedPtName: ptSessions > 0 ? 'Nguyễn Minh Tuấn (PT)' : undefined,
         };
-        return [newM, ...prev];
+        setMemberships((prev) => [finalContract!, ...prev]);
+        publishSyncEvent('MEMBERSHIP_UPSERT', finalContract);
+      }
+
+      // Gửi Zalo ZNS kèm Tên đăng nhập, Mật khẩu & Mã QR Check-in chuẩn theo gói của hội viên!
+      setApprovalZaloMessage({
+        id: 'ZNS-ACC-' + Date.now(),
+        recipientName: target.name,
+        recipientPhone: target.phone,
+        templateType: 'ACCOUNT_CREDENTIALS',
+        ticketCode: finalContract.contractCode,
+        contractCode: finalContract.contractCode,
+        branchName: 'CITYGYM STU Campus (180 Cao Lỗ, Q8)',
+        sentAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        status: 'DELIVERED',
+        username: target.username || target.phone,
+        password: '123456',
+        customData: {
+          packageName: finalContract.packageName,
+          price: finalContract.packagePrice.toLocaleString('vi-VN') + ' đ',
+          endDate: finalContract.endDate,
+          remainingSessions: String(finalContract.remainingSessions),
+        },
       });
-
-      // Lên lịch PT buổi đầu tiên
-      if (ptSessions > 0) {
-        setPtBookings((prev) => {
-          const exists = prev.some((b) => b.memberPhone === target.phone);
-          if (exists) return prev;
-          return [
-            {
-              id: Date.now() + 10,
-              memberName: target.name,
-              memberPhone: target.phone,
-              trainerName: 'Nguyễn Minh Tuấn (PT)',
-              date: 'Hôm nay',
-              time: '19:15 - 20:15 (Buổi 1)',
-              status: 'SCHEDULED',
-              goal: `Kèm 1-1 (${pkgName})`,
-            },
-            ...prev,
-          ];
-        });
-      }
-
-      // Cập nhật Lead thành CONVERTED
-      setLeads((prev) =>
-        prev.map((l) =>
-          l.phone === target.phone || (target.username && l.username === target.username)
-            ? { ...l, status: 'CONVERTED' }
-            : l
-        )
-      );
-
-      // Cập nhật pendingMemberUser
-      if (pendingMemberUser && (pendingMemberUser.phone === target.phone || pendingMemberUser.username === target.username)) {
-        setPendingMemberUser({
-          ...pendingMemberUser,
-          department: `Hội Viên Chính Thức (${pkgName})`,
-        });
-      }
+      setShowApprovalZaloModal(true);
 
       showToast(
-        `Đã kích hoạt tài khoản của ${target.name} (${target.phone}) thành công!`,
-        'Kích Hoạt Tài Khoản',
+        `Đã cấp tài khoản (${finalContract.packageName}) & gửi Zalo QR Check-in cho ${target.name}!`,
+        '⚡ Đã Cấp TK & Gửi Zalo',
         'success'
       );
+      return;
+    }
+
+    if (nextStatus === 'ACTIVE') {
+      showToast(`Đã kích hoạt tài khoản của ${target.name}!`, 'Kích Hoạt Tài Khoản', 'success');
     } else {
-      showToast(
-        `Đã tạm khóa tài khoản của ${target.name}!`,
-        'Tạm Khóa Tài Khoản',
-        'warning'
-      );
+      showToast(`Đã tạm khóa tài khoản của ${target.name}!`, 'Tạm Khóa Tài Khoản', 'warning');
     }
   };
 
@@ -994,6 +1024,31 @@ export default function App() {
     publishSyncEvent('MEMBERSHIP_UPSERT', newM);
 
     showToast(`Đã lập và kích hoạt hợp đồng ${newM.contractCode} (${newM.packageName}) cho ${newM.memberName}!`, '✅ Kích Hoạt Hợp Đồng', 'success');
+
+    const alreadyHasAcc = systemAccounts.some(
+      (a) => a.name.trim().toLowerCase() === newM.memberName.trim().toLowerCase() && a.phone === newM.memberPhone
+    );
+    if (!alreadyHasAcc) {
+      const pendingAcc: SystemAccount = {
+        id: Date.now() + 7,
+        name: newM.memberName,
+        email: newM.memberEmail || `${newM.memberPhone}@citygym.vn`,
+        phone: newM.memberPhone,
+        role: 'MEMBER',
+        status: 'LOCKED',
+        createdAt: new Date().toISOString().split('T')[0],
+        department: `Chờ Admin Cấp TK (${newM.packageName})`,
+        permissions: [
+          'Mã QR thẻ tập động 60s',
+          'Đặt lịch tập 1-1 với PT',
+          'Xem hồ sơ InBody cá nhân',
+          'AI Food Scanner & Thực đơn',
+        ],
+        username: newM.memberPhone,
+      };
+      setSystemAccounts((prev) => [pendingAcc, ...prev]);
+      publishSyncEvent('ACCOUNT_UPSERT', pendingAcc);
+    }
     if (newM.remainingSessions > 0 && newM.assignedPtName) {
       const newBooking: PtBooking = {
         id: Date.now() + 10,

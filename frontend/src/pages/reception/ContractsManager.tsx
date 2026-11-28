@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { 
   CreditCard, Search, Plus, Snowflake, Play, Printer, 
   CheckCircle2, XCircle, Clock, AlertTriangle, Filter, Sparkles,
-  Bell, Archive, RotateCcw
+  Bell, Archive, RotateCcw, Eye, X, User, Phone, Calendar, Dumbbell
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Membership, MembershipStatus } from '../../types';
 import { NewContractModal } from '../../components/modals/NewContractModal';
 import { PrintContractModal } from '../../components/modals/PrintContractModal';
@@ -26,6 +27,7 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [selectedContract, setSelectedContract] = useState<Membership | null>(null);
+  const [detailContract, setDetailContract] = useState<Membership | null>(null);
 
   const getDaysLeft = (endDate: string) => {
     const end = new Date(endDate).getTime();
@@ -427,6 +429,15 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
                         )}
 
                         <button
+                          onClick={() => setDetailContract(m)}
+                          className="px-2.5 py-1.5 rounded-xl font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors inline-flex items-center gap-1"
+                          title="Xem chi tiết toàn bộ thông tin hợp đồng"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Chi Tiết</span>
+                        </button>
+
+                        <button
                           onClick={() => handleOpenPrint(m)}
                           className="px-2.5 py-1.5 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors inline-flex items-center gap-1"
                         >
@@ -458,6 +469,171 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
         onClose={() => setIsPrintModalOpen(false)}
         membership={selectedContract}
       />
+
+      {/* ==================== MODAL XEM CHI TIẾT HỢP ĐỒNG ==================== */}
+      {detailContract && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
+            
+            {/* Header */}
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between sticky top-0 z-10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-city-red text-white flex items-center justify-center">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-black text-sm">Chi Tiết Hợp Đồng • {detailContract.contractCode}</h4>
+                  <p className="text-[10px] text-slate-400">Thông tin đầy đủ gói tập, bảo lưu & QR Check-in</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setDetailContract(null)}
+                className="w-7 h-7 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center text-xs"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                
+                {/* Cột trái: Thông tin chi tiết */}
+                <div className="md:col-span-7 space-y-3">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p className="font-black text-slate-900 uppercase text-[11px] flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-city-red" />
+                      <span>Thông Tin Hội Viên</span>
+                    </p>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Họ và tên:</span>
+                      <strong className="text-slate-900">{detailContract.memberName}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Số điện thoại:</span>
+                      <strong className="font-mono text-slate-900">{detailContract.memberPhone}</strong>
+                    </div>
+                    {detailContract.memberEmail && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Email:</span>
+                        <span className="text-slate-700">{detailContract.memberEmail}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Trạng thái:</span>
+                      <strong className="text-city-red">{detailContract.status}</strong>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p className="font-black text-slate-900 uppercase text-[11px] flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-city-red" />
+                      <span>Chi Tiết Gói & Thời Hạn</span>
+                    </p>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Gói đăng ký:</span>
+                      <strong className="text-slate-900">{detailContract.packageName}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Giá trị HĐ:</span>
+                      <strong className="text-emerald-700 font-black">
+                        {(Number(detailContract.packagePrice) || 0).toLocaleString('vi-VN')} đ
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Ngày bắt đầu:</span>
+                      <span className="font-semibold text-slate-800">{detailContract.startDate}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Ngày hết hạn:</span>
+                      <strong className="text-slate-900">
+                        {detailContract.endDate} ({getDaysLeft(detailContract.endDate) <= 0 ? 'Đã hết hạn' : `Còn ${getDaysLeft(detailContract.endDate)} ngày`})
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Buổi tập PT 1-1:</span>
+                      <strong className="text-city-red">
+                        {detailContract.remainingSessions} / {detailContract.totalSessions || detailContract.remainingSessions} buổi
+                      </strong>
+                    </div>
+                    {detailContract.assignedPtName && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">HLV phụ trách:</span>
+                        <strong className="text-slate-800">{detailContract.assignedPtName}</strong>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Hạn mức bảo lưu:</span>
+                      <span className="font-semibold text-slate-700">
+                        Đã dùng {detailContract.frozenDaysUsed} / {detailContract.maxFreezeDays} ngày
+                      </span>
+                    </div>
+                    {detailContract.archivedAt && (
+                      <div className="flex justify-between text-slate-500 pt-1 border-t border-slate-200">
+                        <span>Lưu trữ lúc:</span>
+                        <span>{detailContract.archivedAt} ({detailContract.archiveReason})</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Cột phải: QR Check-in của HĐ */}
+                <div className="md:col-span-5 bg-red-50/40 p-4 rounded-2xl border border-red-200 flex flex-col items-center justify-center text-center space-y-3">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-city-red">
+                    Mã QR Check-in Hợp Đồng
+                  </span>
+                  <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
+                    <QRCodeSVG
+                      value={`CG|H|${detailContract.contractCode}|${detailContract.memberName}|${detailContract.memberPhone}|${detailContract.packageName}|${detailContract.endDate}|${detailContract.remainingSessions}`}
+                      size={136}
+                      level="L"
+                    />
+                  </div>
+                  <p className="font-mono font-black text-xs text-slate-900">{detailContract.contractCode}</p>
+                  <p className="text-[10px] text-slate-500">
+                    Quét mã này tại quầy Lễ tân để kiểm tra & check-in hợp đồng.
+                  </p>
+                </div>
+
+              </div>
+
+              {/* Quick Actions */}
+              <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  onClick={() => {
+                    const c = detailContract;
+                    setDetailContract(null);
+                    handleOpenPrint(c);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>In Hợp Đồng</span>
+                </button>
+                {(isExpiringSoon(detailContract) || detailContract.status === 'EXPIRED') && onSendRenewalNotice && (
+                  <button
+                    onClick={() => {
+                      const c = detailContract;
+                      setDetailContract(null);
+                      onSendRenewalNotice(c, getDaysLeft(c.endDate));
+                    }}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold flex items-center gap-1.5"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>Báo Gia Hạn</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => setDetailContract(null)}
+                  className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );

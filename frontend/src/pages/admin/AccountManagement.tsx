@@ -518,6 +518,10 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             Đang Hoạt Động
                           </span>
+                        ) : acc.role === 'MEMBER' && acc.department.includes('Chờ') ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
+                            ⏳ Chờ Admin Cấp TK
+                          </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
                             <XCircle className="w-3 h-3 text-red-500" />
@@ -547,15 +551,23 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                         {acc.role !== 'ADMIN' && (
                           <button
                             onClick={() => handleToggleStatus(acc.id)}
-                            className={`px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition-all ${acc.status === 'ACTIVE'
-                              ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
-                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
-                              }`}
+                            className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all ${
+                              acc.status === 'ACTIVE'
+                                ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
+                                : acc.role === 'MEMBER'
+                                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm'
+                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                            }`}
                           >
                             {acc.status === 'ACTIVE' ? (
                               <>
                                 <Lock className="w-3 h-3 inline mr-1 text-red-600" />
                                 Khóa
+                              </>
+                            ) : acc.role === 'MEMBER' ? (
+                              <>
+                                <Sparkles className="w-3 h-3 inline mr-1 text-amber-300" />
+                                ⚡ Cấp TK & Gửi Zalo
                               </>
                             ) : (
                               <>
