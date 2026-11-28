@@ -4,16 +4,31 @@ cd /d "%~dp0"
 
 echo [1/3] Kiem tra va them toan bo file thay doi...
 git add -A
+if errorlevel 1 (
+  echo [LOI] Khong the chay git add!
+  pause
+  exit /b 1
+)
 
 echo [2/3] Tao commit moi...
-git commit -m "Bo sung Thoi Khoa Bieu Tuan va Bieu Do Mat Do Gio Day thuc te cho HLV PT"
+git commit -m "Cap nhat danh sach HLV day du va Thoi Khoa Bieu Tuan cho HLV PT"
 
 echo [3/3] Day code len GitHub...
 git push origin main
+if errorlevel 1 (
+  echo.
+  echo ==============================================
+  echo [LOI] DAY CODE LEN GITHUB THAT BAI!
+  echo Vui long kiem tra ket noi mang hoac git pull.
+  echo ==============================================
+  pause
+  exit /b 1
+)
 
 echo.
 echo ==============================================
 echo DA DAY CODE LEN GITHUB THANH CONG!
-echo Vercel se tu dong build lai website trong 15s.
+echo Cho khoang 30-45 giay de Vercel build xong,
+echo sau do bam Ctrl + Shift + R de tai lai trang.
 echo ==============================================
 pause
