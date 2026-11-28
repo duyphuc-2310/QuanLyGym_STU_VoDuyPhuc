@@ -36,6 +36,8 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
   // ==================== REAL-TIME CAMERA QR SCANNER STATES ====================
   const [cameraActive, setCameraActive] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [availableCameras, setAvailableCameras] = useState<MediaDeviceInfo[]>([]);
+  const [activeCameraIndex, setActiveCameraIndex] = useState<number>(0);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [scannerEngine, setScannerEngine] = useState<'BarcodeDetector' | 'jsQR' | 'Initializing'>('Initializing');
   const [scanFlash, setScanFlash] = useState<'SUCCESS' | 'DENIED' | null>(null);
@@ -45,6 +47,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const watchdogRef = useRef<any>(null);
   const lastScanMetaRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
   const lastCheckTimestampRef = useRef<number>(0);
 
@@ -322,6 +325,10 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
   };
 
   const stopCamera = useCallback(() => {
+    if (watchdogRef.current) {
+      clearTimeout(watchdogRef.current);
+      watchdogRef.current = null;
+    }
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -336,7 +343,33 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     setCameraActive(false);
   }, []);
 
-  const startCamera = useCallback(async (targetFacing: 'environment' | 'user' = facingMode) => {
+  const acquireCameraStream = async (targetFacing: 'environment' | 'user', deviceId?: string): Promise<MediaStream> => {
+    // 1. Nếu có deviceId cụ thể (từ danh sách camera trên máy), ưu tiên mở trực tiếp deviceId đó
+    if (deviceId) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: deviceId } },
+          audio: false,
+        });
+      } catch (e) {}
+    }
+
+    // 2. Thử cấu hình chuẩn nhẹ nhàng tương thích mọi dòng iPhone / Android (không ép width/fps cứng)
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: targetFacing },
+        audio: false,
+      });
+    } catch (e) {}
+
+    // 3. Fallback cuối cùng: mở bất kỳ camera nào khả dụng trên thiết bị
+    return await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: false,
+    });
+  };
+
+  const startCamera = useCallback(async (targetFacing: 'environment' | 'user' = facingMode, specificDeviceId?: string) => {
     stopCamera();
     setCameraError(null);
 
@@ -346,118 +379,175 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: targetFacing },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 30 },
-        },
-        audio: false,
-      });
-
+      const stream = await acquireCameraStream(targetFacing, specificDeviceId);
       streamRef.current = stream;
+
+      // Gắn trực tiếp stream vào thẻ <video> luôn tồn tại trong DOM (fix màn hình đen trên iOS Safari / Zalo WebView)
+      const video = videoRef.current;
+      if (video) {
+        video.muted = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('webkit-playsinline', 'true');
+        video.setAttribute('muted', 'true');
+        video.srcObject = stream;
+        try {
+          await video.play();
+        } catch (playErr) {
+          // Thử phát lại sau khi metadata load xong
+          video.onloadedmetadata = () => {
+            video.play().catch(() => {});
+          };
+        }
+      }
+
       setCameraActive(true);
 
-      // Wait a tick for video element to mount
-      requestAnimationFrame(async () => {
-        const video = videoRef.current;
-        if (!video) return;
-        video.srcObject = stream;
-        video.setAttribute('playsinline', 'true');
-        await video.play().catch(() => {});
+      // Cập nhật danh sách toàn bộ camera vật lý trên điện thoại (sau khi đã được cấp quyền)
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+        if (videoInputs.length > 0) {
+          setAvailableCameras(videoInputs);
+          const currentTrack = stream.getVideoTracks()[0];
+          const currentDeviceId = currentTrack?.getSettings?.()?.deviceId;
+          if (currentDeviceId) {
+            const idx = videoInputs.findIndex((d) => d.deviceId === currentDeviceId);
+            if (idx >= 0) setActiveCameraIndex(idx);
+          }
+        }
+      } catch (e) {}
 
-        // Choose fastest QR detection engine
-        let nativeDetector: any = null;
-        if ('BarcodeDetector' in window) {
+      // Watchdog: nếu sau 1.5s video trên iOS vẫn chưa lên hình (videoWidth === 0), tự động kích hoạt lại
+      watchdogRef.current = setTimeout(async () => {
+        const v = videoRef.current;
+        if (v && streamRef.current && (v.videoWidth === 0 || v.paused)) {
           try {
-            const supported = await (window as any).BarcodeDetector.getSupportedFormats?.();
-            if (!supported || supported.includes('qr_code')) {
-              nativeDetector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
-              setScannerEngine('BarcodeDetector');
-            }
-          } catch (e) {
-            nativeDetector = null;
+            await v.play();
+          } catch (e) {}
+          // Nếu vẫn đen hoàn toàn, thử fallback sang { video: true }
+          if (v.videoWidth === 0 && specificDeviceId === undefined) {
+            try {
+              const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+              if (streamRef.current) {
+                streamRef.current.getTracks().forEach((t) => t.stop());
+              }
+              streamRef.current = fallbackStream;
+              v.srcObject = fallbackStream;
+              await v.play().catch(() => {});
+            } catch (err) {}
           }
         }
+      }, 1500);
 
-        if (!nativeDetector) {
-          await ensureJsQrLoaded();
-          setScannerEngine('jsQR');
+      // Chọn Engine giải mã QR nhanh nhất
+      let nativeDetector: any = null;
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await (window as any).BarcodeDetector.getSupportedFormats?.();
+          if (!supported || supported.includes('qr_code')) {
+            nativeDetector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+            setScannerEngine('BarcodeDetector');
+          }
+        } catch (e) {
+          nativeDetector = null;
         }
+      }
 
-        const scanFrame = async (now: number) => {
-          if (!streamRef.current || !videoRef.current) return;
+      if (!nativeDetector) {
+        await ensureJsQrLoaded();
+        setScannerEngine('jsQR');
+      }
 
-          // Throttle to ~80ms (12.5 checks/sec) for blazing-fast real-time sensitivity without CPU overload
-          if (now - lastCheckTimestampRef.current >= 80 && video.readyState >= 2 && video.videoWidth > 0) {
-            lastCheckTimestampRef.current = now;
-            let decoded: string | null = null;
+      const scanFrame = async (now: number) => {
+        const currentVideo = videoRef.current;
+        if (!streamRef.current || !currentVideo) return;
 
-            if (nativeDetector) {
-              try {
-                const barcodes = await nativeDetector.detect(video);
-                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-                  decoded = barcodes[0].rawValue;
-                }
-              } catch (e) {}
-            } else if ((window as any).jsQR && canvasRef.current) {
-              const canvas = canvasRef.current;
-              const scale = Math.min(1, 480 / video.videoWidth);
-              const w = Math.floor(video.videoWidth * scale);
-              const h = Math.floor(video.videoHeight * scale);
-              if (canvas.width !== w || canvas.height !== h) {
-                canvas.width = w;
-                canvas.height = h;
+        // Throttle ~80ms (12.5 checks/sec) cho tốc độ quét siêu nhạy
+        if (
+          now - lastCheckTimestampRef.current >= 80 &&
+          currentVideo.readyState >= 2 &&
+          currentVideo.videoWidth > 0
+        ) {
+          lastCheckTimestampRef.current = now;
+          let decoded: string | null = null;
+
+          if (nativeDetector) {
+            try {
+              const barcodes = await nativeDetector.detect(currentVideo);
+              if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                decoded = barcodes[0].rawValue;
               }
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                ctx.drawImage(video, 0, 0, w, h);
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const code = (window as any).jsQR(imgData.data, w, h, {
-                  inversionAttempts: 'dontInvert',
-                });
-                if (code && code.data) {
-                  decoded = code.data;
-                }
-              }
+            } catch (e) {}
+          } else if ((window as any).jsQR && canvasRef.current) {
+            const canvas = canvasRef.current;
+            const scale = Math.min(1, 480 / currentVideo.videoWidth);
+            const w = Math.floor(currentVideo.videoWidth * scale);
+            const h = Math.floor(currentVideo.videoHeight * scale);
+            if (canvas.width !== w || canvas.height !== h) {
+              canvas.width = w;
+              canvas.height = h;
             }
-
-            if (decoded) {
-              const currentNow = Date.now();
-              const isSameRecent =
-                lastScanMetaRef.current.code === decoded &&
-                currentNow - lastScanMetaRef.current.time < 2500;
-
-              if (!isSameRecent) {
-                lastScanMetaRef.current = { code: decoded, time: currentNow };
-                handleScanRef.current(decoded);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(currentVideo, 0, 0, w, h);
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const code = (window as any).jsQR(imgData.data, w, h, {
+                inversionAttempts: 'dontInvert',
+              });
+              if (code && code.data) {
+                decoded = code.data;
               }
             }
           }
 
-          rafRef.current = requestAnimationFrame(scanFrame);
-        };
+          if (decoded) {
+            const currentNow = Date.now();
+            const isSameRecent =
+              lastScanMetaRef.current.code === decoded &&
+              currentNow - lastScanMetaRef.current.time < 2500;
+
+            if (!isSameRecent) {
+              lastScanMetaRef.current = { code: decoded, time: currentNow };
+              handleScanRef.current(decoded);
+            }
+          }
+        }
 
         rafRef.current = requestAnimationFrame(scanFrame);
-      });
+      };
+
+      rafRef.current = requestAnimationFrame(scanFrame);
     } catch (err: any) {
       setCameraActive(false);
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-        setCameraError('Bạn chưa cấp quyền Camera. Vui lòng cho phép truy cập Camera trên trình duyệt để quét QR.');
+        setCameraError('Bạn chưa cấp quyền Camera. Vui lòng bấm "Cho phép" hoặc mở link bằng trình duyệt Safari / Chrome.');
       } else if (err?.name === 'NotFoundError') {
         setCameraError('Không tìm thấy thiết bị Camera trên máy này.');
       } else {
-        setCameraError(`Không thể mở Camera (${err?.message || 'Lỗi thiết bị'}).`);
+        setCameraError(`Không thể mở Camera (${err?.message || 'Lỗi thiết bị'}). Thử mở bằng Safari/Chrome!`);
       }
     }
   }, [facingMode, stopCamera]);
 
   const handleSwitchCamera = () => {
-    const next = facingMode === 'environment' ? 'user' : 'environment';
-    setFacingMode(next);
-    if (cameraActive) {
-      startCamera(next);
+    if (availableCameras.length > 1) {
+      const nextIdx = (activeCameraIndex + 1) % availableCameras.length;
+      setActiveCameraIndex(nextIdx);
+      const nextCam = availableCameras[nextIdx];
+      const nextFacing = nextCam.label.toLowerCase().includes('front') || nextCam.label.toLowerCase().includes('trước')
+        ? 'user'
+        : 'environment';
+      setFacingMode(nextFacing);
+      if (cameraActive) {
+        startCamera(nextFacing, nextCam.deviceId);
+      }
+    } else {
+      const next = facingMode === 'environment' ? 'user' : 'environment';
+      setFacingMode(next);
+      if (cameraActive) {
+        startCamera(next);
+      }
     }
   };
 
@@ -582,7 +672,13 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
                 className="px-3 py-2.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1.5 transition-all"
               >
                 <SwitchCamera className="w-4 h-4 text-[#DC2626]" />
-                <span className="hidden sm:inline">Đổi Camera</span>
+                <span>
+                  {availableCameras.length > 1
+                    ? `Đổi Cam (${activeCameraIndex + 1}/${availableCameras.length})`
+                    : facingMode === 'environment'
+                    ? 'Cam Sau'
+                    : 'Cam Trước'}
+                </span>
               </button>
             </div>
 
@@ -594,19 +690,19 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
             )}
           </div>
 
-          {/* Camera Viewport */}
+          {/* Camera Viewport - luôn giữ <video> mounted trong DOM để tương thích 100% iOS Safari / Zalo WebView */}
           <div className="aspect-[4/3] sm:aspect-video bg-slate-950 rounded-2xl relative overflow-hidden flex flex-col items-center justify-center text-white border-2 border-slate-800 shadow-inner">
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+            />
+            <canvas ref={canvasRef} className="hidden" />
+
             {cameraActive ? (
               <>
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  autoPlay
-                  className="w-full h-full object-cover"
-                />
-                <canvas ref={canvasRef} className="hidden" />
-
                 {/* Viewfinder Overlay */}
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                   <div className="w-48 h-48 sm:w-52 sm:h-52 relative">
