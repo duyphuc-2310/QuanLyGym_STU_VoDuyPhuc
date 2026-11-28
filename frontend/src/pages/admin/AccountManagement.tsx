@@ -3,7 +3,7 @@ import {
   UserCheck, ShieldAlert, KeyRound, UserPlus, Search,
   Lock, Unlock, RefreshCw, CheckCircle2, XCircle,
   Shield, Users, Dumbbell, User, Filter, AlertCircle, Sparkles,
-  History, FileText, Check, Activity
+  History, FileText, Check, Activity, Key, X
 } from 'lucide-react';
 import { SystemAccount, UserRole, AuditLog } from '../../types';
 
@@ -209,11 +209,12 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
 
   // Filter accounts
   const filteredAccounts = accounts.filter((acc) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      acc.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      acc.phone.includes(searchTerm) ||
-      acc.department.toLowerCase().includes(searchTerm.toLowerCase());
+      (acc.name || '').toLowerCase().includes(q) ||
+      (acc.email || '').toLowerCase().includes(q) ||
+      (acc.phone || '').includes(searchTerm) ||
+      (acc.department || '').toLowerCase().includes(q);
     const matchesRole = roleFilter === 'ALL' || acc.role === roleFilter;
     return matchesSearch && matchesRole;
   });
@@ -501,11 +502,13 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                       <td className="p-4">
                         <div className="flex items-center gap-2.5">
                           <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center font-black text-slate-800 text-sm">
-                            {acc.name.split(' ').pop()?.[0]}
+                            {(acc.name || 'U').split(' ').pop()?.[0]}
                           </div>
                           <div>
                             <p className="font-bold text-slate-900 text-sm">{acc.name}</p>
-                            <p className="text-[11px] text-slate-400 font-mono">{acc.email}</p>
+                            <p className="text-[11px] text-slate-400 font-mono">
+                              {acc.username ? `@${acc.username} • ` : ''}{acc.email || ''}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -517,7 +520,7 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                       <td className="p-4">{getRoleBadge(acc.role)}</td>
 
                       {/* Department */}
-                      <td className="p-4 text-xs font-medium text-slate-700">{acc.department}</td>
+                      <td className="p-4 text-xs font-medium text-slate-700">{acc.department || ''}</td>
 
                       {/* Status */}
                       <td className="p-4">
@@ -526,7 +529,7 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             Đang Hoạt Động
                           </span>
-                        ) : acc.role === 'MEMBER' && acc.department.includes('Chờ') ? (
+                        ) : acc.role === 'MEMBER' && (acc.department || '').includes('Chờ') ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
                             ⏳ Chờ Admin Cấp TK
                           </span>
@@ -541,7 +544,7 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                       {/* Permissions count */}
                       <td className="p-4">
                         <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                          {acc.permissions.length} đặc quyền
+                          {acc.permissions?.length ?? 0} đặc quyền
                         </span>
                       </td>
 
