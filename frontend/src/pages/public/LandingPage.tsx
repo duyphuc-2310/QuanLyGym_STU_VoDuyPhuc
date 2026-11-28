@@ -1678,150 +1678,148 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         message={zaloMessage}
       />
 
-      {/* ==================== 17. VIETQR CHECKOUT MODAL ==================== */}
+      {/* ==================== 17. VIETQR CHECKOUT MODAL (GỌN ĐẸP 2 CỘT, KHÔNG TRÀN MÀN HÌNH) ==================== */}
       {showCheckoutModal && selectedPackage && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 p-6 space-y-4 text-center">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-red-50 text-[#DC2626] flex items-center justify-center">
+            {/* Header Bar */}
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between sticky top-0 z-10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div className="text-left">
-                  <h4 className="font-black text-sm text-slate-900">Cổng Thanh Toán VietQR</h4>
-                  <p className="text-[10px] text-slate-500">Chuẩn NAPAS247 liên ngân hàng</p>
+                  <h4 className="font-black text-sm">Thanh Toán VietQR • NAPAS247</h4>
+                  <p className="text-[10px] text-slate-400">Quét mã & nhận QR Check-in qua Zalo</p>
                 </div>
               </div>
               <button 
                 onClick={() => setShowCheckoutModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center text-xs"
+                className="w-7 h-7 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center text-xs transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {!isPaidSuccess ? (
-              <>
-                {/* Thông tin gói */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Gói đăng ký:</span>
-                    <span className="font-bold text-slate-900">{selectedPackage.name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Thời hạn:</span>
-                    <span className="font-semibold text-slate-700">{selectedPackage.duration}</span>
-                  </div>
-                  {selectedPackage.ptSessions > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Buổi tập kèm PT:</span>
-                      <span className="font-bold text-emerald-600">Tặng {selectedPackage.ptSessions} buổi</span>
+              <div className="p-5 sm:p-6 space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                  
+                  {/* Cột trái: Tóm tắt gói + Thông tin khách */}
+                  <div className="md:col-span-6 flex flex-col justify-between space-y-4">
+                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-sm text-slate-900">{selectedPackage.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600">
+                          {selectedPackage.duration}
+                        </span>
+                      </div>
+                      {selectedPackage.ptSessions > 0 && (
+                        <p className="text-[11px] font-bold text-emerald-600">
+                          ✓ Tặng {selectedPackage.ptSessions} buổi PT 1-1
+                        </p>
+                      )}
+                      <div className="flex justify-between items-baseline pt-2 border-t border-slate-200">
+                        <span className="text-slate-500 font-semibold">Thanh toán:</span>
+                        <span className="text-xl font-black text-[#DC2626]">{selectedPackage.priceStr}</span>
+                      </div>
                     </div>
-                  )}
-                  <div className="flex justify-between pt-1 border-t border-slate-200 text-sm">
-                    <span className="font-bold text-slate-700">Số tiền thanh toán:</span>
-                    <span className="font-black text-[#DC2626]">{selectedPackage.priceStr}</span>
+
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200 text-left space-y-3 text-xs flex-1">
+                      <p className="font-black text-slate-900 uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-[#DC2626]" />
+                        <span>Thông Tin Nhận QR & Tài Khoản</span>
+                      </p>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Họ và tên:
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Ví dụ: Võ Duy Phúc"
+                          value={checkoutBuyerName}
+                          onChange={(e) => setCheckoutBuyerName(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#DC2626] transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Số điện thoại (Zalo):
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="Ví dụ: 0901234567"
+                          value={checkoutBuyerPhone}
+                          onChange={(e) => setCheckoutBuyerPhone(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#DC2626] transition-all"
+                        />
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Cột phải: Mã VietQR + Đếm ngược */}
+                  <div className="md:col-span-6 bg-red-50/40 p-4 rounded-2xl border-2 border-red-100 flex flex-col items-center justify-between text-center space-y-3">
+                    <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                      <QRCodeSVG
+                        value={`VIETQR|MB|0901234567|${selectedPackage.price}|CITYGYM ${selectedPackage.name}`}
+                        size={140}
+                        level="L"
+                      />
+                    </div>
+
+                    <div className="text-[11px] text-slate-600 space-y-0.5">
+                      <p className="font-black text-slate-900">MB BANK • <span className="font-mono">0901234567</span></p>
+                      <p>Chủ TK: <strong className="text-slate-900">VO DUY PHUC</strong></p>
+                      <p className="font-mono text-[#DC2626] font-bold">ND: CITYGYM {selectedPackage.name}</p>
+                    </div>
+
+                    <div className="w-full px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs text-amber-800">
+                      <span className="flex items-center gap-1 font-semibold">
+                        <Clock className="w-3.5 h-3.5 text-amber-600 animate-spin" />
+                        Hết hạn sau:
+                      </span>
+                      <span className="font-mono font-black text-sm text-[#DC2626]">{formatCountdown(countdown)}</span>
+                    </div>
+                  </div>
+
                 </div>
 
-                {/* Thông tin người mua để Admin cấp tài khoản */}
-                <div className="bg-red-50/50 p-4 rounded-2xl border border-red-200 text-left space-y-2.5 text-xs">
-                  <p className="font-bold text-slate-900 uppercase text-[11px] tracking-wide flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-[#DC2626]" />
-                    <span>Thông tin nhận tài khoản hội viên:</span>
-                  </p>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      Họ và tên của bạn:
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ví dụ: Võ Duy Phúc"
-                      value={checkoutBuyerName}
-                      onChange={(e) => setCheckoutBuyerName(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#DC2626] shadow-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      Số điện thoại nhận TK/MK (Gửi qua Zalo):
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="Ví dụ: 0901234567"
-                      value={checkoutBuyerPhone}
-                      onChange={(e) => setCheckoutBuyerPhone(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#DC2626] shadow-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-white p-4 rounded-2xl border-2 border-red-100 shadow-inner space-y-2">
-                  <img 
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=VIETQR-CITYGYM-${selectedPackage.name.replace(/\s+/g, '')}-${selectedPackage.price}`}
-                    alt="VietQR"
-                    className="w-44 h-44 mx-auto object-contain"
-                  />
-                  <div className="text-xs text-slate-500">
-                    <p className="font-bold text-slate-800">NGÂN HÀNG QUÂN ĐỘI (MB BANK)</p>
-                    <p>Số tài khoản: <strong className="font-mono text-slate-900">0901234567</strong></p>
-                    <p>Chủ TK: <strong className="text-slate-900">VO DUY PHUC</strong></p>
-                    <p className="font-mono text-[11px] text-[#DC2626] font-bold">Nội dung: CITYGYM {selectedPackage.name}</p>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs text-amber-800">
-                  <span className="flex items-center gap-1 font-semibold">
-                    <Clock className="w-3.5 h-3.5 text-amber-600 animate-spin" />
-                    Mã QR hết hạn sau:
-                  </span>
-                  <span className="font-mono font-black text-sm text-[#DC2626]">{formatCountdown(countdown)}</span>
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    onClick={handleConfirmPayment}
-                    className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-2xl text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Xác Nhận Đã Chuyển Khoản VietQR</span>
-                  </button>
-                </div>
-              </>
+                {/* Nút Xác Nhận Luôn Hiện Rõ Ràng */}
+                <button
+                  onClick={handleConfirmPayment}
+                  className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-[0.99]"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Xác Nhận Đã Chuyển Khoản VietQR</span>
+                </button>
+              </div>
             ) : (
-              <div className="py-6 space-y-5">
-                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-8 h-8" />
+              <div className="p-6 sm:p-8 text-center space-y-4">
+                <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-7 h-7" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <h4 className="text-xl font-black text-slate-900">Thanh Toán Thành Công! 🎉</h4>
-                  <p className="text-xs text-slate-500">Toàn bộ thông tin đăng ký đã được chuyển về hệ thống Quản trị CRM.</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-2">
-                  <p className="text-xs font-black text-amber-900 uppercase tracking-wide">⚡ Admin Đang Cấp Tài Khoản</p>
-                  <p className="text-[11px] text-amber-800 leading-relaxed">
-                    Sau khi đối soát thanh toán gói <strong>{selectedPackage.name}</strong>, Admin sẽ cấp tài khoản, mật khẩu và <strong>tự động gửi tin nhắn Zalo kèm mật khẩu</strong> đến số điện thoại <strong>{checkoutBuyerPhone || currentUser?.phone || 'của bạn'}</strong> để bạn đăng nhập vào Cổng Hội Viên.
-                  </p>
-                  <p className="text-[11px] text-amber-700 font-semibold mt-1">
-                    📞 Hotline hỗ trợ: <strong>1900 8899 - 028 3850 5520</strong> (STU Campus - 180 Cao Lỗ, Q8)
+                  <p className="text-xs text-slate-500">
+                    Gói <strong>{selectedPackage.name}</strong> đã gửi về hệ thống. Admin sẽ cấp TK & MK qua Zalo <strong>{checkoutBuyerPhone || currentUser?.phone}</strong>.
                   </p>
                 </div>
-                <div className="space-y-2">
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                   <button
                     onClick={() => setShowZaloModal(true)}
-                    className="w-full py-3 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-all"
+                    className="flex-1 py-3 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-all"
                   >
                     <Smartphone className="w-4 h-4" />
-                    <span>📱 Mở Tin Nhắn Zalo ZNS Kèm Mã QR Check-in</span>
+                    <span>Mở Zalo Kèm Mã QR Check-in</span>
                   </button>
                   <button
                     onClick={() => setShowCheckoutModal(false)}
-                    className="w-full px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all"
+                    className="sm:w-36 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all"
                   >
-                    Đóng — Chờ Admin Gửi Tài Khoản Qua Zalo
+                    Đóng
                   </button>
                 </div>
               </div>

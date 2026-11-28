@@ -378,6 +378,15 @@ export default function App() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [pendingMemberUser, isPendingMemberActive]);
 
+  // Chỉ hiển thị thông báo Check-in Toast trong trang quản trị Admin hoặc Lễ tân
+  const isAdminOrReceptionViewRef = React.useRef(false);
+  isAdminOrReceptionViewRef.current =
+    (currentRoute.startsWith('#admin-dashboard') ||
+      currentRoute.startsWith('#reception') ||
+      currentRoute.startsWith('#dashboard') ||
+      currentRoute.startsWith('#admin-bi')) &&
+    (currentUser?.role === 'ADMIN' || currentUser?.role === 'RECEPTION');
+
   // Đồng bộ Realtime xuyên thiết bị (Điện thoại <-> Máy tính) qua HTTPS SSE
   useEffect(() => {
     const unsubscribe = subscribeSyncEvents((msg) => {
@@ -392,7 +401,7 @@ export default function App() {
             }
             return [log, ...prev];
           });
-          if (isLive) {
+          if (isLive && isAdminOrReceptionViewRef.current) {
             showToast(
               `${log.name} — ${log.note}`,
               log.status === 'SUCCESS' ? '🔄 Check-in Realtime Từ Thiết Bị Khác' : '⚠️ Cảnh Báo Check-in Từ Thiết Bị Khác',
@@ -806,6 +815,8 @@ export default function App() {
       customData: {
         packageName: newM.packageName,
         price: (lead.packagePrice || 5800000).toLocaleString('vi-VN') + ' đ',
+        endDate: newM.endDate,
+        remainingSessions: String(newM.remainingSessions),
       },
     };
     setApprovalZaloMessage(zaloMsg);
@@ -921,10 +932,63 @@ export default function App() {
     }
   };
 
-  const handleAccountCreated = (newAcc: SystemAccount) => {
+  const handleAccountCreated = (newAcc: SystemAccount, rawPassword?: string) => {
     setSystemAccounts((prev) => [newAcc, ...prev]);
     publishSyncEvent('ACCOUNT_UPSERT', newAcc);
-    showToast(`Đã tạo tài khoản ${newAcc.name} (${newAcc.role}) thành công!`, 'Tạo Tài Khoản', 'success');
+
+    if (newAcc.role === 'MEMBER') {
+      const isPro = newAcc.department.includes('Pro');
+      const isBasic = newAcc.department.includes('Basic');
+      const pkgName = isPro ? 'CityPro 6 Tháng' : isBasic ? 'CityBasic 1 Tháng' : 'CityVIP 12 Tháng';
+      const pkgPrice = isPro ? 3200000 : isBasic ? 650000 : 5800000;
+      const durationDays = isPro ? 180 : isBasic ? 30 : 365;
+      const ptSessions = isPro ? 5 : isBasic ? 0 : 20;
+
+      const newM: Membership = {
+        id: Date.now() + 2,
+        contractCode: 'HD-2026-' + Math.floor(1000 + Math.random() * 9000),
+        memberName: newAcc.name,
+        memberPhone: newAcc.phone,
+        memberEmail: newAcc.email,
+        packageName: pkgName,
+        packagePrice: pkgPrice,
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: new Date(Date.now() + durationDays * 86400000).toISOString().split('T')[0],
+        remainingSessions: ptSessions,
+        totalSessions: ptSessions,
+        status: 'ACTIVE',
+        maxFreezeDays: durationDays > 100 ? 60 : durationDays > 30 ? 30 : 0,
+        frozenDaysUsed: 0,
+        assignedPtName: ptSessions > 0 ? 'Nguyễn Minh Tuấn (PT)' : undefined,
+      };
+      setMemberships((prev) => [newM, ...prev]);
+      publishSyncEvent('MEMBERSHIP_UPSERT', newM);
+
+      // Mở Zalo ZNS gửi thông tin đăng nhập & mã QR Check-in đúng với gói hội viên
+      setApprovalZaloMessage({
+        id: 'ZNS-ACC-' + Date.now(),
+        recipientName: newAcc.name,
+        recipientPhone: newAcc.phone,
+        templateType: 'ACCOUNT_CREDENTIALS',
+        ticketCode: newM.contractCode,
+        contractCode: newM.contractCode,
+        branchName: 'CITYGYM STU Campus (180 Cao Lỗ, Q8)',
+        sentAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        status: 'DELIVERED',
+        username: newAcc.phone,
+        password: rawPassword || 'CityGym@2026',
+        customData: {
+          packageName: newM.packageName,
+          price: newM.packagePrice.toLocaleString('vi-VN') + ' đ',
+          endDate: newM.endDate,
+          remainingSessions: String(newM.remainingSessions),
+        },
+      });
+      setShowApprovalZaloModal(true);
+      showToast(`Đã cấp TK Hội Viên (${pkgName}) & gửi QR Check-in qua Zalo cho ${newAcc.name}!`, 'Cấp Tài Khoản & Gửi Zalo', 'success');
+    } else {
+      showToast(`Đã tạo tài khoản ${newAcc.name} (${newAcc.role}) thành công!`, 'Tạo Tài Khoản', 'success');
+    }
   };
 
   const handleRegisterTrial = (newLead: Lead) => {
@@ -939,10 +1003,12 @@ export default function App() {
   const handleCheckinSuccess = (log: CheckInLog) => {
     setCheckinLogs((prev) => [log, ...prev]);
     publishSyncEvent('CHECKIN_ADD', log);
-    if (log.status === 'SUCCESS') {
-      showToast(`Check-in thành công: ${log.name} (${log.note})`, 'Cửa Khẩu Check-in', 'success');
-    } else {
-      showToast(`Từ chối check-in: ${log.name} (${log.note})`, 'Cảnh Báo Check-in', 'error');
+    if (isAdminOrReceptionViewRef.current) {
+      if (log.status === 'SUCCESS') {
+        showToast(`Check-in thành công: ${log.name} (${log.note})`, 'Cửa Khẩu Check-in', 'success');
+      } else {
+        showToast(`Từ chối check-in: ${log.name} (${log.note})`, 'Cảnh Báo Check-in', 'error');
+      }
     }
   };
 
@@ -1029,6 +1095,8 @@ export default function App() {
       customData: {
         packageName: newM.packageName,
         price: newM.packagePrice.toLocaleString('vi-VN') + ' đ',
+        endDate: newM.endDate,
+        remainingSessions: String(newM.remainingSessions),
       },
     });
     setShowApprovalZaloModal(true);

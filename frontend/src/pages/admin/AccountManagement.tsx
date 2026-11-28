@@ -10,7 +10,7 @@ import { SystemAccount, UserRole, AuditLog } from '../../types';
 interface AccountManagementProps {
   accounts?: SystemAccount[];
   onToggleStatus?: (accountId: number) => void;
-  onAccountCreated?: (newAccount: SystemAccount) => void;
+  onAccountCreated?: (newAccount: SystemAccount, rawPassword?: string) => void;
 }
 
 export const INITIAL_ACCOUNTS: SystemAccount[] = [
@@ -287,18 +287,23 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
       createdAt: new Date().toISOString().split('T')[0],
       department: newAccountForm.department.trim() || (newAccountForm.role === 'TRAINER' ? 'Huấn Luyện Viên' : 'Hội Viên'),
       permissions,
+      username: newAccountForm.phone.trim(),
     };
 
-    setAccounts([created, ...accounts]);
-    if (onAccountCreated) onAccountCreated(created);
-
-    alert(
-      `CẤP TÀI KHOẢN THÀNH CÔNG!\n` +
-      `• Họ tên: ${created.name}\n` +
-      `• Vai trò: ${created.role}\n` +
-      `• Email đăng nhập: ${created.email}\n` +
-      `• Mật khẩu khởi tạo: ${newAccountForm.password}`
-    );
+    if (!externalAccounts) {
+      setInternalAccounts([created, ...internalAccounts]);
+    }
+    if (onAccountCreated) {
+      onAccountCreated(created, newAccountForm.password);
+    } else {
+      alert(
+        `CẤP TÀI KHOẢN THÀNH CÔNG!\n` +
+        `• Họ tên: ${created.name}\n` +
+        `• Vai trò: ${created.role}\n` +
+        `• Email đăng nhập: ${created.email}\n` +
+        `• Mật khẩu khởi tạo: ${newAccountForm.password}`
+      );
+    }
 
     setIsCreateModalOpen(false);
     setNewAccountForm({
@@ -845,14 +850,39 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Phòng Ban / Gói Tập:</label>
-                  <input
-                    type="text"
-                    required
-                    value={newAccountForm.department}
-                    onChange={(e) => setNewAccountForm({ ...newAccountForm, department: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold text-slate-900 focus:outline-none focus:border-city-red"
-                  />
+                  <label className="block font-bold text-slate-700 uppercase mb-1">
+                    {newAccountForm.role === 'MEMBER' ? 'Chọn Gói Tập Hội Viên:' : 'Phòng Ban / Chức Danh:'}
+                  </label>
+                  {newAccountForm.role === 'MEMBER' ? (
+                    <select
+                      value={
+                        newAccountForm.department.includes('Pro')
+                          ? 'CityPro 6 Tháng'
+                          : newAccountForm.department.includes('Basic')
+                          ? 'CityBasic 1 Tháng'
+                          : 'CityVIP 12 Tháng'
+                      }
+                      onChange={(e) =>
+                        setNewAccountForm({
+                          ...newAccountForm,
+                          department: `Hội Viên Chính Thức (${e.target.value})`,
+                        })
+                      }
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold text-slate-900 focus:outline-none focus:border-city-red"
+                    >
+                      <option value="CityVIP 12 Tháng">CityVIP 12 Tháng (5.800k • 20 PT)</option>
+                      <option value="CityPro 6 Tháng">CityPro 6 Tháng (3.200k • 5 PT)</option>
+                      <option value="CityBasic 1 Tháng">CityBasic 1 Tháng (650k • Tự do)</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      required
+                      value={newAccountForm.department}
+                      onChange={(e) => setNewAccountForm({ ...newAccountForm, department: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold text-slate-900 focus:outline-none focus:border-city-red"
+                    />
+                  )}
                 </div>
               </div>
 

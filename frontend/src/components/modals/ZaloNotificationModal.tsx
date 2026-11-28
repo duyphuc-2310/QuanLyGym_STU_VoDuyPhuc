@@ -149,7 +149,7 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                       </p>
                       <div className="inline-block p-2 bg-white rounded-xl border border-slate-200 shadow-inner">
                         <QRCodeSVG
-                          value={`CG|H|${message.contractCode || message.ticketCode || ''}|${message.recipientName}|${message.recipientPhone}|${message.customData?.packageName || 'CityVIP 12 Tháng'}`}
+                          value={`CG|H|${message.contractCode || message.ticketCode || ''}|${message.recipientName}|${message.recipientPhone}|${message.customData?.packageName || 'CityVIP 12 Tháng'}|${message.customData?.endDate || ''}|${message.customData?.remainingSessions || '0'}`}
                           size={140}
                           level="L"
                         />
