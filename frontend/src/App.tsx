@@ -522,11 +522,6 @@ export default function App() {
           }
           break;
         }
-          if (isLive) {
-            showToast(`Lịch tập mới: ${incomingB.memberName} với ${incomingB.trainerName}`, '📅 Đặt Lịch PT Mới', 'info');
-          }
-          break;
-        }
         case 'BOOKING_CONFIRM': {
           const { bookingId } = msg.payload || {};
           if (bookingId) {
