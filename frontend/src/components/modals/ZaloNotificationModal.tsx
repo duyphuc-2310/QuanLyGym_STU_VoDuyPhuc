@@ -97,7 +97,9 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                     ? '🎉 Xác Nhận Vé Tập Thử E-Pass 0Đ'
                     : message.templateType === 'ACCOUNT_CREDENTIALS'
                       ? '🔐 Cấp Tài Khoản & Kích Hoạt Hội Viên'
-                      : '💳 Thông Báo Kích Hoạt Hợp Đồng Hội Viên'}
+                      : message.templateType === 'RENEWAL_REMINDER'
+                        ? '⏳ Thông Báo Gia Hạn Gói Tập Hội Viên'
+                        : '💳 Thông Báo Kích Hoạt Hợp Đồng Hội Viên'}
                 </h4>
               </div>
 
@@ -107,7 +109,38 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                   Kính gửi anh/chị <strong className="text-slate-900 font-bold">{message.recipientName}</strong>,
                 </p>
 
-                {message.templateType === 'ACCOUNT_CREDENTIALS' ? (
+                {message.templateType === 'RENEWAL_REMINDER' ? (
+                  <>
+                    <p className="leading-relaxed">
+                      <strong>CITYGYM STU Campus</strong> xin thông báo hợp đồng hội viên của anh/chị <strong>sắp hết hạn</strong>. Quý hội viên vui lòng gia hạn sớm để không gián đoạn lịch tập 24/7 và giữ nguyên quyền lợi ưu đãi:
+                    </p>
+                    <div className="bg-amber-50 rounded-2xl p-3.5 border-2 border-amber-300 space-y-2 text-slate-800 shadow-sm">
+                      <div className="flex justify-between items-center pb-1.5 border-b border-amber-200">
+                        <span className="text-slate-600">Mã hợp đồng:</span>
+                        <strong className="font-mono text-[#DC2626]">{message.contractCode}</strong>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-600">Gói hiện tại:</span>
+                        <strong className="text-slate-900">{message.customData?.packageName || 'Gói Hội Viên'}</strong>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-600">Ngày hết hạn:</span>
+                        <strong className="text-red-600 font-black">{message.customData?.endDate}</strong>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-600">Thời gian còn lại:</span>
+                        <span className="px-2 py-0.5 rounded-full bg-red-600 text-white font-black text-[10px]">
+                          {Number(message.customData?.daysLeft || 0) <= 0
+                            ? 'Đã hết hạn'
+                            : `Còn ${message.customData?.daysLeft} ngày`}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-500 leading-relaxed">
+                      Quý khách có thể gia hạn trực tiếp tại quầy Lễ tân (180 Cao Lỗ, Q8) hoặc liên hệ Hotline <strong>1900 8899</strong>.
+                    </p>
+                  </>
+                ) : message.templateType === 'ACCOUNT_CREDENTIALS' ? (
                   <>
                     <p className="leading-relaxed">
                       Chúc mừng anh/chị đã hoàn tất thanh toán và chính thức trở thành <strong>Hội Viên CITYGYM STU Campus</strong>! Dưới đây là thông tin tài khoản đăng nhập Cổng Hội Viên:

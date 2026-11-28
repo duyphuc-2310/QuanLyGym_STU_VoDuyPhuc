@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, RefreshCw, Calendar, Clock, User,
   ShieldCheck, Activity, Award, Flame, CheckCircle2, ChevronRight,
-  Camera, Utensils, Sparkles, MessageSquare
+  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount } from '../../types';
+import { Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount, RenewalNotice } from '../../types';
 import { SmartNutritionPlanner } from '../../components/nutrition/SmartNutritionPlanner';
 import { InBodyProgression } from '../../components/member/InBodyProgression';
 
@@ -15,6 +15,7 @@ interface MemberPortalProps {
   ptBookings: PtBooking[];
   coachNotes?: CoachNote[];
   trainers?: SystemAccount[];
+  renewalNotices?: RenewalNotice[];
 }
 
 export const MemberPortal: React.FC<MemberPortalProps> = ({
@@ -23,6 +24,7 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   ptBookings,
   coachNotes = [],
   trainers = [],
+  renewalNotices = [],
 }) => {
   // Main view navigation: 'CARD_AND_PT' | 'NUTRITION_AI'
   const [activeMainView, setActiveMainView] = useState<'CARD_AND_PT' | 'NUTRITION_AI'>('CARD_AND_PT');
@@ -170,6 +172,53 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* ==================== THÔNG BÁO GIA HẠN TỪ ADMIN / HỆ THỐNG ==================== */}
+      {(() => {
+        const daysLeft = Math.ceil((new Date(member.endDate).getTime() - Date.now()) / 86400000);
+        const myNotices = renewalNotices.filter(
+          (n) =>
+            n.contractCode === member.contractCode ||
+            (n.memberPhone === member.memberPhone && n.memberName.toLowerCase() === member.memberName.toLowerCase())
+        );
+        const latestNotice = myNotices[0];
+        const showAlert = latestNotice || daysLeft <= 15 || member.status === 'EXPIRED';
+        if (!showAlert) return null;
+
+        return (
+          <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-50 via-orange-50 to-red-50 border-2 border-amber-300 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow">
+                <Bell className="w-5 h-5 animate-bounce" />
+              </div>
+              <div className="space-y-1 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-600 text-white">
+                    {daysLeft <= 0 || member.status === 'EXPIRED' ? 'Đã Hết Hạn' : `Còn ${daysLeft} ngày`}
+                  </span>
+                  <span className="font-black text-amber-950 text-sm">Thông Báo Gia Hạn Hợp Đồng</span>
+                </div>
+                <p className="text-amber-900 font-medium leading-relaxed">
+                  {latestNotice
+                    ? latestNotice.message
+                    : `Hợp đồng ${member.contractCode} (${member.packageName}) của bạn sẽ hết hạn vào ngày ${member.endDate}. Vui lòng gia hạn tại quầy Lễ tân hoặc qua Zalo để tiếp tục tập luyện 24/7!`}
+                </p>
+                {latestNotice && (
+                  <p className="text-[10px] text-amber-700 font-semibold">
+                    Đã gửi lúc {latestNotice.sentAt} (App & Zalo ZNS)
+                  </p>
+                )}
+              </div>
+            </div>
+            <a
+              href="tel:19008899"
+              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-city-red text-white font-bold text-xs shrink-0 transition-all shadow"
+            >
+              Liên Hệ Gia Hạn (1900 8899)
+            </a>
+          </div>
+        );
+      })()}
 
       {/* ==================== VIEW 1: THẺ QR ĐỘNG 60S & ĐẶT LỊCH PT 1-1 ==================== */}
       {activeMainView === 'CARD_AND_PT' && (

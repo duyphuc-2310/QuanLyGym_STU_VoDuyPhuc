@@ -71,9 +71,9 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/40 shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-amber-700">2. Chờ Duyệt VietQR</span>
+          <span className="text-[11px] font-bold uppercase text-amber-700">2. Chờ Kích Hoạt HĐ</span>
           <p className="text-2xl font-black text-amber-600 mt-1">{pendingApprovalLeads}</p>
-          <p className="text-[10px] text-amber-800">Đã thanh toán - Cần cấp TK</p>
+          <p className="text-[10px] text-amber-800">Đã thanh toán - Chờ xác nhận HĐ</p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -207,10 +207,10 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
                           }
                         }}
                         className="px-3.5 py-1.5 rounded-xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white shadow-md flex items-center gap-1.5 ml-auto text-xs hover:scale-105 active:scale-95 transition-all"
-                        title="Duyệt thanh toán, cấp tài khoản & tự động gửi Zalo cho khách"
+                        title="Xác nhận thanh toán & kích hoạt hợp đồng hội viên"
                       >
-                        <Zap className="w-3.5 h-3.5 fill-current text-amber-300" />
-                        <span>⚡ Cấp TK, MK & Gửi Zalo</span>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Xác Nhận & Kích Hoạt HĐ</span>
                       </button>
                     ) : lead.status !== 'CONVERTED' ? (
                       <button

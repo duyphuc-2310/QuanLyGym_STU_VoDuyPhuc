@@ -30,7 +30,8 @@ export type SyncEventType =
   | 'BOOKING_ADD'
   | 'BOOKING_CONFIRM'
   | 'BOOKING_COMPLETE'
-  | 'COACH_NOTE_ADD';
+  | 'COACH_NOTE_ADD'
+  | 'RENEWAL_NOTICE_ADD';
 
 export interface SyncMessage {
   senderId: string;

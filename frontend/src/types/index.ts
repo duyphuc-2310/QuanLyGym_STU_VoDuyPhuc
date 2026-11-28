@@ -39,7 +39,7 @@ export interface SystemAccount {
   username?: string;
 }
 
-export type MembershipStatus = 'ACTIVE' | 'FROZEN' | 'EXPIRED' | 'CANCELLED';
+export type MembershipStatus = 'ACTIVE' | 'FROZEN' | 'EXPIRED' | 'ARCHIVED' | 'CANCELLED';
 
 export interface Membership {
   id: number;
@@ -57,6 +57,20 @@ export interface Membership {
   maxFreezeDays: number;
   frozenDaysUsed: number;
   assignedPtName?: string;
+  archivedAt?: string;
+  archiveReason?: string;
+}
+
+export interface RenewalNotice {
+  id: number;
+  contractCode: string;
+  memberName: string;
+  memberPhone: string;
+  packageName: string;
+  endDate: string;
+  daysLeft: number;
+  message: string;
+  sentAt: string;
 }
 
 export type LeadStatus = 'NEW' | 'CONTACTED' | 'TRIAL_CHECKED_IN' | 'PAID_PENDING_APPROVAL' | 'CONVERTED' | 'CANCELLED';
@@ -185,7 +199,7 @@ export interface ZaloZnsMessage {
   id: string;
   recipientName: string;
   recipientPhone: string;
-  templateType: 'TRIAL_EPASS' | 'CONTRACT_ACTIVATED' | 'PT_REMINDER' | 'ACCOUNT_CREDENTIALS';
+  templateType: 'TRIAL_EPASS' | 'CONTRACT_ACTIVATED' | 'PT_REMINDER' | 'ACCOUNT_CREDENTIALS' | 'RENEWAL_REMINDER';
   ticketCode?: string;
   contractCode?: string;
   branchName?: string;
