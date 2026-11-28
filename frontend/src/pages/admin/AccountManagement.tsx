@@ -10,6 +10,7 @@ import { SystemAccount, UserRole, AuditLog } from '../../types';
 interface AccountManagementProps {
   accounts?: SystemAccount[];
   onToggleStatus?: (accountId: number) => void;
+  onIssueMemberAccount?: (accountId: number, username: string, password: string) => void;
   onAccountCreated?: (newAccount: SystemAccount, rawPassword?: string) => void;
 }
 
@@ -180,6 +181,7 @@ const SAMPLE_AUDIT_LOGS: AuditLog[] = [
 export const AccountManagement: React.FC<AccountManagementProps> = ({ 
   accounts: externalAccounts,
   onToggleStatus: externalToggleStatus,
+  onIssueMemberAccount,
   onAccountCreated 
 }) => {
   const [internalAccounts, setInternalAccounts] = useState<SystemAccount[]>(INITIAL_ACCOUNTS);
@@ -191,12 +193,17 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
 
   // Modal State for issuing new account
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [issuingTargetAcc, setIssuingTargetAcc] = useState<SystemAccount | null>(null);
+  const [manualUsername, setManualUsername] = useState('');
+  const [manualPassword, setManualPassword] = useState('');
+  const [manualError, setManualError] = useState('');
   const [newAccountForm, setNewAccountForm] = useState({
     name: '',
+    username: '',
     email: '',
     phone: '',
-    password: 'CityGym@2026',
-    role: 'TRAINER' as UserRole,
+    password: '',
+    role: 'MEMBER' as UserRole,
     department: 'Bộ Phận Huấn Luyện Viên Cá Nhân',
   });
 
@@ -287,20 +294,20 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
       createdAt: new Date().toISOString().split('T')[0],
       department: newAccountForm.department.trim() || (newAccountForm.role === 'TRAINER' ? 'Huấn Luyện Viên' : 'Hội Viên'),
       permissions,
-      username: newAccountForm.phone.trim(),
+      username: newAccountForm.username.trim() || newAccountForm.phone.trim(),
     };
 
     if (!externalAccounts) {
       setInternalAccounts([created, ...internalAccounts]);
     }
     if (onAccountCreated) {
-      onAccountCreated(created, newAccountForm.password);
+      onAccountCreated(created, newAccountForm.password.trim());
     } else {
       alert(
         `CẤP TÀI KHOẢN THÀNH CÔNG!\n` +
         `• Họ tên: ${created.name}\n` +
+        `• Tên đăng nhập: ${created.username}\n` +
         `• Vai trò: ${created.role}\n` +
-        `• Email đăng nhập: ${created.email}\n` +
         `• Mật khẩu khởi tạo: ${newAccountForm.password}`
       );
     }
@@ -308,11 +315,12 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
     setIsCreateModalOpen(false);
     setNewAccountForm({
       name: '',
+      username: '',
       email: '',
       phone: '',
-      password: 'CityGym@2026',
-      role: 'TRAINER',
-      department: 'Bộ Phận Huấn Luyện Viên Cá Nhân',
+      password: '',
+      role: 'MEMBER',
+      department: 'Hội Viên Chính Thức (CityVIP 12 Tháng)',
     });
   };
 
@@ -550,7 +558,16 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
 
                         {acc.role !== 'ADMIN' && (
                           <button
-                            onClick={() => handleToggleStatus(acc.id)}
+                            onClick={() => {
+                              if (acc.status !== 'ACTIVE' && acc.role === 'MEMBER' && onIssueMemberAccount) {
+                                setIssuingTargetAcc(acc);
+                                setManualUsername('');
+                                setManualPassword('');
+                                setManualError('');
+                              } else {
+                                handleToggleStatus(acc.id);
+                              }
+                            }}
                             className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all ${
                               acc.status === 'ACTIVE'
                                 ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
@@ -811,16 +828,30 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Họ Và Tên Người Dùng:</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Lê Văn Nam"
-                  value={newAccountForm.name}
-                  onChange={(e) => setNewAccountForm({ ...newAccountForm, name: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold text-slate-900 focus:outline-none focus:border-city-red"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Họ Và Tên Người Dùng:</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ví dụ: Lê Văn Nam"
+                    value={newAccountForm.name}
+                    onChange={(e) => setNewAccountForm({ ...newAccountForm, name: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold text-slate-900 focus:outline-none focus:border-city-red"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Tên Đăng Nhập (Admin tự cấp):</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ví dụ: namlv hoặc SĐT khách"
+                    value={newAccountForm.username}
+                    onChange={(e) => setNewAccountForm({ ...newAccountForm, username: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-mono font-semibold text-slate-900 focus:outline-none focus:border-city-red"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -851,10 +882,11 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Mật Khẩu Khởi Tạo:</label>
+                  <label className="block font-bold text-slate-700 uppercase mb-1">Mật Khẩu Khởi Tạo (Admin tự nhập):</label>
                   <input
                     type="text"
                     required
+                    placeholder="Nhập mật khẩu cho tài khoản..."
                     value={newAccountForm.password}
                     onChange={(e) => setNewAccountForm({ ...newAccountForm, password: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-mono font-semibold text-slate-900 focus:outline-none focus:border-city-red"
@@ -910,6 +942,121 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
 
             </form>
 
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL CẤP TÀI KHOẢN THỦ CÔNG CHO HỘI VIÊN & GỬI ZALO ==================== */}
+      {issuingTargetAcc && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-r from-emerald-700 to-teal-700 p-5 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/15 rounded-xl">
+                  <Key className="w-5 h-5 text-amber-300" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black">Cấp Tài Khoản Thủ Công</h3>
+                  <p className="text-[11px] text-emerald-100">Admin tự nhập Tên đăng nhập & Mật khẩu cho hội viên</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIssuingTargetAcc(null)}
+                className="p-1.5 hover:bg-white/20 rounded-xl text-white/80 hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!manualUsername.trim() || !manualPassword.trim()) {
+                  setManualError('Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu khởi tạo.');
+                  return;
+                }
+                onIssueMemberAccount?.(issuingTargetAcc.id, manualUsername.trim(), manualPassword.trim());
+                setIssuingTargetAcc(null);
+              }}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-semibold">Hội viên:</span>
+                  <span className="font-black text-slate-900">{issuingTargetAcc.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-semibold">Số điện thoại:</span>
+                  <span className="font-mono font-bold text-slate-800">{issuingTargetAcc.phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-semibold">Gói tập:</span>
+                  <span className="font-bold text-emerald-700">{issuingTargetAcc.department}</span>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-slate-700 uppercase">Tên Đăng Nhập (Username):</label>
+                  <button
+                    type="button"
+                    onClick={() => setManualUsername(issuingTargetAcc.phone)}
+                    className="text-[11px] font-bold text-blue-600 hover:underline"
+                  >
+                    Dùng SĐT ({issuingTargetAcc.phone})
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Admin tự nhập tên đăng nhập (VD: duyphong123 hoặc SĐT)"
+                  value={manualUsername}
+                  onChange={(e) => {
+                    setManualUsername(e.target.value);
+                    setManualError('');
+                  }}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">Mật Khẩu Khởi Tạo:</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Admin tự nhập mật khẩu cấp cho hội viên..."
+                  value={manualPassword}
+                  onChange={(e) => {
+                    setManualPassword(e.target.value);
+                    setManualError('');
+                  }}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              {manualError && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-[11px]">
+                  {manualError}
+                </div>
+              )}
+
+              <div className="flex gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIssuingTargetAcc(null)}
+                  className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors"
+                >
+                  Hủy Bỏ
+                </button>
+                <button
+                  type="submit"
+                  className="flex-[2] py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  <span>Xác Nhận Cấp TK & Gửi Zalo</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

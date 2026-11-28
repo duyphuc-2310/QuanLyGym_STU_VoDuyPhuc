@@ -907,6 +907,97 @@ export default function App() {
     }
   };
 
+  const handleIssueMemberAccount = (accountId: number, customUsername: string, customPassword: string) => {
+    const target = systemAccounts.find((a) => a.id === accountId);
+    if (!target) return;
+
+    const existingContract = memberships.find(
+      (m) =>
+        m.memberPhone === target.phone &&
+        (m.memberName.trim().toLowerCase() === target.name.trim().toLowerCase() || !target.name)
+    ) || memberships.find((m) => m.memberPhone === target.phone);
+
+    const relatedLead = leads.find(
+      (l) => l.phone === target.phone && l.name.trim().toLowerCase() === target.name.trim().toLowerCase()
+    );
+
+    const pkgName =
+      existingContract?.packageName ||
+      relatedLead?.packageName ||
+      (target.department.includes('VIP')
+        ? 'CityVIP 12 Tháng'
+        : target.department.includes('Pro')
+        ? 'CityPro 6 Tháng'
+        : 'CityBasic 1 Tháng');
+
+    const cleanUsername = customUsername.trim() || target.phone;
+    const cleanPassword = customPassword.trim() || '123456';
+
+    const updatedAcc: SystemAccount = {
+      ...target,
+      username: cleanUsername,
+      status: 'ACTIVE',
+      department: `Hội Viên Chính Thức (${pkgName})`,
+    };
+
+    setSystemAccounts((prev) => prev.map((a) => (a.id === accountId ? updatedAcc : a)));
+    publishSyncEvent('ACCOUNT_UPSERT', updatedAcc);
+
+    const ptSessions = existingContract?.remainingSessions ?? (pkgName.includes('VIP') ? 20 : pkgName.includes('Pro') ? 5 : 0);
+    const pkgPrice = existingContract?.packagePrice ?? (pkgName.includes('VIP') ? 5800000 : pkgName.includes('Pro') ? 3200000 : 650000);
+    const durationDays = pkgName.includes('12') ? 365 : pkgName.includes('6') ? 180 : 30;
+
+    let finalContract = existingContract;
+    if (!finalContract) {
+      finalContract = {
+        id: Date.now(),
+        contractCode: 'HD-2026-' + Math.floor(1000 + Math.random() * 9000),
+        memberName: target.name,
+        memberPhone: target.phone,
+        memberEmail: target.email,
+        packageName: pkgName,
+        packagePrice: pkgPrice,
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: new Date(Date.now() + durationDays * 86400000).toISOString().split('T')[0],
+        remainingSessions: ptSessions,
+        totalSessions: ptSessions,
+        status: 'ACTIVE',
+        maxFreezeDays: durationDays > 100 ? 60 : durationDays > 30 ? 30 : 0,
+        frozenDaysUsed: 0,
+        assignedPtName: ptSessions > 0 ? 'Nguyễn Minh Tuấn (PT)' : undefined,
+      };
+      setMemberships((prev) => [finalContract!, ...prev]);
+      publishSyncEvent('MEMBERSHIP_UPSERT', finalContract);
+    }
+
+    setApprovalZaloMessage({
+      id: 'ZNS-ACC-' + Date.now(),
+      recipientName: target.name,
+      recipientPhone: target.phone,
+      templateType: 'ACCOUNT_CREDENTIALS',
+      ticketCode: finalContract.contractCode,
+      contractCode: finalContract.contractCode,
+      branchName: 'CITYGYM STU Campus (180 Cao Lỗ, Q8)',
+      sentAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      status: 'DELIVERED',
+      username: cleanUsername,
+      password: cleanPassword,
+      customData: {
+        packageName: finalContract.packageName,
+        price: finalContract.packagePrice.toLocaleString('vi-VN') + ' đ',
+        endDate: finalContract.endDate,
+        remainingSessions: String(finalContract.remainingSessions),
+      },
+    });
+    setShowApprovalZaloModal(true);
+
+    showToast(
+      `Đã cấp tài khoản (${cleanUsername}) & gửi Zalo QR Check-in cho ${target.name}!`,
+      '⚡ Đã Cấp TK & Gửi Zalo',
+      'success'
+    );
+  };
+
   const handleAccountCreated = (newAcc: SystemAccount, rawPassword?: string) => {
     setSystemAccounts((prev) => [newAcc, ...prev]);
     publishSyncEvent('ACCOUNT_UPSERT', newAcc);
@@ -960,7 +1051,7 @@ export default function App() {
         branchName: 'CITYGYM STU Campus (180 Cao Lỗ, Q8)',
         sentAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         status: 'DELIVERED',
-        username: newAcc.phone,
+        username: newAcc.username || newAcc.phone,
         password: rawPassword || 'CityGym@2026',
         customData: {
           packageName: targetM.packageName,
@@ -1484,6 +1575,7 @@ export default function App() {
                   <AccountManagement
                     accounts={systemAccounts}
                     onToggleStatus={handleToggleAccountStatus}
+                    onIssueMemberAccount={handleIssueMemberAccount}
                     onAccountCreated={handleAccountCreated}
                   />
                 )}
