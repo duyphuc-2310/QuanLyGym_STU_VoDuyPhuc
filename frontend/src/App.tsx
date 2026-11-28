@@ -232,7 +232,13 @@ export default function App() {
     return INITIAL_LEADS;
   });
 
-  const [checkinLogs, setCheckinLogs] = useState<CheckInLog[]>(INITIAL_CHECKIN_LOGS);
+  const [checkinLogs, setCheckinLogs] = useState<CheckInLog[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_checkin_logs');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_CHECKIN_LOGS;
+  });
 
   const [ptBookings, setPtBookings] = useState<PtBooking[]>(() => {
     try {
@@ -260,6 +266,12 @@ export default function App() {
       localStorage.setItem('citygym_leads', JSON.stringify(leads));
     } catch (e) {}
   }, [leads]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_checkin_logs', JSON.stringify(checkinLogs));
+    } catch (e) {}
+  }, [checkinLogs]);
 
   useEffect(() => {
     try {
@@ -329,6 +341,11 @@ export default function App() {
       if (e.key === 'citygym_leads' && e.newValue) {
         try {
           setLeads(JSON.parse(e.newValue));
+        } catch (err) {}
+      }
+      if (e.key === 'citygym_checkin_logs' && e.newValue) {
+        try {
+          setCheckinLogs(JSON.parse(e.newValue));
         } catch (err) {}
       }
     };
@@ -456,6 +473,7 @@ export default function App() {
     buyerPhone: string;
     buyerUsername: string;
     buyerAge: number;
+    ticketCode?: string;
     package: {
       name: string;
       price: number;
@@ -464,7 +482,7 @@ export default function App() {
       ptSessions: number;
     };
   }) => {
-    const ticketCode = 'PAY-' + Math.floor(100000 + Math.random() * 900000);
+    const ticketCode = data.ticketCode || ('PAY-' + Math.floor(100000 + Math.random() * 900000));
 
     // 1. Đồng bộ vào CRM Lead ở trạng thái PAID_PENDING_APPROVAL (Chờ Admin duyệt)
     const newLead: Lead = {

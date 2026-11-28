@@ -3,6 +3,7 @@ import {
   X, CheckCircle2, ShieldCheck, MapPin, QrCode, Phone,
   ExternalLink, Bell, Smartphone, Share2, Sparkles
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { ZaloZnsMessage } from '../../types';
 import { playZaloNotificationSound } from '../../utils/audio';
 
@@ -141,23 +142,44 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                       </div>
                     </div>
 
+                    {/* Real Scannable QR Code for Counter Check-in */}
+                    <div className="bg-white rounded-2xl p-3.5 border-2 border-slate-200 text-center space-y-2 shadow-sm">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-[#DC2626]">
+                        Mã QR Check-in Tại Quầy Lễ Tân
+                      </p>
+                      <div className="inline-block p-2 bg-white rounded-xl border border-slate-200 shadow-inner">
+                        <QRCodeSVG
+                          value={`CITYGYM|${message.contractCode || message.ticketCode || ''}|${message.recipientPhone}`}
+                          size={136}
+                          level="M"
+                        />
+                      </div>
+                      <p className="font-mono font-black text-xs text-slate-900">
+                        {message.contractCode || message.ticketCode || message.recipientPhone}
+                      </p>
+                      <p className="text-[10px] text-slate-500 leading-tight">
+                        Đưa mã QR này cho Lễ tân quét camera để check-in vào phòng tập ngay!
+                      </p>
+                    </div>
+
                     <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-[10px] text-slate-600">
                       <p className="font-bold text-slate-800">📌 Hướng dẫn sử dụng:</p>
-                      <p>1. Truy cập link <strong>/#admin</strong> hoặc bấm nút bên dưới.</p>
-                      <p>2. Nhập SĐT và Mật khẩu để vào thẳng <strong>Cổng Hội Viên Cá Nhân</strong>.</p>
-                      <p>3. Sử dụng mã QR 60s trên điện thoại để mở cửa phòng tập 24/7 và đặt lịch PT 1-1.</p>
+                      <p>1. Đưa <strong>Mã QR</strong> trên cho Lễ tân tại quầy để quét vào tập.</p>
+                      <p>2. Hoặc truy cập link <strong>/#admin</strong> nhập SĐT & Mật khẩu để vào <strong>Cổng Hội Viên</strong>.</p>
                     </div>
                   </>
                 ) : (
                   <>
                     <p className="leading-relaxed">
-                      Cảm ơn anh/chị đã tin chọn <strong>CITYGYM</strong>. Hệ thống xin gửi thông tin vé tập thử 24/7 trải nghiệm không gian thể hình Olympic và đo chỉ số InBody miễn phí:
+                      {message.templateType === 'CONTRACT_ACTIVATED'
+                        ? <>Cảm ơn anh/chị đã đăng ký gói tập tại <strong>CITYGYM</strong>. Hệ thống xin gửi thông tin xác nhận & mã QR Check-in để đến quầy Lễ tân:</>
+                        : <>Cảm ơn anh/chị đã tin chọn <strong>CITYGYM</strong>. Hệ thống xin gửi thông tin vé tập thử 24/7 và mã QR Check-in tại quầy Lễ tân:</>}
                     </p>
 
                     {/* Key-Value Ticket Grid */}
                     <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1.5">
                       <div className="flex justify-between items-center pb-1.5 border-b border-slate-200">
-                        <span className="text-slate-500">Mã vé Check-in:</span>
+                        <span className="text-slate-500">Mã Check-in:</span>
                         <span className="font-mono font-black text-red-600 text-xs bg-red-50 px-2 py-0.5 rounded border border-red-200">
                           {message.ticketCode || message.contractCode || 'EPASS-2026'}
                         </span>
@@ -168,9 +190,16 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                         <strong className="text-slate-900">{message.recipientPhone}</strong>
                       </div>
 
+                      {message.customData?.packageName && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500">Gói đăng ký:</span>
+                          <strong className="text-[#DC2626] text-right">{message.customData.packageName}</strong>
+                        </div>
+                      )}
+
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Chi nhánh đăng ký:</span>
-                        <strong className="text-slate-900 text-right">{message.branchName || 'CITYGYM STU Campus (Trụ Sở Chính)'}</strong>
+                        <span className="text-slate-500">Cơ sở tập luyện:</span>
+                        <strong className="text-slate-900 text-right">{message.branchName || 'CITYGYM STU Campus'}</strong>
                       </div>
 
                       <div className="flex justify-between items-center">
@@ -182,34 +211,26 @@ export const ZaloNotificationModal: React.FC<ZaloNotificationModalProps> = ({
                         <span className="text-slate-500">Thời gian mở cửa:</span>
                         <strong className="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">24/7 quanh năm</strong>
                       </div>
-
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500">Quyền lợi kèm theo:</span>
-                        <span className="text-slate-800 font-semibold text-right">Đo InBody 270 & PT kèm 1-1</span>
-                      </div>
                     </div>
 
-                    {/* QR Code Preview for Scanning */}
-                    <div className="bg-red-50/60 rounded-xl p-3 border border-red-200 flex items-center gap-3">
-                      <div className="w-16 h-16 bg-white p-1 rounded-lg border border-slate-300 flex items-center justify-center shrink-0 shadow-sm">
-                        <div className="w-full h-full bg-slate-900 rounded p-1 flex flex-col justify-between">
-                          <div className="flex justify-between">
-                            <div className="w-3.5 h-3.5 bg-white border-2 border-slate-900"></div>
-                            <div className="w-3.5 h-3.5 bg-white border-2 border-slate-900"></div>
-                          </div>
-                          <div className="w-2 h-2 bg-red-500 mx-auto rounded-full"></div>
-                          <div className="flex justify-between">
-                            <div className="w-3.5 h-3.5 bg-white border-2 border-slate-900"></div>
-                            <div className="w-2 h-2 bg-white"></div>
-                          </div>
-                        </div>
+                    {/* Real Scannable QR Code Preview for Reception Counter */}
+                    <div className="bg-white rounded-2xl p-3.5 border-2 border-red-200 text-center space-y-2 shadow-sm">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-red-600">
+                        Mã QR Quét Check-in Tại Quầy Lễ Tân
+                      </p>
+                      <div className="inline-block p-2 bg-white rounded-xl border border-slate-200 shadow-inner">
+                        <QRCodeSVG
+                          value={message.ticketCode || message.contractCode || message.recipientPhone}
+                          size={140}
+                          level="M"
+                        />
                       </div>
-                      <div>
-                        <p className="font-bold text-slate-900 text-xs">Mã QR Mở Cửa 24/7</p>
-                        <p className="text-[10px] text-slate-600 mt-0.5 leading-tight">
-                          Đưa mã này tại cửa xoay tự động hoặc cho Lễ tân quầy để vào tập.
-                        </p>
-                      </div>
+                      <p className="font-mono font-black text-xs text-slate-900">
+                        {message.ticketCode || message.contractCode || message.recipientPhone}
+                      </p>
+                      <p className="text-[10px] text-slate-600 leading-tight">
+                        Đưa mã QR này tại quầy Lễ tân hoặc cửa xoay để quét camera vào tập ngay!
+                      </p>
                     </div>
                   </>
                 )}

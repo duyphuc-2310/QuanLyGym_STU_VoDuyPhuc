@@ -7,6 +7,7 @@ import {
   Shield, Timer, RefreshCw, Camera, Utensils, Apple, UserPlus, LogIn, AlertCircle, LogOut,
   Layers, HeartPulse, Sparkle, Target, Flame
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Lead, ZaloZnsMessage, User as UserType } from '../../types';
 import { ZaloNotificationModal } from '../../components/modals/ZaloNotificationModal';
 
@@ -22,6 +23,7 @@ interface LandingPageProps {
     buyerPhone: string;
     buyerUsername: string;
     buyerAge: number;
+    ticketCode?: string;
     package: {
       name: string;
       price: number;
@@ -135,7 +137,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Xác nhận thanh toán VietQR và đồng bộ ngay về CRM Admin
+  // Xác nhận thanh toán VietQR và đồng bộ ngay về CRM Admin + gửi Zalo ZNS kèm QR Check-in
   const handleConfirmPayment = () => {
     const buyerName = (currentUser?.name || checkoutBuyerName || bookingForm.name).trim();
     const buyerPhone = (currentUser?.phone || checkoutBuyerPhone || bookingForm.phone).trim();
@@ -145,7 +147,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       return;
     }
 
+    const orderCode = 'PAY-' + Math.floor(100000 + Math.random() * 900000);
     setIsPaidSuccess(true);
+
     if (selectedPackage && onPackagePurchased) {
       const buyerUsername = currentUser?.username || buyerPhone;
       const buyerAge = currentUser?.age || 23;
@@ -155,8 +159,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         buyerPhone,
         buyerUsername,
         buyerAge,
+        ticketCode: orderCode,
         package: selectedPackage,
       });
+    }
+
+    if (selectedPackage) {
+      const newZns: ZaloZnsMessage = {
+        id: 'ZNS-PAY-' + Date.now(),
+        recipientName: buyerName,
+        recipientPhone: buyerPhone,
+        templateType: 'CONTRACT_ACTIVATED',
+        ticketCode: orderCode,
+        contractCode: orderCode,
+        branchName: 'CITYGYM STU Campus (180 Cao Lỗ, Q8)',
+        sentAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        status: 'DELIVERED',
+        customData: {
+          packageName: selectedPackage.name,
+          price: selectedPackage.priceStr,
+        },
+      };
+      setZaloMessage(newZns);
+      setTimeout(() => {
+        setShowZaloModal(true);
+      }, 600);
     }
   };
 
@@ -1606,11 +1633,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             <div className="bg-white p-4 rounded-2xl shadow-inner space-y-2 text-slate-900">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${ticketData.code}`}
-                alt="Ticket QR"
-                className="w-40 h-40 mx-auto object-contain"
-              />
+              <div className="w-40 h-40 mx-auto flex items-center justify-center">
+                <QRCodeSVG value={ticketData.code} size={156} level="M" />
+              </div>
               <p className="font-mono font-black text-base text-[#DC2626] tracking-wider">{ticketData.code}</p>
               <p className="text-[10px] text-slate-500">Xuất trình mã này tại quầy Lễ tân hoặc cổng xoay để quét vào tập.</p>
             </div>
@@ -1780,12 +1805,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     📞 Hotline hỗ trợ: <strong>1900 8899 - 028 3850 5520</strong> (STU Campus - 180 Cao Lỗ, Q8)
                   </p>
                 </div>
-                <button
-                  onClick={() => setShowCheckoutModal(false)}
-                  className="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all"
-                >
-                  Đóng — Chờ Admin Gửi Tài Khoản Qua Zalo
-                </button>
+                <div className="space-y-2">
+                  <button
+                    onClick={() => setShowZaloModal(true)}
+                    className="w-full py-3 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-all"
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    <span>📱 Mở Tin Nhắn Zalo ZNS Kèm Mã QR Check-in</span>
+                  </button>
+                  <button
+                    onClick={() => setShowCheckoutModal(false)}
+                    className="w-full px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all"
+                  >
+                    Đóng — Chờ Admin Gửi Tài Khoản Qua Zalo
+                  </button>
+                </div>
               </div>
             )}
 

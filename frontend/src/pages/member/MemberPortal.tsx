@@ -4,6 +4,7 @@ import {
   ShieldCheck, Activity, Award, Flame, CheckCircle2, ChevronRight,
   Camera, Utensils, Sparkles
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Membership, PtBooking, InBodyMetric } from '../../types';
 import { SmartNutritionPlanner } from '../../components/nutrition/SmartNutritionPlanner';
 import { InBodyProgression } from '../../components/member/InBodyProgression';
@@ -163,12 +164,14 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
 
             {/* Dynamic Rotating QR Code */}
             <div className="bg-white p-5 rounded-2xl text-center space-y-3 max-w-[220px] mx-auto shadow-2xl z-10">
-              <img
-                key={qrTokenKey}
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=CITYGYM-MEMBER-PHUC-${qrTokenKey}`}
-                alt="Dynamic QR Member"
-                className="w-44 h-44 object-contain mx-auto"
-              />
+              <div className="w-44 h-44 mx-auto flex items-center justify-center">
+                <QRCodeSVG
+                  key={qrTokenKey}
+                  value={`CITYGYM|${member.contractCode}|${member.memberPhone}|${qrTokenKey}`}
+                  size={172}
+                  level="M"
+                />
+              </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-center gap-1.5 text-xs text-slate-700 font-black">

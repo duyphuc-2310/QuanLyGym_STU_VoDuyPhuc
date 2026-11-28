@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   QrCode, ShieldCheck, CheckCircle2, XCircle, Search, 
-  Volume2, VolumeX, RefreshCw, Clock, UserCheck, Flame, Dumbbell
+  Volume2, VolumeX, RefreshCw, Clock, UserCheck, Flame, Dumbbell,
+  Camera, CameraOff, SwitchCamera, Zap, AlertTriangle
 } from 'lucide-react';
 import { CheckInLog, CheckInStatus, Lead, Membership } from '../../types';
 
@@ -32,8 +33,23 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     subDetail?: string;
   } | null>(null);
 
-  // Play audio sound simulation
-  const playSound = (status: CheckInStatus) => {
+  // ==================== REAL-TIME CAMERA QR SCANNER STATES ====================
+  const [cameraActive, setCameraActive] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [scannerEngine, setScannerEngine] = useState<'BarcodeDetector' | 'jsQR' | 'Initializing'>('Initializing');
+  const [scanFlash, setScanFlash] = useState<'SUCCESS' | 'DENIED' | null>(null);
+  const [lastScannedCode, setLastScannedCode] = useState<string | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastScanMetaRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
+  const lastCheckTimestampRef = useRef<number>(0);
+
+  // Play audio sound simulation (instant low-latency beep)
+  const playSound = useCallback((status: CheckInStatus) => {
     if (!soundEnabled) return;
     try {
       const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -44,30 +60,45 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
 
       if (status === 'SUCCESS') {
         osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1); // A5
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.08); // A5
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.25);
+        osc.stop(audioCtx.currentTime + 0.22);
       } else {
         osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3 error buzz
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
         osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
+        osc.stop(audioCtx.currentTime + 0.32);
       }
     } catch (e) {
       // AudioContext fallback
     }
+  }, [soundEnabled]);
+
+  const triggerFlash = (status: 'SUCCESS' | 'DENIED') => {
+    setScanFlash(status);
+    setTimeout(() => setScanFlash(null), 500);
   };
 
-  const handleExecuteScan = (rawVal?: string) => {
-    const val = (rawVal || scanInput).trim();
+  const handleExecuteScan = useCallback((rawVal?: string) => {
+    const val = (rawVal !== undefined ? rawVal : scanInput).trim();
     if (!val) return;
 
-    const timeStr = new Date().toLocaleTimeString();
+    const timeStr = new Date().toLocaleTimeString('vi-VN');
+    setLastScannedCode(val);
+
+    // Parse structured QR payload: CITYGYM|<contractCode>|<phone>|<timestamp>
+    let parsedCode = val;
+    let parsedPhone = val;
+    if (val.toUpperCase().startsWith('CITYGYM|')) {
+      const parts = val.split('|');
+      parsedCode = (parts[1] || '').trim();
+      parsedPhone = (parts[2] || '').trim();
+    }
 
     // 1. Kiểm tra nếu là Vé tập thử E-Pass (TRIAL-...)
-    if (val.toUpperCase().includes('TRIAL-') || val.toUpperCase().startsWith('TRIAL')) {
-      const lead = leads.find((l) => l.ticketCode.toUpperCase() === val.toUpperCase());
+    if (parsedCode.toUpperCase().includes('TRIAL-') || parsedCode.toUpperCase().startsWith('TRIAL')) {
+      const lead = leads.find((l) => l.ticketCode.toUpperCase() === parsedCode.toUpperCase());
       if (lead) {
         const result = {
           status: 'SUCCESS' as CheckInStatus,
@@ -79,6 +110,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         };
         setActiveResult(result);
         playSound('SUCCESS');
+        triggerFlash('SUCCESS');
         onUpdateLeadStatus(lead.ticketCode, 'TRIAL_CHECKED_IN');
         onCheckinSuccess({
           id: Date.now(),
@@ -93,26 +125,81 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           status: 'DENIED' as CheckInStatus,
           name: 'Khách Vãng Lai',
           title: 'TỪ CHỐI CHECK-IN TẬP THỬ',
-          detail: 'Mã vé tập thử không tồn tại trên hệ thống hoặc đã hết hạn 03 ngày.',
+          detail: `Mã vé tập thử (${parsedCode}) không tồn tại trên hệ thống hoặc đã hết hạn 03 ngày.`,
         };
         setActiveResult(result);
         playSound('DENIED');
+        triggerFlash('DENIED');
         onCheckinSuccess({
           id: Date.now(),
           name: 'Khách vãng lai',
           type: 'TẬP THỬ',
           status: 'DENIED',
-          note: `Từ chối: Mã vé ${val} không tồn tại`,
+          note: `Từ chối: Mã vé ${parsedCode} không tồn tại`,
           time: timeStr,
         });
       }
-      setScanInput('');
+      if (rawVal === undefined) setScanInput('');
       return;
     }
 
-    // 2. Kiểm tra nếu là Hội viên (quét QR Token hoặc nhập SĐT / Mã HĐ)
+    // 2. Kiểm tra nếu là Mã đơn thanh toán VietQR (PAY-...)
+    if (parsedCode.toUpperCase().startsWith('PAY-')) {
+      const lead = leads.find((l) => l.ticketCode.toUpperCase() === parsedCode.toUpperCase());
+      if (lead) {
+        const activeM = memberships.find(
+          (m) => m.memberPhone === lead.phone && m.status === 'ACTIVE'
+        );
+        if (activeM) {
+          setActiveResult({
+            status: 'SUCCESS',
+            name: activeM.memberName,
+            phone: activeM.memberPhone,
+            title: 'CHECK-IN HỘI VIÊN THÀNH CÔNG',
+            detail: `Gói tập: ${activeM.packageName} (Hợp đồng ${activeM.contractCode}).`,
+            subDetail: `Số buổi PT 1-1 còn lại: ${activeM.remainingSessions} buổi.`,
+          });
+          playSound('SUCCESS');
+          triggerFlash('SUCCESS');
+          onCheckinSuccess({
+            id: Date.now(),
+            name: activeM.memberName,
+            type: 'HỘI VIÊN',
+            status: 'SUCCESS',
+            note: `${activeM.packageName} check-in hợp lệ`,
+            time: timeStr,
+            contractCode: activeM.contractCode,
+          });
+        } else {
+          setActiveResult({
+            status: 'SUCCESS',
+            name: lead.fullName,
+            phone: lead.phone,
+            title: 'ĐÃ THANH TOÁN VIETQR (CHỜ DUYỆT HĐ)',
+            detail: `Khách đã thanh toán ${lead.packageName || lead.service} (${lead.ticketCode}).`,
+            subDetail: 'Lễ tân/Admin có thể duyệt cấp tài khoản trong mục Lead CRM.',
+          });
+          playSound('SUCCESS');
+          triggerFlash('SUCCESS');
+          onCheckinSuccess({
+            id: Date.now(),
+            name: lead.fullName,
+            type: 'HỘI VIÊN',
+            status: 'SUCCESS',
+            note: `Đơn ${lead.ticketCode} đã trả VietQR - Check-in tại quầy`,
+            time: timeStr,
+          });
+        }
+        if (rawVal === undefined) setScanInput('');
+        return;
+      }
+    }
+
+    // 3. Kiểm tra nếu là Hội viên (quét QR Token, Mã HĐ HD-..., hoặc nhập SĐT)
     const member = memberships.find(
       (m) =>
+        (parsedPhone && m.memberPhone === parsedPhone) ||
+        (parsedCode && m.contractCode.toUpperCase() === parsedCode.toUpperCase()) ||
         m.memberPhone === val ||
         m.contractCode.toUpperCase() === val.toUpperCase() ||
         val.toLowerCase() === 'member' ||
@@ -131,6 +218,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         };
         setActiveResult(result);
         playSound('DENIED');
+        triggerFlash('DENIED');
         onCheckinSuccess({
           id: Date.now(),
           name: member.memberName,
@@ -151,6 +239,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         };
         setActiveResult(result);
         playSound('DENIED');
+        triggerFlash('DENIED');
         onCheckinSuccess({
           id: Date.now(),
           name: member.memberName,
@@ -172,6 +261,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         };
         setActiveResult(result);
         playSound('SUCCESS');
+        triggerFlash('SUCCESS');
         onCheckinSuccess({
           id: Date.now(),
           name: member.memberName,
@@ -187,22 +277,195 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         status: 'DENIED' as CheckInStatus,
         name: 'Mã không xác định',
         title: 'MÃ QR KHÔNG HỢP LỆ',
-        detail: 'Không tìm thấy thông tin hội viên hoặc mã QR bảo mật đã quá 60 giây.',
+        detail: `Không tìm thấy thông tin hội viên cho mã "${parsedCode || val}".`,
       };
       setActiveResult(result);
       playSound('DENIED');
+      triggerFlash('DENIED');
       onCheckinSuccess({
         id: Date.now(),
         name: 'Mã không xác định',
         type: 'VÃNG LAI',
         status: 'DENIED',
-        note: `Mã không hợp lệ: ${val}`,
+        note: `Mã không hợp lệ: ${parsedCode || val}`,
         time: timeStr,
       });
     }
 
-    setScanInput('');
+    if (rawVal === undefined) setScanInput('');
+  }, [scanInput, leads, memberships, onCheckinSuccess, onUpdateLeadStatus, playSound]);
+
+  // Keep latest scan handler ref so camera RAF loop always sees fresh memberships & leads
+  const handleScanRef = useRef(handleExecuteScan);
+  useEffect(() => {
+    handleScanRef.current = handleExecuteScan;
+  }, [handleExecuteScan]);
+
+  // Load jsQR script fallback dynamically for iOS Safari / Firefox
+  const ensureJsQrLoaded = async (): Promise<boolean> => {
+    if ((window as any).jsQR) return true;
+    return new Promise((resolve) => {
+      const existing = document.getElementById('citygym-jsqr-cdn');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(Boolean((window as any).jsQR)));
+        setTimeout(() => resolve(Boolean((window as any).jsQR)), 1500);
+        return;
+      }
+      const script = document.createElement('script');
+      script.id = 'citygym-jsqr-cdn';
+      script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      script.async = true;
+      script.onload = () => resolve(Boolean((window as any).jsQR));
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
   };
+
+  const stopCamera = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  }, []);
+
+  const startCamera = useCallback(async (targetFacing: 'environment' | 'user' = facingMode) => {
+    stopCamera();
+    setCameraError(null);
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError('Trình duyệt không hỗ trợ truy cập Camera hoặc trang chưa chạy trên HTTPS.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: targetFacing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+        },
+        audio: false,
+      });
+
+      streamRef.current = stream;
+      setCameraActive(true);
+
+      // Wait a tick for video element to mount
+      requestAnimationFrame(async () => {
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        video.setAttribute('playsinline', 'true');
+        await video.play().catch(() => {});
+
+        // Choose fastest QR detection engine
+        let nativeDetector: any = null;
+        if ('BarcodeDetector' in window) {
+          try {
+            const supported = await (window as any).BarcodeDetector.getSupportedFormats?.();
+            if (!supported || supported.includes('qr_code')) {
+              nativeDetector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+              setScannerEngine('BarcodeDetector');
+            }
+          } catch (e) {
+            nativeDetector = null;
+          }
+        }
+
+        if (!nativeDetector) {
+          await ensureJsQrLoaded();
+          setScannerEngine('jsQR');
+        }
+
+        const scanFrame = async (now: number) => {
+          if (!streamRef.current || !videoRef.current) return;
+
+          // Throttle to ~80ms (12.5 checks/sec) for blazing-fast real-time sensitivity without CPU overload
+          if (now - lastCheckTimestampRef.current >= 80 && video.readyState >= 2 && video.videoWidth > 0) {
+            lastCheckTimestampRef.current = now;
+            let decoded: string | null = null;
+
+            if (nativeDetector) {
+              try {
+                const barcodes = await nativeDetector.detect(video);
+                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                  decoded = barcodes[0].rawValue;
+                }
+              } catch (e) {}
+            } else if ((window as any).jsQR && canvasRef.current) {
+              const canvas = canvasRef.current;
+              const scale = Math.min(1, 480 / video.videoWidth);
+              const w = Math.floor(video.videoWidth * scale);
+              const h = Math.floor(video.videoHeight * scale);
+              if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+              }
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, w, h);
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const code = (window as any).jsQR(imgData.data, w, h, {
+                  inversionAttempts: 'dontInvert',
+                });
+                if (code && code.data) {
+                  decoded = code.data;
+                }
+              }
+            }
+
+            if (decoded) {
+              const currentNow = Date.now();
+              const isSameRecent =
+                lastScanMetaRef.current.code === decoded &&
+                currentNow - lastScanMetaRef.current.time < 2500;
+
+              if (!isSameRecent) {
+                lastScanMetaRef.current = { code: decoded, time: currentNow };
+                handleScanRef.current(decoded);
+              }
+            }
+          }
+
+          rafRef.current = requestAnimationFrame(scanFrame);
+        };
+
+        rafRef.current = requestAnimationFrame(scanFrame);
+      });
+    } catch (err: any) {
+      setCameraActive(false);
+      if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+        setCameraError('Bạn chưa cấp quyền Camera. Vui lòng cho phép truy cập Camera trên trình duyệt để quét QR.');
+      } else if (err?.name === 'NotFoundError') {
+        setCameraError('Không tìm thấy thiết bị Camera trên máy này.');
+      } else {
+        setCameraError(`Không thể mở Camera (${err?.message || 'Lỗi thiết bị'}).`);
+      }
+    }
+  }, [facingMode, stopCamera]);
+
+  const handleSwitchCamera = () => {
+    const next = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(next);
+    if (cameraActive) {
+      startCamera(next);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
 
   const filteredLogs = checkinLogs.filter((log) => {
     if (filterType === 'SUCCESS') return log.status === 'SUCCESS';
@@ -211,24 +474,24 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8 space-y-5 sm:space-y-6">
       
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
         <div>
           <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
             <span className="w-2 h-2 rounded-full bg-city-red animate-ping" />
-            <span>Phân Hệ Vận Hành Cửa Khẩu</span>
+            <span>Phân Hệ Vận Hành Cửa Khẩu & Camera QR</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 mt-1">
             Kiểm Soát Check-in Ra Vào Realtime
           </h1>
           <p className="text-xs text-slate-500">
-            Quét mã QR động từ Cổng Hội Viên hoặc vé tập thử E-Pass từ Landing Page.
+            Mở camera trực tiếp trên điện thoại hoặc máy tính để quét mã QR từ tin nhắn Zalo / Cổng Hội Viên.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
@@ -248,33 +511,164 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         </div>
       </div>
 
+      {/* Mobile Instant Result Banner (shows right at top on mobile screens when scanned!) */}
+      {activeResult && (
+        <div
+          className={`lg:hidden p-5 rounded-3xl border-2 shadow-xl transition-all animate-in fade-in zoom-in-95 duration-150 ${
+            activeResult.status === 'SUCCESS'
+              ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+              : 'bg-red-50 border-red-500 text-red-950'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-3">
+              {activeResult.status === 'SUCCESS' ? (
+                <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-lg">
+                  <CheckCircle2 className="w-6 h-6 stroke-[2.5]" />
+                </div>
+              ) : (
+                <div className="w-11 h-11 rounded-2xl bg-red-500 text-white flex items-center justify-center shrink-0 shadow-lg">
+                  <XCircle className="w-6 h-6 stroke-[2.5]" />
+                </div>
+              )}
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/80">
+                  {activeResult.title}
+                </span>
+                <h3 className="text-xl font-black mt-1">{activeResult.name}</h3>
+                {activeResult.phone && <p className="text-xs font-semibold opacity-75">{activeResult.phone}</p>}
+              </div>
+            </div>
+            <button
+              onClick={() => setActiveResult(null)}
+              className="text-xs font-bold px-2.5 py-1 rounded-lg bg-white/70 text-slate-700"
+            >
+              Đóng
+            </button>
+          </div>
+          <p className="text-xs font-semibold mt-3 pt-2 border-t border-slate-300/40">{activeResult.detail}</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* Left Col: Camera & Test Buttons */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+        {/* Left Col: Real Camera Scanner & Manual/Test Controls */}
+        <div className="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
           
-          {/* Simulated Scanner Viewport */}
-          <div className="aspect-video bg-slate-950 rounded-2xl relative overflow-hidden flex flex-col items-center justify-center text-white border-2 border-dashed border-city-red/40 p-4 text-center shadow-inner">
-            <div className="relative">
-              <QrCode className="w-16 h-16 text-city-red animate-pulse" />
-              <div className="absolute inset-0 bg-city-red/10 rounded-full blur-md" />
-            </div>
-            <p className="font-bold text-sm text-white mt-2">Mô Phỏng Đầu Đọc Mã QR Tại Cửa</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Tự động nhận diện token QR và mở cổng Turnstile</p>
+          {/* Camera Controls Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {!cameraActive ? (
+                <button
+                  onClick={() => startCamera(facingMode)}
+                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-[#DC2626] to-[#EF4444] hover:from-red-700 hover:to-red-600 text-white shadow-lg shadow-[#DC2626]/30 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Bật Camera Quét QR</span>
+                </button>
+              ) : (
+                <button
+                  onClick={stopCamera}
+                  className="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-white shadow flex items-center gap-2 transition-all"
+                >
+                  <CameraOff className="w-4 h-4 text-red-400" />
+                  <span>Tắt Camera</span>
+                </button>
+              )}
 
-            {/* Scanning Laser Beam */}
-            <div className="absolute inset-x-8 top-1/2 h-0.5 bg-gradient-to-r from-transparent via-city-red to-transparent shadow-[0_0_12px_#DC2626] animate-bounce" />
+              <button
+                onClick={handleSwitchCamera}
+                title="Đổi Camera Trước / Sau (Dùng cho điện thoại)"
+                className="px-3 py-2.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1.5 transition-all"
+              >
+                <SwitchCamera className="w-4 h-4 text-[#DC2626]" />
+                <span className="hidden sm:inline">Đổi Camera</span>
+              </button>
+            </div>
+
+            {cameraActive && (
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                <Zap className="w-3 h-3 text-emerald-600 fill-current animate-pulse" />
+                <span>Realtime ({scannerEngine})</span>
+              </span>
+            )}
+          </div>
+
+          {/* Camera Viewport */}
+          <div className="aspect-[4/3] sm:aspect-video bg-slate-950 rounded-2xl relative overflow-hidden flex flex-col items-center justify-center text-white border-2 border-slate-800 shadow-inner">
+            {cameraActive ? (
+              <>
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  autoPlay
+                  className="w-full h-full object-cover"
+                />
+                <canvas ref={canvasRef} className="hidden" />
+
+                {/* Viewfinder Overlay */}
+                <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                  <div className="w-48 h-48 sm:w-52 sm:h-52 relative">
+                    <div className="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-[#DC2626] rounded-tl-lg" />
+                    <div className="absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-[#DC2626] rounded-tr-lg" />
+                    <div className="absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-[#DC2626] rounded-bl-lg" />
+                    <div className="absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-[#DC2626] rounded-br-lg" />
+                    {/* High-speed laser scan line */}
+                    <div className="absolute inset-x-2 top-1/2 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_14px_#EF4444] animate-pulse" />
+                  </div>
+                </div>
+
+                {/* Flash feedback on scan */}
+                {scanFlash && (
+                  <div
+                    className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
+                      scanFlash === 'SUCCESS' ? 'bg-emerald-500/35' : 'bg-red-500/35'
+                    }`}
+                  />
+                )}
+
+                <div className="absolute bottom-2.5 inset-x-3 flex justify-between items-center text-[10px] bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-xl">
+                  <span className="text-slate-200 font-semibold">
+                    📷 Đưa mã QR từ Zalo hoặc Cổng Hội Viên vào khung
+                  </span>
+                  {lastScannedCode && (
+                    <span className="font-mono text-emerald-400 font-bold truncate max-w-[110px]">
+                      {lastScannedCode}
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="p-5 text-center space-y-3">
+                <div className="relative inline-block">
+                  <QrCode className="w-14 h-14 text-city-red mx-auto animate-pulse" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-white">Camera Quét QR Đang Tắt</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Bấm <strong>"Bật Camera Quét QR"</strong> ở trên để quét trực tiếp trên điện thoại hoặc laptop.
+                  </p>
+                </div>
+                {cameraError && (
+                  <div className="p-2.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-200 text-[11px] flex items-center gap-2 text-left">
+                    <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                    <span>{cameraError}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Manual Input Field */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-700 uppercase">
-              Nhập mã QR hoặc Số Điện Thoại kiểm tra:
+              Hoặc nhập mã QR / Số Điện Thoại kiểm tra nhanh:
             </label>
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="vd: 0901234567 hoặc TRIAL-882910"
+                placeholder="vd: 0901234567, HD-2026-0001, TRIAL-..."
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleExecuteScan()}
@@ -293,9 +687,9 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           <div className="pt-4 border-t border-slate-100 space-y-2.5">
             <div className="flex justify-between items-center">
               <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
-                Kịch bản thử nghiệm Luận Văn:
+                Kịch bản thử nghiệm nhanh:
               </span>
-              <span className="text-[10px] text-slate-400">Click để chạy thử</span>
+              <span className="text-[10px] text-slate-400">Click để test</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -349,10 +743,10 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         {/* Right Col: Instant Verification Card & Check-in Log Table */}
         <div className="lg:col-span-7 space-y-5">
           
-          {/* Instant Verification Banner */}
+          {/* Instant Verification Banner (Desktop) */}
           {activeResult ? (
             <div
-              className={`p-6 rounded-3xl border-2 shadow-xl transition-all animate-in fade-in zoom-in-95 duration-200 ${
+              className={`hidden lg:block p-6 rounded-3xl border-2 shadow-xl transition-all animate-in fade-in zoom-in-95 duration-200 ${
                 activeResult.status === 'SUCCESS'
                   ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
                   : 'bg-red-50 border-red-500 text-red-950'
@@ -396,7 +790,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-8 rounded-3xl border border-slate-200 bg-white text-center text-slate-400 space-y-2">
+            <div className="hidden lg:block p-8 rounded-3xl border border-slate-200 bg-white text-center text-slate-400 space-y-2">
               <QrCode className="w-10 h-10 mx-auto text-slate-300 stroke-[1.5]" />
               <p className="font-bold text-sm text-slate-600">Đang chờ lượt quét tiếp theo...</p>
               <p className="text-xs text-slate-400">Kết quả xác thực hợp lệ hay từ chối sẽ hiển thị tức thì tại đây.</p>
@@ -408,7 +802,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
             <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
               <div>
                 <h3 className="font-black text-sm text-slate-900">Nhật Ký Quét Check-in Hôm Nay</h3>
-                <p className="text-[11px] text-slate-400">Tự động đồng bộ với máy chủ Socket.io</p>
+                <p className="text-[11px] text-slate-400">Đồng bộ Realtime giữa các thiết bị & tab trình duyệt</p>
               </div>
 
               {/* Filter Tabs */}
@@ -470,4 +864,3 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     </div>
   );
 };
-
