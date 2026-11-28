@@ -94,6 +94,11 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
           return;
         }
 
+        if (foundInAccounts.password && foundInAccounts.password !== cleanPass) {
+          setErrorMessage('Mật khẩu không chính xác. Vui lòng kiểm tra lại mật khẩu do Admin cấp qua Zalo!');
+          return;
+        }
+
         onLoginSuccess({
           id: foundInAccounts.id,
           name: foundInAccounts.name,

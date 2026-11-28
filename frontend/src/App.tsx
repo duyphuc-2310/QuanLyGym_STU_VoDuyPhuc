@@ -911,31 +911,35 @@ export default function App() {
     const target = systemAccounts.find((a) => a.id === accountId);
     if (!target) return;
 
-    const existingContract = memberships.find(
-      (m) =>
-        m.memberPhone === target.phone &&
-        (m.memberName.trim().toLowerCase() === target.name.trim().toLowerCase() || !target.name)
-    ) || memberships.find((m) => m.memberPhone === target.phone);
+    const targetNameLower = (target.name || '').trim().toLowerCase();
+    const existingContract =
+      memberships.find(
+        (m) =>
+          m.memberPhone === target.phone &&
+          ((m.memberName || '').trim().toLowerCase() === targetNameLower || !targetNameLower)
+      ) || memberships.find((m) => m.memberPhone === target.phone);
 
     const relatedLead = leads.find(
-      (l) => l.phone === target.phone && l.name.trim().toLowerCase() === target.name.trim().toLowerCase()
+      (l) => l.phone === target.phone && (l.fullName || '').trim().toLowerCase() === targetNameLower
     );
 
+    const deptStr = target.department || '';
     const pkgName =
       existingContract?.packageName ||
       relatedLead?.packageName ||
-      (target.department.includes('VIP')
+      (deptStr.includes('VIP')
         ? 'CityVIP 12 Tháng'
-        : target.department.includes('Pro')
+        : deptStr.includes('Pro')
         ? 'CityPro 6 Tháng'
         : 'CityBasic 1 Tháng');
 
     const cleanUsername = customUsername.trim() || target.phone;
     const cleanPassword = customPassword.trim() || '123456';
 
-    const updatedAcc: SystemAccount = {
+    const updatedAcc: SystemAccount & { password?: string } = {
       ...target,
       username: cleanUsername,
+      password: cleanPassword,
       status: 'ACTIVE',
       department: `Hội Viên Chính Thức (${pkgName})`,
     };
@@ -984,9 +988,9 @@ export default function App() {
       password: cleanPassword,
       customData: {
         packageName: finalContract.packageName,
-        price: finalContract.packagePrice.toLocaleString('vi-VN') + ' đ',
+        price: (finalContract.packagePrice || 0).toLocaleString('vi-VN') + ' đ',
         endDate: finalContract.endDate,
-        remainingSessions: String(finalContract.remainingSessions),
+        remainingSessions: String(finalContract.remainingSessions ?? 0),
       },
     });
     setShowApprovalZaloModal(true);
@@ -999,8 +1003,12 @@ export default function App() {
   };
 
   const handleAccountCreated = (newAcc: SystemAccount, rawPassword?: string) => {
-    setSystemAccounts((prev) => [newAcc, ...prev]);
-    publishSyncEvent('ACCOUNT_UPSERT', newAcc);
+    const accWithPass: SystemAccount & { password?: string } = {
+      ...newAcc,
+      password: rawPassword || 'CityGym@2026',
+    };
+    setSystemAccounts((prev) => [accWithPass, ...prev]);
+    publishSyncEvent('ACCOUNT_UPSERT', accWithPass);
 
     if (newAcc.role === 'MEMBER') {
       // Nếu hội viên đã có hợp đồng kích hoạt từ CRM / Hợp đồng thì dùng chính hợp đồng đó để gửi QR chuẩn xác
