@@ -244,7 +244,6 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
           onSave={(newM) => {
             onAddMembership(newM);
             onConvertLead(selectedLeadForConvert.id);
-            alert(`Đã chốt gói và tạo hợp đồng thành công cho khách hàng ${selectedLeadForConvert.fullName}!`);
             setSelectedLeadForConvert(null);
           }}
         />

@@ -685,36 +685,36 @@ export default function App() {
     };
     setMemberships((prev) => [newM, ...prev]);
 
-    // 2. Kích hoạt tài khoản người dùng sang ACTIVE trong RBAC
+    // 2. Kích hoạt tài khoản người dùng sang ACTIVE trong RBAC & đồng bộ Realtime
+    const existingAcc = systemAccounts.find((a) => a.phone === lead.phone || (lead.username && a.username === lead.username));
+    const syncedAcc: SystemAccount = existingAcc
+      ? { ...existingAcc, status: 'ACTIVE', department: `Hội Viên Chính Thức (${newM.packageName})` }
+      : {
+          id: Date.now() + 1,
+          name: lead.fullName,
+          email: `${(lead.username || lead.phone).toLowerCase()}@citygym.vn`,
+          phone: lead.phone,
+          role: 'MEMBER',
+          status: 'ACTIVE',
+          createdAt: new Date().toISOString().split('T')[0],
+          department: `Hội Viên Chính Thức (${newM.packageName})`,
+          permissions: [
+            'Mã QR thẻ tập động 60s',
+            'Đặt lịch tập 1-1 với PT',
+            'Xem hồ sơ InBody cá nhân',
+            'AI Food Scanner & Thực đơn',
+          ],
+          age: lead.age,
+          username: lead.username || lead.phone,
+        };
+
     setSystemAccounts((prev) => {
-      const found = prev.find((a) => a.phone === lead.phone || (lead.username && a.username === lead.username));
-      if (found) {
-        return prev.map((a) =>
-          a.id === found.id
-            ? { ...a, status: 'ACTIVE', department: `Hội Viên Chính Thức (${newM.packageName})` }
-            : a
-        );
+      if (existingAcc) {
+        return prev.map((a) => (a.id === existingAcc.id ? syncedAcc : a));
       }
-      const created: SystemAccount = {
-        id: Date.now() + 1,
-        name: lead.fullName,
-        email: `${(lead.username || 'member').toLowerCase()}@citygym.vn`,
-        phone: lead.phone,
-        role: 'MEMBER',
-        status: 'ACTIVE',
-        createdAt: new Date().toISOString().split('T')[0],
-        department: `Hội Viên Chính Thức (${newM.packageName})`,
-        permissions: [
-          'Mã QR thẻ tập động 60s',
-          'Đặt lịch tập 1-1 với PT',
-          'Xem hồ sơ InBody cá nhân',
-          'AI Food Scanner & Thực đơn',
-        ],
-        age: lead.age,
-        username: lead.username,
-      };
-      return [created, ...prev];
+      return [syncedAcc, ...prev];
     });
+    publishSyncEvent('ACCOUNT_UPSERT', syncedAcc);
 
     // 3. Tự động lên lịch 1 buổi PT đầu tiên nếu có buổi PT
     if (ptSessions > 0) {
@@ -914,13 +914,82 @@ export default function App() {
     publishSyncEvent('LEAD_CONVERT', { leadId });
   };
 
+  const handleSyncMembershipFromQr = (syncedM: Membership) => {
+    setMemberships((prev) => {
+      if (prev.some((m) => m.contractCode === syncedM.contractCode)) return prev;
+      return [syncedM, ...prev];
+    });
+  };
+
   const handleAddMembership = (newM: Membership) => {
     setMemberships((prev) => {
       if (prev.some((m) => m.contractCode === newM.contractCode)) return prev;
       return [newM, ...prev];
     });
     publishSyncEvent('MEMBERSHIP_UPSERT', newM);
-    showToast(`Đã lập hợp đồng mới ${newM.contractCode} cho ${newM.memberName}!`, 'Hợp Đồng Mới', 'success');
+
+    // Tự động cấp / kích hoạt tài khoản Hội Viên tương ứng trong Quản lý Tài khoản (RBAC)
+    const existingAcc = systemAccounts.find(
+      (a) =>
+        a.phone === newM.memberPhone &&
+        a.name.trim().toLowerCase() === newM.memberName.trim().toLowerCase()
+    );
+    const memberAcc: SystemAccount = existingAcc
+      ? {
+          ...existingAcc,
+          status: 'ACTIVE',
+          department: `Hội Viên Chính Thức (${newM.packageName})`,
+        }
+      : {
+          id: Date.now() + 5,
+          name: newM.memberName,
+          email: newM.memberEmail || `${newM.memberPhone}@citygym.vn`,
+          phone: newM.memberPhone,
+          role: 'MEMBER',
+          status: 'ACTIVE',
+          createdAt: new Date().toISOString().split('T')[0],
+          department: `Hội Viên Chính Thức (${newM.packageName})`,
+          permissions: [
+            'Mã QR thẻ tập động 60s',
+            'Đặt lịch tập 1-1 với PT',
+            'Xem hồ sơ InBody cá nhân',
+            'AI Food Scanner & Thực đơn',
+          ],
+          username: newM.memberPhone,
+        };
+
+    setSystemAccounts((prev) => {
+      if (existingAcc) {
+        return prev.map((a) => (a.id === existingAcc.id ? memberAcc : a));
+      }
+      if (prev.some((a) => a.name.trim().toLowerCase() === newM.memberName.trim().toLowerCase() && a.phone === newM.memberPhone)) {
+        return prev;
+      }
+      return [memberAcc, ...prev];
+    });
+    publishSyncEvent('ACCOUNT_UPSERT', memberAcc);
+
+    // Gửi tin nhắn Zalo ZNS kèm TK, MK & Mã QR Check-in cho Hội Viên
+    setApprovalZaloMessage({
+      id: 'ZNS-ACC-' + Date.now(),
+      recipientName: newM.memberName,
+      recipientPhone: newM.memberPhone,
+      templateType: 'ACCOUNT_CREDENTIALS',
+      ticketCode: newM.contractCode,
+      contractCode: newM.contractCode,
+      branchName: 'CITYGYM STU Campus (180 Cao Lỗ, Q8)',
+      sentAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      status: 'DELIVERED',
+      username: memberAcc.username || newM.memberPhone,
+      password: '123456',
+      customData: {
+        packageName: newM.packageName,
+        price: newM.packagePrice.toLocaleString('vi-VN') + ' đ',
+      },
+    });
+    setShowApprovalZaloModal(true);
+
+    showToast(`Đã lập hợp đồng ${newM.contractCode}, cấp tài khoản & gửi Zalo cho ${newM.memberName}!`, 'Chốt Gói & Cấp Tài Khoản', 'success');
     if (newM.remainingSessions > 0 && newM.assignedPtName) {
       const newBooking: PtBooking = {
         id: Date.now() + 10,
@@ -1128,7 +1197,7 @@ export default function App() {
                     onCheckinSuccess={handleCheckinSuccess}
                     onUpdateLeadStatus={handleUpdateLeadStatus}
                     onSyncLead={handleRegisterTrial}
-                    onSyncMembership={handleAddMembership}
+                    onSyncMembership={handleSyncMembershipFromQr}
                   />
                 )}
                 {currentTab === 'memberships' && (
@@ -1276,7 +1345,7 @@ export default function App() {
                     onCheckinSuccess={handleCheckinSuccess}
                     onUpdateLeadStatus={handleUpdateLeadStatus}
                     onSyncLead={handleRegisterTrial}
-                    onSyncMembership={handleAddMembership}
+                    onSyncMembership={handleSyncMembershipFromQr}
                   />
                 )}
                 {currentTab === 'memberships' && (
