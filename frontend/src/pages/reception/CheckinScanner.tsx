@@ -97,7 +97,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     // Parse structured QR payload:
     // - CG|T|<ticketCode>|<name>|<phone>|<date>
     // - CG|P|<orderCode>|<name>|<phone>|<packageName>
-    // - CG|H|<contractCode>|<name>|<phone>|<packageName>|<endDate>|<remainingSessions>
+    // - CG|H|<contractCode>|<name>|<phone>|<packageName>|<endDate>|<remainingSessions>|<qrTokenKey?>
     // - CITYGYM|<contractCode>|<phone>|<timestamp>
     let parsedType: 'T' | 'P' | 'H' | null = null;
     let parsedCode = val;
@@ -106,6 +106,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     let parsedExtra = '';
     let parsedEndDate = '';
     let parsedSessions = 0;
+    let parsedToken = '';
 
     if (val.toUpperCase().startsWith('CG|')) {
       const parts = val.split('|');
@@ -117,6 +118,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
       parsedExtra = (parts[5] || '').trim();
       parsedEndDate = (parts[6] || '').trim();
       parsedSessions = parseInt(parts[7] || '0', 10) || 0;
+      parsedToken = (parts[8] || '').trim();
       setLastScannedCode(parsedCode || val);
     } else if (val.toUpperCase().startsWith('CITYGYM|')) {
       const parts = val.split('|');
@@ -125,9 +127,44 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
       setLastScannedCode(parsedCode || val);
     }
 
+    const uniqueCheckKey = parsedToken ? `${parsedCode}#${parsedToken}` : parsedCode;
+
     // 1. Kiểm tra nếu là Vé tập thử E-Pass (TRIAL-... hoặc CG|T|...)
     if (parsedType === 'T' || parsedCode.toUpperCase().includes('TRIAL-') || parsedCode.toUpperCase().startsWith('TRIAL')) {
       const lead = leads.find((l) => l.ticketCode.toUpperCase() === parsedCode.toUpperCase());
+      const alreadyUsed =
+        lead?.status === 'TRIAL_CHECKED_IN' ||
+        checkinLogs.some(
+          (c) =>
+            c.status === 'SUCCESS' &&
+            (c.contractCode?.toUpperCase() === parsedCode.toUpperCase() ||
+              c.note.toUpperCase().includes(parsedCode.toUpperCase()))
+        );
+
+      if (alreadyUsed) {
+        const displayName = lead?.fullName || parsedName || 'Khách Tập Thử';
+        setActiveResult({
+          status: 'DENIED',
+          name: displayName,
+          phone: lead?.phone || parsedPhone,
+          title: 'MÃ QR ĐÃ ĐƯỢC CHECK-IN TRƯỚC ĐÓ',
+          detail: `Mã vé tập thử ${parsedCode} đã được quét check-in rồi. Không thể dùng lại mã cũ!`,
+          subDetail: 'Mỗi lượt đăng ký chỉ sử dụng mã QR Check-in tương ứng 1 lần.',
+        });
+        playSound('DENIED');
+        triggerFlash('DENIED');
+        onCheckinSuccess({
+          id: Date.now(),
+          name: displayName,
+          type: 'TẬP THỬ',
+          status: 'DENIED',
+          note: `Từ chối: Mã ${parsedCode} đã được check-in trước đó`,
+          time: timeStr,
+        });
+        if (rawVal === undefined) setScanInput('');
+        return;
+      }
+
       if (lead) {
         const result = {
           status: 'SUCCESS' as CheckInStatus,
@@ -148,6 +185,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           status: 'SUCCESS',
           note: `Vé ${lead.ticketCode} check-in hợp lệ`,
           time: timeStr,
+          contractCode: lead.ticketCode,
         });
       } else if (parsedType === 'T' && parsedName && parsedPhone) {
         // Cross-device QR: Khách đăng ký trên máy khác -> tự động đồng bộ vào CRM thiết bị Lễ tân & cho phép Check-in!
@@ -179,6 +217,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           status: 'SUCCESS',
           note: `Vé ${parsedCode} check-in hợp lệ (QR Zalo)`,
           time: timeStr,
+          contractCode: parsedCode,
         });
       } else {
         const result = {
@@ -210,8 +249,43 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
       const targetName = lead?.fullName || parsedName || 'Khách Mua Gói';
       const targetPkg = lead?.packageName || lead?.service || parsedExtra || 'Gói Hội Viên';
 
+      // Kiểm tra mã PAY-... này đã check-in trước đó chưa
+      const alreadyUsedPay = checkinLogs.some(
+        (c) =>
+          c.status === 'SUCCESS' &&
+          (c.contractCode?.toUpperCase() === parsedCode.toUpperCase() ||
+            c.note.toUpperCase().includes(parsedCode.toUpperCase()))
+      );
+
+      if (alreadyUsedPay) {
+        setActiveResult({
+          status: 'DENIED',
+          name: targetName,
+          phone: targetPhone,
+          title: 'MÃ QR ĐÃ ĐƯỢC CHECK-IN TRƯỚC ĐÓ',
+          detail: `Mã đơn ${parsedCode} (${targetName}) đã được quét check-in trước đó!`,
+          subDetail: 'Mỗi mã QR đăng ký chỉ sử dụng để check-in 1 lần. Vui lòng dùng mã mới.',
+        });
+        playSound('DENIED');
+        triggerFlash('DENIED');
+        onCheckinSuccess({
+          id: Date.now(),
+          name: targetName,
+          type: 'HỘI VIÊN',
+          status: 'DENIED',
+          note: `Từ chối: Mã ${parsedCode} đã được check-in trước đó`,
+          time: timeStr,
+        });
+        if (rawVal === undefined) setScanInput('');
+        return;
+      }
+
+      // Khớp ĐÚNG người (khớp cả Tên + SĐT) chứ không khớp bừa chỉ theo SĐT!
       const activeM = memberships.find(
-        (m) => m.memberPhone === targetPhone && m.status === 'ACTIVE'
+        (m) =>
+          m.status === 'ACTIVE' &&
+          m.memberPhone === targetPhone &&
+          m.memberName.trim().toLowerCase() === targetName.trim().toLowerCase()
       );
       if (activeM) {
         setActiveResult({
@@ -219,7 +293,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           name: activeM.memberName,
           phone: activeM.memberPhone,
           title: 'CHECK-IN HỘI VIÊN THÀNH CÔNG',
-          detail: `Gói tập: ${activeM.packageName} (Hợp đồng ${activeM.contractCode}).`,
+          detail: `Gói tập: ${activeM.packageName} (Mã đơn ${parsedCode} • HĐ ${activeM.contractCode}).`,
           subDetail: `Số buổi PT 1-1 còn lại: ${activeM.remainingSessions} buổi.`,
         });
         playSound('SUCCESS');
@@ -229,9 +303,9 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           name: activeM.memberName,
           type: 'HỘI VIÊN',
           status: 'SUCCESS',
-          note: `${activeM.packageName} check-in hợp lệ`,
+          note: `${activeM.packageName} (${parsedCode}) check-in hợp lệ`,
           time: timeStr,
-          contractCode: activeM.contractCode,
+          contractCode: parsedCode,
         });
         if (rawVal === undefined) setScanInput('');
         return;
@@ -265,24 +339,31 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           name: targetName,
           type: 'HỘI VIÊN',
           status: 'SUCCESS',
-          note: `Đơn ${parsedCode} đã trả VietQR - Check-in tại quầy`,
+          note: `Đơn ${parsedCode} (${targetPkg}) check-in tại quầy`,
           time: timeStr,
+          contractCode: parsedCode,
         });
         if (rawVal === undefined) setScanInput('');
         return;
       }
     }
 
-    // 3. Kiểm tra nếu là Hội viên (quét QR Token, Mã HĐ HD-..., CG|H|..., hoặc nhập SĐT)
-    let member = memberships.find(
-      (m) =>
-        (parsedPhone && m.memberPhone === parsedPhone) ||
-        (parsedCode && m.contractCode.toUpperCase() === parsedCode.toUpperCase()) ||
-        m.memberPhone === val ||
-        m.contractCode.toUpperCase() === val.toUpperCase() ||
-        val.toLowerCase() === 'member' ||
-        val.includes('CITYGYM-MEMBER-PHUC')
-    );
+    // 3. Kiểm tra nếu là Hội viên (ưu tiên khớp đúng contractCode trước, rồi Tên+SĐT, cuối cùng mới là SĐT nhập tay)
+    let member =
+      memberships.find((m) => parsedCode && m.contractCode.toUpperCase() === parsedCode.toUpperCase()) ||
+      (parsedName
+        ? memberships.find(
+            (m) =>
+              m.memberName.trim().toLowerCase() === parsedName.toLowerCase() &&
+              m.memberPhone === parsedPhone
+          )
+        : memberships.find(
+            (m) =>
+              m.memberPhone === val ||
+              m.contractCode.toUpperCase() === val.toUpperCase() ||
+              val.toLowerCase() === 'member' ||
+              val.includes('CITYGYM-MEMBER-PHUC')
+          ));
 
     // Cross-device QR cho Hợp đồng chính thức (CG|H|HD-...|Ten|SDT|Goi|EndDate|Sessions)
     if (!member && parsedType === 'H' && parsedCode && parsedName && parsedPhone) {
@@ -303,6 +384,38 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
       };
       if (onSyncMembership) onSyncMembership(syncedMember);
       member = syncedMember;
+    }
+
+    // Kiểm tra mã QR hợp đồng / token 60s này đã check-in chưa
+    if (member && (parsedType === 'H' || parsedCode.toUpperCase().startsWith('HD-'))) {
+      const alreadyUsedContractQr = checkinLogs.some(
+        (c) =>
+          c.status === 'SUCCESS' &&
+          (c.contractCode?.toUpperCase() === uniqueCheckKey.toUpperCase() ||
+            (!parsedToken && c.contractCode?.toUpperCase() === parsedCode.toUpperCase()))
+      );
+      if (alreadyUsedContractQr) {
+        setActiveResult({
+          status: 'DENIED',
+          name: member.memberName,
+          phone: member.memberPhone,
+          title: 'MÃ QR ĐÃ ĐƯỢC CHECK-IN TRƯỚC ĐÓ',
+          detail: `Mã QR (${parsedCode}) của ${member.memberName} đã được quét check-in trước đó!`,
+          subDetail: 'Vui lòng chờ mã QR động 60s làm mới trên Cổng Hội Viên để quét lượt tiếp theo.',
+        });
+        playSound('DENIED');
+        triggerFlash('DENIED');
+        onCheckinSuccess({
+          id: Date.now(),
+          name: member.memberName,
+          type: 'HỘI VIÊN',
+          status: 'DENIED',
+          note: `Từ chối: Mã ${parsedCode} đã được check-in trước đó`,
+          time: timeStr,
+        });
+        if (rawVal === undefined) setScanInput('');
+        return;
+      }
     }
 
     if (member) {
@@ -368,7 +481,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           status: 'SUCCESS',
           note: `${member.packageName} check-in hợp lệ`,
           time: timeStr,
-          contractCode: member.contractCode,
+          contractCode: parsedToken ? uniqueCheckKey : member.contractCode,
         });
       }
     } else {
@@ -392,7 +505,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
     }
 
     if (rawVal === undefined) setScanInput('');
-  }, [scanInput, leads, memberships, onCheckinSuccess, onUpdateLeadStatus, playSound]);
+  }, [scanInput, leads, memberships, checkinLogs, onCheckinSuccess, onUpdateLeadStatus, onSyncLead, onSyncMembership, playSound]);
 
   // Keep latest scan handler ref so camera RAF loop always sees fresh memberships & leads
   const handleScanRef = useRef(handleExecuteScan);
