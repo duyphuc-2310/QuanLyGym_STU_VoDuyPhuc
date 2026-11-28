@@ -41,7 +41,10 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   const [noteTargetMember, setNoteTargetMember] = useState<{ name: string; phone?: string } | null>(null);
   const [noteText, setNoteText] = useState('');
 
-  const cleanTrainerName = currentTrainerName.replace(/\s*\(PT\)\s*$/i, '').trim();
+  const normalizePtName = (name: string) =>
+    (name || '').replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim();
+  const cleanTrainerName = normalizePtName(currentTrainerName);
+  const cleanTrainerLower = cleanTrainerName.toLowerCase();
   const displayTrainerTitle = currentTrainerRole === 'ADMIN'
     ? 'Quản Lý Toàn Bộ Huấn Luyện Viên (Admin View)'
     : `${cleanTrainerName} (PT)`;
@@ -49,9 +52,14 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   // 1. Lọc lịch dạy theo đúng tài khoản PT đang đăng nhập (Admin xem tất cả)
   const trainerBookings = currentTrainerRole === 'ADMIN'
     ? ptBookings
-    : ptBookings.filter((b) =>
-        b.trainerName.toLowerCase().includes(cleanTrainerName.toLowerCase())
-      );
+    : ptBookings.filter((b) => {
+        const bClean = normalizePtName(b.trainerName).toLowerCase();
+        return (
+          bClean === cleanTrainerLower ||
+          bClean.includes(cleanTrainerLower) ||
+          cleanTrainerLower.includes(bClean)
+        );
+      });
 
   // 2. Lọc danh sách học viên được phân công hoặc đã đặt lịch với PT này
   const assignedMembers = memberships.filter((m) => {

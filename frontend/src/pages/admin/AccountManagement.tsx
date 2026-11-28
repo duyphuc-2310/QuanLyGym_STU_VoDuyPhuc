@@ -66,6 +66,23 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     ],
   },
   {
+    id: 301,
+    name: 'Lê Văn Hùng',
+    email: 'pt.hung@citygym.vn',
+    phone: '0944556677',
+    role: 'TRAINER',
+    status: 'ACTIVE',
+    createdAt: '2026-02-10',
+    department: 'Bộ Phận Huấn Luyện Viên Functional & Phục hồi',
+    permissions: [
+      'Xem học viên phụ trách',
+      'Đặt lịch dạy 1-1',
+      'Xác nhận trừ buổi dạy',
+      'Đo & lưu InBody 270',
+      'Nhận hoa hồng buổi dạy'
+    ],
+  },
+  {
     id: 4,
     name: 'Nguyễn Thị Thu',
     email: 'letan@citygym.vn',

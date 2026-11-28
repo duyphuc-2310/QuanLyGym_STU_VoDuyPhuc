@@ -488,7 +488,12 @@ export default function App() {
         case 'ACCOUNT_UPSERT': {
           const incomingA = msg.payload as SystemAccount;
           setSystemAccounts((prev) => {
-            const idx = prev.findIndex((a) => a.phone === incomingA.phone || a.id === incomingA.id);
+            const idx = prev.findIndex(
+              (a) =>
+                a.id === incomingA.id ||
+                (a.phone === incomingA.phone &&
+                  (a.name || '').trim().toLowerCase() === (incomingA.name || '').trim().toLowerCase())
+            );
             if (idx >= 0) {
               const copy = [...prev];
               copy[idx] = { ...copy[idx], ...incomingA };
@@ -508,6 +513,15 @@ export default function App() {
         case 'BOOKING_ADD': {
           const incomingB = msg.payload as PtBooking;
           setPtBookings((prev) => (prev.some((b) => b.id === incomingB.id) ? prev : [incomingB, ...prev]));
+          if (isLive) {
+            showToast(
+              `${incomingB.memberName} vừa đặt lịch ${incomingB.time} (${incomingB.date}) với ${incomingB.trainerName}`,
+              '📅 Lịch Tập PT Mới',
+              'info'
+            );
+          }
+          break;
+        }
           if (isLive) {
             showToast(`Lịch tập mới: ${incomingB.memberName} với ${incomingB.trainerName}`, '📅 Đặt Lịch PT Mới', 'info');
           }

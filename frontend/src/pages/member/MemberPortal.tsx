@@ -48,16 +48,35 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
 
   // PT Booking state
   const hasPtPackage = member.totalSessions > 0;
-  const trainerOptions = trainers.length > 0
-    ? trainers.filter((t) => t.role === 'TRAINER' && t.status === 'ACTIVE').map((t) => ({
-        value: `${t.name} (PT)`,
-        label: `${t.name} (${t.department || 'HLV PT'})`,
-      }))
-    : [
-        { value: 'Nguyễn Minh Tuấn (PT)', label: 'Nguyễn Minh Tuấn (Tăng cơ - NASM)' },
-        { value: 'Trần Hoàng Yến (PT)', label: 'Trần Hoàng Yến (Siết mỡ - ACE)' },
-        { value: 'Lê Văn Hùng (PT)', label: 'Lê Văn Hùng (Functional & Phục hồi)' },
-      ];
+  const defaultGymTrainers = [
+    { value: 'Nguyễn Minh Tuấn (PT)', label: 'Nguyễn Minh Tuấn (Tăng cơ - NASM)' },
+    { value: 'Trần Hoàng Yến (PT)', label: 'Trần Hoàng Yến (Siết mỡ & Yoga - ACE)' },
+    { value: 'Lê Văn Hùng (PT)', label: 'Lê Văn Hùng (Functional & Phục hồi)' },
+  ];
+
+  const trainerOptions = (() => {
+    const map = new Map<string, { value: string; label: string }>();
+    trainers
+      .filter((t) => t.role === 'TRAINER' && t.status === 'ACTIVE')
+      .forEach((t) => {
+        const cleanName = t.name.replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim();
+        const key = cleanName.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            value: `${cleanName} (PT)`,
+            label: `${cleanName} (${t.department || 'HLV PT'})`,
+          });
+        }
+      });
+    defaultGymTrainers.forEach((dt) => {
+      const cleanName = dt.value.replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim();
+      const key = cleanName.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, dt);
+      }
+    });
+    return Array.from(map.values());
+  })();
 
   const [selectedTrainer, setSelectedTrainer] = useState(
     member.assignedPtName || (trainerOptions[0]?.value || 'Nguyễn Minh Tuấn (PT)')
