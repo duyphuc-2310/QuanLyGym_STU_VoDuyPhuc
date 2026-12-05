@@ -5,7 +5,7 @@ KHOA CÔNG NGHỆ THÔNG TIN
 LUẬN VĂN TỐT NGHIỆP
 
 Tên đề tài:
-XÂY DỰNG HỆ THỐNG WEBSITE QUẢN LÝ PHÒNG GYM TÍCH HỢP ĐẶT LỊCH PT, THANH TOÁN TRỰC TUYẾN VÀ CỔNG KHÁCH HÀNG
+XÂY DỰNG HỆ THỐNG WEBSITE QUẢN LÝ PHÒNG GYM VÀ HỖ TRỢ HỘI VIÊN THEO DÕI DINH DƯỠNG, LUYỆN TẬP THÔNG MINH
 
 Người hướng dẫn: ThS. BÙI NHẬT BẰNG
 Sinh viên thực hiện: VÕ DUY PHÚC
@@ -18,7 +18,7 @@ LỜI CẢM ƠN
 
 Trong suốt thời gian học tập, rèn luyện và thực hiện luận văn tốt nghiệp tại Trường Đại học Công nghệ Sài Gòn (STU), em đã nhận được sự dạy dỗ, quan tâm, giúp đỡ và chỉ bảo vô cùng tận tình của quý thầy cô, gia đình và bạn bè.
 
-Trước tiên, em xin gửi lời tri ân sâu sắc và lòng biết ơn chân thành nhất đến ThS. Bùi Nhật Bằng. Thầy là người đã trực tiếp hướng dẫn, định hướng khoa học, dành nhiều thời gian và tâm huyết để giúp đỡ em trong suốt quá trình hoàn thiện đề tài "Xây dựng hệ thống website quản lý phòng gym tích hợp đặt lịch PT, thanh toán trực tuyến và cổng khách hàng". Những góp ý sắc bén về chuyên môn, sự chỉ dẫn cặn kẽ trong việc phân tích thiết kế hệ thống, chuẩn hóa cơ sở dữ liệu quan hệ, cũng như việc xử lý các bài toán kỹ thuật phức tạp như kiểm soát đồng thời (Concurrency Transaction), điểm danh bằng mã QR động theo thời gian thực (Socket.io) và tích hợp đối soát Webhook tự động đã giúp em tháo gỡ nhiều khó khăn, đồng thời mở rộng tư duy làm chủ công nghệ thực tế.
+Trước tiên, em xin gửi lời tri ân sâu sắc và lòng biết ơn chân thành nhất đến ThS. Bùi Nhật Bằng. Thầy là người đã trực tiếp hướng dẫn, định hướng khoa học, dành nhiều thời gian và tâm huyết để giúp đỡ em trong suốt quá trình hoàn thiện đề tài "Xây dựng hệ thống website quản lý phòng gym và hỗ trợ hội viên theo dõi dinh dưỡng, luyện tập thông minh". Những góp ý sắc bén về chuyên môn, sự chỉ dẫn cặn kẽ trong việc phân tích thiết kế hệ thống, chuẩn hóa cơ sở dữ liệu quan hệ, cũng như việc xử lý các bài toán kỹ thuật phức tạp như kiểm soát đồng thời (Concurrency Transaction), điểm danh bằng mã QR động theo thời gian thực (Socket.io / HTTPS SSE) và tích hợp đối soát thanh toán VietQR đã giúp em tháo gỡ nhiều khó khăn, đồng thời mở rộng tư duy làm chủ công nghệ thực tế.
 
 Em cũng xin gửi lời cảm ơn chân thành đến Ban Giám hiệu Trường Đại học Công nghệ Sài Gòn, cùng toàn thể quý thầy cô giáo trong Khoa Công nghệ Thông tin đã tận tình truyền đạt những tri thức quý báu, trang bị cho em nền tảng kiến thức vững chắc và tư duy nghiên cứu nghiêm túc trong suốt những năm tháng trên giảng đường đại học. Đây chính là hành trang vô giá để em có thể tự tin bước vào con đường kỹ sư công nghệ phần mềm chuyên nghiệp sau này.
 
@@ -191,7 +191,7 @@ Tuy nhiên, qua khảo sát thực tế quy trình vận hành tại đa số c�
 
 Những bất cập trên cho thấy sự cấp thiết phải xây dựng một giải pháp phần mềm quản trị toàn diện, kết nối xuyên suốt từ cổng tiếp thị bên ngoài cho đến các phân hệ vận hành nội bộ bên trong phòng tập. 
 
-Xuất phát từ thực tế đó, em quyết định lựa chọn thực hiện đề tài: **"Xây dựng hệ thống website quản lý phòng gym tích hợp đặt lịch PT, thanh toán trực tuyến và cổng khách hàng"** (mang thương hiệu thực nghiệm **CITYGYM**). Đề tài hướng đến mục tiêu chuẩn hóa toàn bộ quy trình quản lý, giải quyết triệt để bài toán gian lận check-in, chống trùng lịch PT và tự động hóa phễu chuyển đổi khách hàng trên nền tảng công nghệ web hiện đại.
+Xuất phát từ thực tế đó, em quyết định lựa chọn thực hiện đề tài: **"Xây dựng hệ thống website quản lý phòng gym và hỗ trợ hội viên theo dõi dinh dưỡng, luyện tập thông minh"** (mang thương hiệu thực nghiệm **CITYGYM STU Campus** tại 180 Cao Lỗ, Phường 4, Quận 8, TP.HCM). Đề tài hướng đến mục tiêu chuẩn hóa toàn bộ quy trình quản lý, giải quyết triệt để bài toán gian lận check-in, chống trùng lịch PT, tự động hóa phễu chuyển đổi khách hàng và hỗ trợ hội viên theo dõi dinh dưỡng, luyện tập thông minh trên nền tảng công nghệ web hiện đại.
 
 1.1.2. Mục tiêu luận văn
 
@@ -206,10 +206,10 @@ Về mặt lý thuyết & công nghệ:
 - Làm chủ cơ chế xác thực phân quyền dựa trên vai trò (RBAC) với JWT, thuật toán sinh mã QR động ngắn hạn 60 giây và tích hợp thanh toán trực tuyến tự động qua Webhook với chữ ký số HMAC SHA256.
 
 Về mặt chức năng ứng dụng:
-- Cổng khách vãng lai (Landing Page): Giới thiệu thương hiệu với phong cách hiện đại (Trắng – Đỏ năng động, khẩu hiệu "No Pain - No Gain"); cung cấp bộ công cụ y khoa tương tác tính BMI, BMR, TDEE; hiển thị bảng giá gói tập, lịch lớp GroupX; hỗ trợ đăng ký nhận vé tập thử 03 ngày E-Pass QR tức thì.
-- Cổng Hội viên (Member Portal): Cung cấp thẻ thành viên điện tử hiển thị mã QR động tự làm mới mỗi 60 giây (chống chụp ảnh màn hình gian lận); cho phép hội viên chủ động đặt/hủy lịch tập với PT trên lưới lịch trực quan; theo dõi biểu đồ thay đổi thể trạng InBody định kỳ; gia hạn và thanh toán gói tập qua mã VietQR chuẩn NAPAS.
-- Cổng Huấn luyện viên (PT Portal): Quản lý thời khóa biểu dạy cá nhân theo tuần; điểm danh học viên và xác nhận hoàn thành buổi tập (tự động trừ 1 buổi trong hợp đồng); ghi nhận số đo InBody và xem bảng kê hoa hồng dạy thực tế theo tháng.
-- Cổng Quản trị & Vận hành Lễ tân (Admin & Staff Portal): Màn hình POS quét mã QR bằng camera nhận diện siêu tốc, nhận phản hồi Realtime chuông xanh/còi đỏ qua Socket.io; quản lý phễu CRM chuyển đổi khách tập thử thành hội viên; quản lý hợp đồng (kích hoạt, gia hạn, đóng băng bảo lưu tự động cộng bù ngày, chuyển nhượng); xem Dashboard BI phân tích doanh thu và biểu đồ nhiệt khung giờ cao điểm (Peak Hours Heatmap).
+- Cổng khách vãng lai (Landing Page): Giới thiệu thương hiệu với phong cách hiện đại chuẩn quốc tế (Trắng – Đỏ năng động, định hướng *"Real Coaching for Real People"*, cơ sở duy nhất CITYGYM STU Campus); cung cấp bộ công cụ y khoa tương tác tính BMI, BMR, TDEE; hiển thị bảng giá gói tập, lịch lớp GroupX; hỗ trợ đăng ký nhận vé tập thử 03 ngày E-Pass QR và thanh toán gói tập qua VietQR.
+- Cổng Hội viên (Member Portal): Cung cấp thẻ thành viên điện tử hiển thị mã QR động tự làm mới mỗi 60 giây (chống chụp ảnh màn hình gian lận); phân quyền chức năng theo gói tập (gói có PT được đặt lịch 1-1 theo khung giờ trống với toàn bộ HLV trong phòng gym, gói thường sử dụng thẻ QR, InBody và AI Dinh dưỡng); nhận ghi chú từ HLV và thông báo nhắc gia hạn hợp đồng realtime; tích hợp **Trợ lý dinh dưỡng thông minh (AI Food Scanner & Thực đơn cá nhân hóa)** cùng **CityAI Coach 24/7**.
+- Cổng Huấn luyện viên (PT Portal): Quản lý **Thời khóa biểu tuần (7 ngày × 7 khung giờ)** và **Biểu đồ mật độ giờ dạy thực tế**; quy trình 2 bước: kiểm tra khung giờ trống để **Xác nhận lịch tập** (`CONFIRMED` – tự động khóa nếu trùng lịch) và **Hoàn thành & Trừ 1 buổi** (`COMPLETED`); gửi ghi chú đồng bộ trực tiếp sang App Hội viên; ghi nhận số đo InBody và xem bảng kê hoa hồng thực tế theo tháng.
+- Cổng Quản trị & Vận hành Lễ tân (Admin & Staff Portal): Màn hình POS quét mã QR bằng camera nhận diện siêu tốc (`BarcodeDetector` + `jsQR`), đồng bộ đa thiết bị (Điện thoại ↔ Máy tính), chặn quét trùng mã QR đã check-in; quản lý phễu CRM chuyển đổi khách tập thử và duyệt đơn VietQR; phân hệ **Cấp tài khoản thủ công & Ma trận RBAC + Audit Logs** kèm gửi **Zalo ZNS** thông tin đăng nhập & mã QR; quản lý hợp đồng (kích hoạt, xem chi tiết, cảnh báo sắp hết hạn ≤ 15 ngày, gia hạn, lưu trữ `ARCHIVED`, bảo lưu cộng bù ngày); xem Dashboard BI **Tổng doanh thu Realtime, lợi nhuận ròng sau hoa hồng PT** và xuất báo cáo CSV. Giao diện tối ưu Responsive với menu **Chức Năng** thu gọn trên cả điện thoại và máy tính.
 
 ---
 
@@ -249,14 +249,14 @@ Luận văn tập trung xây dựng và hoàn thiện 4 phân hệ chức năng 
 
 1.3.2. Phạm vi công nghệ
 - Nền tảng phát triển: Ứng dụng Web hiện đại (Single Page Application - SPA), hỗ trợ thiết kế tương thích (Responsive Design) trên máy tính để bàn, máy tính bảng và điện thoại di động.
-- Công nghệ Frontend: Sử dụng **React 18** kết hợp với **TypeScript**, công cụ biên dịch tốc độ cao **Vite**, thư viện giao diện hiện đại **Tailwind CSS** và **Ant Design**, quản lý dữ liệu bất đồng bộ với **TanStack Query**, xử lý kết nối thời gian thực bằng **Socket.io-client**, thư viện quét mã **html5-qrcode** và vẽ biểu đồ với **Recharts**.
+- Công nghệ Frontend: Sử dụng **React 18** kết hợp với **TypeScript**, công cụ biên dịch tốc độ cao **Vite**, thư viện giao diện hiện đại **Tailwind CSS** và **Lucide Icons**, kết nối đồng bộ Realtime đa thiết bị qua **HTTPS SSE (`ntfy.sh`) + `BroadcastChannel` + `Socket.io-client`**, quét mã QR camera tốc độ cao bằng **`BarcodeDetector` + `jsQR`** và sinh mã QR bằng **`qrcode.react`**.
 - Công nghệ Backend: Xây dựng máy chủ API RESTful dựa trên **Node.js** và **Express.js**, sử dụng **TypeScript**, quản lý truy vấn và migration CSDL thông qua **Prisma ORM**, truyền thông Realtime qua **Socket.io**, điều phối tác vụ tự động định kỳ bằng **node-cron**, mã hóa mật khẩu với **Bcrypt** và xác thực người dùng bằng **JSON Web Token (JWT)**.
 - Cơ sở dữ liệu: Hệ quản trị cơ sở dữ liệu quan hệ **MySQL 8.0**, hỗ trợ giao dịch ACID, bảng mã ký tự `utf8mb4_unicode_ci` hỗ trợ tiếng Việt đầy đủ.
-- Môi trường triển khai: Đóng gói môi trường bằng **Docker & Docker Compose**, hỗ trợ triển khai cục bộ (Localhost) hoặc chạy trực tiếp trên các nền tảng đám mây như Vercel (Frontend) và Render / Railway (Backend).
+- Môi trường triển khai: Đóng gói môi trường bằng **Docker & Docker Compose**, triển khai trực tuyến trên nền tảng đám mây **Vercel** (Frontend) và Render / Railway (Backend).
 
 1.3.3. Phạm vi thời gian và đối tượng
 - Thời gian thực hiện: 03 đến 04 tháng (theo tiến độ Luận văn tốt nghiệp Đại học).
-- Đối tượng áp dụng: Các phòng tập thể hình, trung tâm Fitness & Yoga tư nhân quy mô vừa và nhỏ (có từ 1 đến 3 chi nhánh, quản lý từ 100 đến 2.000 hội viên và từ 2 đến 15 Huấn luyện viên PT).
+- Đối tượng áp dụng: Trung tâm thể hình **CITYGYM STU Campus (180 Cao Lỗ, Phường 4, Quận 8, TP.HCM)** và các phòng tập thể hình, trung tâm Fitness & Yoga tư nhân quy mô vừa và nhỏ (1 cơ sở tập trung, quản lý từ 100 đến 2.000 hội viên và đội ngũ Huấn luyện viên PT chuyên trách).
 
 ---
 
@@ -429,19 +429,17 @@ Quy trình nghiệp vụ của hệ thống quản lý phòng gym CITYGYM đư�
   - Nếu hợp đồng đang `ACTIVE` và ngày hiện tại $\le$ `end_date`: Ghi nhận lượt check-in thành công (`SUCCESS`), phát sự kiện Socket.io hiển thị ảnh đại diện, họ tên, hạn gói và chuông **BÍP XANH** trên màn hình Lễ tân, kích hoạt mở cửa.
   - Nếu hợp đồng đang ở trạng thái bảo lưu (`FROZEN`) hoặc đã quá hạn (`EXPIRED`): Ghi nhận từ chối (`DENIED`), phát tín hiệu cảnh báo **CÒI ĐỎ** kèm lý do từ chối trên màn hình Lễ tân để nhân viên xử lý tư vấn.
 
-**D. Quy trình Đặt lịch tập PT 1-1 và Tính hoa hồng**
-- Hội viên sở hữu gói tập PT còn số buổi (`remaining_sessions > 0`) truy cập mục "Đặt lịch PT", chọn ngày và khung giờ trống của huấn luyện viên phụ trách.
-- Backend mở một CSDL Transaction, khóa dòng kiểm tra xem PT hoặc Hội viên đã có lịch hẹn nào khác trùng khung giờ đó chưa. Nếu hợp lệ, hệ thống tạo lịch hẹn với trạng thái `SCHEDULED` và gửi email thông báo nhắc lịch cho cả hai bên.
-- Khi buổi tập diễn ra, Huấn luyện viên bấm nút "Xác nhận hoàn thành" (`COMPLETED`) trên Cổng PT $\rightarrow$ Hệ thống tự động **trừ 1 buổi tập** trong hợp đồng của học viên.
-- Nếu hội viên hủy lịch trước 02 giờ: Buổi tập được bảo lưu nguyên vẹn (`CANCELLED_ON_TIME`). Nếu hủy trễ: Vẫn tính trừ 1 buổi tập (`CANCELLED_LATE`).
-- Định kỳ cuối tháng, hệ thống tự động tổng hợp số buổi tập `COMPLETED` của từng PT nhân với đơn giá buổi học để xuất bảng kê hoa hồng (Commission Report).
+**D. Quy trình Đặt lịch tập PT 1-1, Thời khóa biểu tuần và Tính hoa hồng**
+- Hội viên sở hữu gói tập PT còn số buổi (`remaining_sessions > 0`) truy cập mục "Đặt lịch PT", chọn **Huấn luyện viên (PT)** trong danh sách toàn bộ HLV phòng gym, chọn ngày và khung giờ hiển thị `(Còn trống)` (hệ thống tự động khóa các khung giờ `(Đã kín lịch)`).
+- Khi hội viên gửi yêu cầu đặt lịch, lịch hẹn được tạo ở trạng thái **`PENDING_CONFIRM` (Chờ PT Xác Nhận)** và đồng bộ realtime về Cổng PT.
+- Huấn luyện viên kiểm tra trên **Thời Khóa Biểu Tuần (7 ngày × 7 khung giờ)** và **Biểu đồ mật độ giờ dạy**: hệ thống tự động đối chiếu tránh trùng lịch trước khi cho phép bấm **Xác Nhận Lịch Tập (`CONFIRMED`)**.
+- Sau khi buổi tập kết thúc, Huấn luyện viên bấm nút **"Hoàn Thành & Trừ 1 Buổi"** (`COMPLETED`) $\rightarrow$ Hệ thống tự động **trừ 1 buổi tập** trong hợp đồng của học viên và cộng hoa hồng buổi dạy cho PT; đồng thời PT có thể gửi **Ghi chú giáo án/thể trạng** đồng bộ thẳng sang Cổng Hội viên.
 
-**E. Quy trình Thanh toán trực tuyến qua Webhook**
-- Người dùng chọn gói tập trên Landing Page hoặc Cổng Hội Viên, nhấn "Thanh toán VietQR".
-- Backend tạo đơn hàng ở trạng thái chờ thanh toán (`PENDING`), đồng thời gọi API cổng thanh toán sinh mã VietQR chuẩn thanh toán liên ngân hàng NAPAS kèm thông tin chuyển khoản chính xác đến từng đồng.
-- Người dùng mở ứng dụng ngân hàng bất kỳ (Mobile Banking) quét mã QR và hoàn tất chuyển tiền.
-- Cổng thanh toán ghi nhận dòng tiền thành công và lập tức phát một HTTP POST Request (**Webhook**) về máy chủ Backend của CITYGYM.
-- Máy chủ Backend xác thực chữ ký bảo mật (HMAC SHA256 Signature), kiểm tra trạng thái đơn hàng (`PENDING`), sau đó mở một Transaction cập nhật đơn hàng thành `PAID` và tự động chuyển hợp đồng hội viên thành `ACTIVE` tức thì.
+**E. Quy trình Thanh toán VietQR, Kích hoạt Hợp đồng & Cấp Tài khoản Thủ công**
+- Người dùng chọn gói tập trên Landing Page, nhập họ tên và số điện thoại nhận thông tin, hệ thống hiển thị mã **VietQR chuẩn NAPAS** kèm đồng hồ đếm ngược 15 phút.
+- Khi khách bấm **"Xác Nhận Đã Chuyển Khoản VietQR"**, thông tin đơn hàng được đồng bộ realtime về **CRM Lead (`Chờ duyệt VietQR`)**.
+- Quản trị viên (Admin) hoặc Lễ tân kiểm tra giao dịch và bấm **"Xác Nhận & Kích Hoạt HĐ"** để tạo hợp đồng `ACTIVE` (tạo mã hợp đồng `HD-2026-XXXX` và mã QR Check-in riêng theo gói).
+- Quản trị viên vào phân hệ **Cấp Tài Khoản & RBAC**, **tự nhập thủ công Tên đăng nhập (`username`) và Mật khẩu khởi tạo**, sau đó gửi thông báo **Zalo ZNS** chứa thông tin tài khoản cùng **mã QR Check-in chuẩn xác của gói tập** để hội viên đăng nhập và quét cổng vào tập.
 
 ---
 
@@ -916,7 +914,7 @@ Hệ thống được thiết kế theo kiến trúc ứng dụng web hiện đ�
 3.3.1. Giao diện Cổng Khách vãng lai & Cổng Hội viên
 
 **1. Màn hình Trang chủ Landing Page (Khu vực Hero & Triết lý):**
-Trình bày nhận diện thương hiệu CITYGYM với tông màu Trắng – Đỏ chủ đạo, khẩu hiệu *"No Pain - No Gain"*, thông điệp truyền cảm hứng chuyển biến vóc dáng trong 3 tháng và nút kêu gọi hành động (CTA).
+Trình bày nhận diện thương hiệu **CITYGYM STU Campus** với tông màu Trắng – Đỏ chủ đạo, định hướng *"Real Coaching for Real People"*, giới thiệu 6 khu tiện ích 5 sao tại cơ sở duy nhất (180 Cao Lỗ, Q8) và nút kêu gọi hành động (CTA).
 [CHÈN HÌNH VẼ 3.3.1.1: Màn hình trang chủ Landing Page (Khu vực Hero & Triết lý)]
 Hình 3.3.1.1: Màn hình trang chủ Landing Page (Khu vực Hero & Triết lý)
 
@@ -935,28 +933,28 @@ Cho phép khách vãng lai điền thông tin và nhận ngay Modal hiển thị
 [CHÈN HÌNH VẼ 3.3.1.4: Màn hình đăng ký vé tập thử 03 ngày nhận mã E-Pass QR]
 Hình 3.3.1.4: Màn hình đăng ký vé tập thử 03 ngày nhận mã E-Pass QR
 
-**5. Màn hình Đăng nhập hệ thống đa vai trò:**
-Giao diện đăng nhập tinh gọn, hỗ trợ bộ chọn vai trò nhanh (Role Switcher) giúp kiểm thử chuyển đổi nhanh giữa các vai trò trong quá trình demo.
-[CHÈN HÌNH VẼ 3.3.1.5: Màn hình đăng nhập hệ thống đa vai trò]
-Hình 3.3.1.5: Màn hình đăng nhập hệ thống đa vai trò
+**5. Màn hình Đăng nhập hệ thống bảo mật đa vai trò (`#admin`):**
+Giao diện đăng nhập bảo mật chuẩn doanh nghiệp (đã loại bỏ bộ chọn nhanh Role Switcher để đảm bảo an toàn RBAC), chỉ cho phép đăng nhập bằng Tên đăng nhập / Email / SĐT và Mật khẩu do Admin cấp, tự động điều hướng đúng Portal tương ứng (`ADMIN`, `RECEPTION`, `TRAINER`, `MEMBER`).
+[CHÈN HÌNH VẼ 3.3.1.5: Màn hình đăng nhập hệ thống bảo mật đa vai trò]
+Hình 3.3.1.5: Màn hình đăng nhập hệ thống bảo mật đa vai trò
 
 **6. Màn hình Cổng Hội viên: Thẻ thành viên QR động 60 giây:**
 Hiển thị thẻ thành viên điện tử có mã QR động tự động làm mới mỗi 60 giây (kèm đồng hồ đếm ngược) nhằm chống chụp ảnh chia sẻ.
 [CHÈN HÌNH VẼ 3.3.1.6: Màn hình Cổng Hội viên: Thẻ thành viên QR động 60 giây]
 Hình 3.3.1.6: Màn hình Cổng Hội viên: Thẻ thành viên QR động 60 giây
 
-**7. Màn hình Cổng Hội viên: Lưới đặt lịch tập PT theo tuần:**
-Giao diện lưới lịch trực quan hiển thị các khung giờ sáng/trưa/chiều/tối, đánh dấu rõ khung giờ bận/trống của Huấn luyện viên để hội viên bấm đặt một chạm.
+**7. Màn hình Cổng Hội viên: Đặt lịch PT, Ghi chú HLV & Thông báo gia hạn:**
+Phân quyền theo gói tập (chỉ gói có buổi PT mới hiển thị form đặt lịch); hiển thị đầy đủ danh sách HLV trong phòng gym kèm trạng thái khung giờ `(Còn trống)` / `(Đã kín lịch)`, nhận ghi chú giáo án trực tiếp từ HLV và cảnh báo nhắc gia hạn hợp đồng.
 [CHÈN HÌNH VẼ 3.3.1.7: Màn hình Cổng Hội viên: Đặt lịch tập cùng Huấn luyện viên PT]
 Hình 3.3.1.7: Màn hình Cổng Hội viên: Đặt lịch tập cùng Huấn luyện viên PT
 
-**8. Màn hình Cổng Hội viên: Biểu đồ theo dõi chỉ số InBody:**
-Biểu đồ đường (Line Chart) theo dõi diễn biến cân nặng, lượng mỡ và khối lượng cơ bắp qua từng mốc thời gian đo thực tế.
-[CHÈN HÌNH VẼ 3.3.1.8: Màn hình Cổng Hội viên: Biểu đồ theo dõi chỉ số InBody]
-Hình 3.3.1.8: Màn hình Cổng Hội viên: Biểu đồ theo dõi chỉ số InBody
+**8. Màn hình Dinh dưỡng thông minh (AI Food Scanner) & Trợ lý CityAI Coach 24/7:**
+Cho phép hội viên chụp/quét món ăn ước tính Calo – Macro, lập thực đơn cá nhân hóa theo TDEE và trò chuyện cùng trợ lý ảo CityAI Coach 24/7.
+[CHÈN HÌNH VẼ 3.3.1.8: Màn hình Dinh dưỡng thông minh AI Food Scanner & CityAI Coach]
+Hình 3.3.1.8: Màn hình Dinh dưỡng thông minh AI Food Scanner & CityAI Coach
 
-**9. Màn hình Thanh toán trực tuyến VietQR:**
-Hiển thị mã VietQR thanh toán chuẩn NAPAS kèm đồng hồ đếm ngược 15 phút và kênh WebSocket tự động chuyển trang khi nhận Webhook thành công.
+**9. Màn hình Thanh toán trực tuyến VietQR & Zalo ZNS:**
+Hiển thị mã VietQR thanh toán chuẩn NAPAS kèm đồng hồ đếm ngược 15 phút và mô phỏng gửi tin nhắn Zalo ZNS kèm mã QR Check-in riêng của từng gói tập.
 [CHÈN HÌNH VẼ 3.3.1.9: Màn hình thanh toán trực tuyến VietQR kèm đếm ngược 15 phút]
 Hình 3.3.1.9: Màn hình thanh toán trực tuyến VietQR kèm đếm ngược 15 phút
 
@@ -964,15 +962,15 @@ Hình 3.3.1.9: Màn hình thanh toán trực tuyến VietQR kèm đếm ngược
 
 3.3.2. Giao diện Cổng Huấn luyện viên (PT Portal)
 
-**1. Màn hình Lịch làm việc trong tuần của PT:**
-Hiển thị danh sách học viên đã đặt lịch theo từng khung giờ trong ngày, đánh dấu trạng thái chờ tập hoặc đã hoàn thành.
-[CHÈN HÌNH VẼ 3.3.2.1: Màn hình Cổng Huấn luyện viên: Lịch làm việc trong tuần]
-Hình 3.3.2.1: Màn hình Cổng Huấn luyện viên: Lịch làm việc trong tuần
+**1. Màn hình Thời Khóa Biểu Tuần & Biểu đồ mật độ giờ dạy thực tế:**
+Hiển thị lưới Thời khóa biểu 7 ngày × 7 khung giờ lấy dữ liệu thực tế từ hệ thống (phân biệt màu Đã xác nhận / Chờ PT xác nhận / Hoàn thành / Trống lịch) kèm biểu đồ mật độ buổi dạy theo từng khung giờ.
+[CHÈN HÌNH VẼ 3.3.2.1: Màn hình Thời khóa biểu tuần và Biểu đồ mật độ giờ dạy của PT]
+Hình 3.3.2.1: Màn hình Thời khóa biểu tuần và Biểu đồ mật độ giờ dạy của PT
 
-**2. Màn hình Điểm danh và Xác nhận hoàn thành buổi tập:**
-Huấn luyện viên bấm nút "Bắt đầu buổi tập" và "Xác nhận hoàn thành" để hệ thống tự động trừ 1 buổi tập trong hợp đồng của học viên.
-[CHÈN HÌNH VẼ 3.3.2.2: Màn hình Cổng Huấn luyện viên: Điểm danh và xác nhận hoàn thành]
-Hình 3.3.2.2: Màn hình Cổng Huấn luyện viên: Điểm danh và xác nhận hoàn thành
+**2. Màn hình Xác nhận lịch tập (Chống trùng giờ), Hoàn thành trừ buổi & Gửi ghi chú:**
+Quy trình 2 bước: kiểm tra khung giờ trống để bấm **Xác Nhận Lịch Tập** (tự động khóa nút nếu trùng giờ) và bấm **Hoàn Thành & Trừ 1 Buổi** sau khi tập xong; kèm nút gửi ghi chú đồng bộ sang App Hội viên.
+[CHÈN HÌNH VẼ 3.3.2.2: Màn hình Cổng Huấn luyện viên: Xác nhận lịch, trừ buổi và gửi ghi chú]
+Hình 3.3.2.2: Màn hình Cổng Huấn luyện viên: Xác nhận lịch, trừ buổi và gửi ghi chú
 
 **3. Màn hình Hồ sơ học viên & Nhập chỉ số đo InBody:**
 Giao diện nhập nhanh các chỉ số cân nặng, chiều cao, % mỡ, cơ bắp và ghi chú khuyến nghị dinh dưỡng sau mỗi đợt kiểm tra.
@@ -1167,17 +1165,18 @@ CHƯƠNG 5: KẾT LUẬN
 | **3** | **Kiểm soát Check-in QR Realtime** | Quét mã QR nhận diện tức thì; mã QR tự đổi 60s chống gian lận; đồng bộ Socket.io dưới 1s. | Đã hoàn thiện mã QR động 60s, camera quầy nhận diện < 0.5s, Socket.io đẩy kết quả chuông xanh / còi đỏ tức thì lên màn hình lễ tân. | **ĐẠT (100%)** |
 | **4** | **Đặt lịch PT 1-1 & Chống trùng lịch** | Đặt lịch tập kèm, chống trùng giờ bằng Database Transaction, tự động trừ buổi khi hoàn thành. | Đã xử lý khóa dòng dữ liệu Transaction chống Race Condition; tự động cấn trừ 1 buổi tập khi PT bấm xác nhận hoàn thành; tính hoa hồng PT. | **ĐẠT (100%)** |
 | **5** | **Quản lý Hợp đồng & Bảo lưu bù ngày** | Quản lý hợp đồng hội viên; đóng băng bảo lưu thẻ và tự động tính toán cộng bù ngày hết hạn mới. | Đã triển khai đầy đủ vòng đời hợp đồng; thuật toán tự động tính số ngày đóng băng thực tế và dồn hạn thẻ chính xác tuyệt đối. | **ĐẠT (100%)** |
-| **6** | **Thanh toán trực tuyến & Webhook** | Thanh toán VietQR chuẩn NAPAS; Webhook đối soát tự động kích hoạt gói tập. | Đã tích hợp sinh mã VietQR chuyển khoản kèm đếm ngược 15p; API nhận Webhook xác thực chữ ký HMAC SHA256 gạch nợ tự động. | **ĐẠT (100%)** |
-| **7** | **Báo cáo thống kê & Dashboard BI** | Thống kê doanh thu, tỷ lệ chuyển đổi khách tập thử, phân tích biểu đồ nhiệt giờ cao điểm. | Đã xây dựng Dashboard Quản trị BI trực quan với biểu đồ doanh thu và Heatmap mật độ check-in theo khung giờ trong ngày. | **ĐẠT (100%)** |
+| **6** | **Thanh toán VietQR & Zalo ZNS** | Thanh toán VietQR chuẩn NAPAS; thông báo thông tin tài khoản và mã QR Check-in. | Đã tích hợp sinh mã VietQR chuyển khoản kèm đếm ngược 15p; duyệt đơn qua CRM, cấp TK thủ công và gửi Zalo ZNS kèm mã QR chuẩn từng gói. | **ĐẠT (100%)** |
+| **7** | **Báo cáo Doanh thu Realtime & BI** | Thống kê doanh thu, lợi nhuận sau hoa hồng PT, xuất báo cáo và biểu đồ giờ cao điểm. | Đã xây dựng Dashboard Quản trị BI tính Tổng doanh thu Realtime, lợi nhuận ròng, cơ cấu theo gói, xuất CSV và Heatmap giờ cao điểm. | **ĐẠT (100%)** |
+| **8** | **Dinh dưỡng thông minh & AI Coach** | Hỗ trợ hội viên theo dõi dinh dưỡng và tập luyện thông minh. | Đã hoàn thiện AI Food Scanner, tính BMI/BMR/TDEE, thực đơn cá nhân hóa và trợ lý ảo CityAI Coach 24/7. | **ĐẠT (100%)** |
 
 ---
 
 5.2. CÁC VẤN ĐỀ CÒN TỒN ĐỌNG
 
 Mặc dù hệ thống đã đáp ứng đầy đủ các yêu cầu chức năng và kỹ thuật theo đề cương luận văn đề ra, song do giới hạn về mặt thời gian và nguồn lực nghiên cứu, đề tài vẫn còn một số điểm có thể hoàn thiện tốt hơn:
-- Chưa đấu nối trực tiếp mạch điều khiển phần cứng của cổng xoay Turnstile vật lý hoặc máy nhận diện khuôn mặt chuyên dụng (hiện tại việc nhận diện thực hiện qua camera máy tính của quầy lễ tân).
-- Chức năng thanh toán trực tuyến mới triển khai trên môi trường thử nghiệm (Sandbox), chưa đăng ký định danh doanh nghiệp để kết nối trực tiếp với cổng thanh toán tiền thật của ngân hàng.
-- Hệ thống gửi email thông báo (nhắc lịch tập, gửi biên lai) hiện tại sử dụng giao thức SMTP cơ bản, chưa tích hợp hệ thống gửi tin nhắn đa kênh Brandname qua SMS hoặc Zalo ZNS.
+- Chưa đấu nối trực tiếp mạch điều khiển phần cứng của cổng xoay Turnstile vật lý hoặc máy nhận diện khuôn mặt chuyên dụng (hiện tại việc nhận diện thực hiện qua camera trình duyệt web của quầy lễ tân).
+- Chức năng thanh toán trực tuyến VietQR và thông báo Zalo ZNS hiện đang vận hành ở mức mô phỏng / Sandbox trên đồ án, chưa đăng ký định danh doanh nghiệp (OA Zalo & Merchant Ngân hàng) để kết nối trực tiếp với hệ thống thu tiền thật.
+- Dữ liệu phiên bản triển khai thực nghiệm trên đám mây (Vercel) sử dụng đồng bộ realtime qua HTTPS SSE (`ntfy.sh`) kết hợp `localStorage` để thuận tiện cho việc trình diễn đa thiết bị mà không phụ thuộc máy chủ CSDL trả phí.
 
 ---
 
@@ -1187,9 +1186,9 @@ Mặc dù hệ thống đã đáp ứng đầy đủ các yêu cầu chức năn
 - *Mô tả:* Kết nối trực tiếp máy chủ Backend với bộ điều khiển cổng từ (Turnstile Barrier Controller) qua giao thức TCP/IP hoặc RS485 và tích hợp camera AI nhận diện khuôn mặt tại cửa ra vào.
 - *Lợi ích:* Tự động hóa hoàn toàn việc mở cửa phòng tập mà không cần nhân viên lễ tân phải đứng túc trực bấm duyệt, tiến tới mô hình phòng gym tự phục vụ thông minh 24/7.
 
-5.3.2. Hệ thống thông báo đa kênh tự động (Zalo ZNS / SMS Brandname)
-- *Mô tả:* Tích hợp cổng dịch vụ tin nhắn chăm sóc khách hàng tự động Zalo Notification Service (ZNS) và SMS Brandname mang tên CITYGYM.
-- *Lợi ích:* Tự động gửi tin nhắn chúc mừng sinh nhật hội viên, nhắc lịch tập kèm PT trước 02 giờ, nhắc gia hạn hợp đồng trước khi hết hạn 07 ngày, giúp tăng tỷ lệ gia hạn và giảm tỷ lệ bỏ lỡ lịch hẹn.
+5.3.2. Kết nối API Zalo ZNS Official Account & Ngân hàng thực tế
+- *Mô tả:* Nâng cấp module Zalo ZNS và VietQR hiện có để kết nối chính thức với Zalo Official Account doanh nghiệp và cổng thanh toán PayOS / Casso / SePay tự động gạch nợ 100% ngoài thực tế.
+- *Lợi ích:* Tự động gửi tin nhắn thật về ứng dụng Zalo của khách hàng khi kích hoạt hợp đồng, nhắc lịch PT và nhắc gia hạn trước ngày hết hạn.
 
 5.3.3. Phát triển ứng dụng di động chuyên biệt (Native Mobile App)
 - *Mô tả:* Sử dụng React Native hoặc Flutter để đóng gói Cổng Hội Viên thành ứng dụng di động chính thức phát hành trên App Store (iOS) và Google Play Store (Android).
@@ -1199,9 +1198,9 @@ Mặc dù hệ thống đã đáp ứng đầy đủ các yêu cầu chức năn
 - *Mô tả:* Xây dựng module kết nối máy tính với các thiết bị phân tích thành phần cơ thể chuyên nghiệp (InBody 270, InBody 570) qua cổng Serial COM hoặc Bluetooth.
 - *Lợi ích:* Dữ liệu cân nặng, lượng cơ, lượng mỡ sau khi đo sẽ được đồng bộ trực tiếp vào CSDL MySQL mà không cần Huấn luyện viên phải gõ số thủ công bằng tay.
 
-5.3.5. Ứng dụng trí tuệ nhân tạo (AI Coach) cá nhân hóa dinh dưỡng
-- *Mô tả:* Tích hợp mô hình ngôn ngữ lớn (LLM - như Gemini API) để tự động phân tích chỉ số thể trạng InBody và mục tiêu của hội viên nhằm đề xuất thực đơn dinh dưỡng và giáo án tập luyện gợi ý.
-- *Lợi ích:* Nâng cao giá trị dịch vụ của phòng tập, hỗ trợ Huấn luyện viên tiết kiệm thời gian lên giáo án cho học viên mới.
+5.3.5. Nâng cấp AI Coach kết nối LLM đa phương thức (Gemini Vision API)
+- *Mô tả:* Nâng cấp trợ lý ảo **CityAI Coach** và **AI Food Scanner** hiện có bằng cách kết nối API mô hình ngôn ngữ lớn đa phương thức (Gemini API) để nhận diện chính xác món ăn Việt Nam từ ảnh chụp camera điện thoại và cá nhân hóa giáo án theo thời gian thực.
+- *Lợi ích:* Nâng cao trải nghiệm dinh dưỡng thông minh cho hội viên và giảm tải công việc tư vấn thực đơn cho đội ngũ PT.
 
 5.3.6. Module quản lý bán lẻ đồ tập và thực phẩm bổ sung (POS Retail)
 - *Mô tả:* Mở rộng module quản lý kho hàng, nhập xuất tồn và bán lẻ các mặt hàng phụ trợ tại quầy lễ tân (bình nước, thực phẩm bổ sung Whey Protein, găng tay tập luyện).
@@ -1232,9 +1231,9 @@ Hình 4.2: Giao diện đăng ký vé tập thử nhận mã QR E-Pass
 ### 2. Hướng dẫn dành cho Hội viên trên Cổng Hội Viên
 
 **Bước 3: Đăng nhập vào Cổng Hội Viên**
-- Nhấn nút **"Đăng Nhập"** ở góc phải thanh điều hướng.
-- Nhập Số điện thoại và Mật khẩu (hoặc nhấn nút chọn nhanh tài khoản Hội viên trên thanh Role Switcher demo).
-- Nhấn **"Đăng Nhập"** $\rightarrow$ Hệ thống tự động chuyển vào giao diện Cổng Hội Viên.
+- Nhấn nút **"Đăng Nhập"** ở góc phải thanh điều hướng (hoặc truy cập đường dẫn `#admin`).
+- Nhập **Tên đăng nhập** (hoặc SĐT/Email) và **Mật khẩu** đã được Admin cấp qua Zalo ZNS.
+- Nhấn **"Đăng Nhập"** $\rightarrow$ Hệ thống tự động xác thực và chuyển vào giao diện **Cổng Hội Viên (`#member`)**.
 [CHÈN HÌNH VẼ 4.3: Giao diện đăng nhập hệ thống phân quyền]
 Hình 4.3: Giao diện đăng nhập hệ thống phân quyền
 
@@ -1284,23 +1283,22 @@ Hình 4.6: Giao diện kiểm tra trạng thái Check-in từ chối khi thẻ b
 
 ### 4. Hướng dẫn dành cho Huấn luyện viên (PT Portal)
 
-**Bước 9: Điểm danh và Xác nhận hoàn thành buổi tập kèm**
-- Huấn luyện viên đăng nhập Cổng PT $\rightarrow$ Vào mục **"Lịch Dạy Hôm Nay"**.
-- Xem danh sách học viên có lịch hẹn trong ngày.
-- Khi kết thúc buổi tập, nhấn nút **"Xác Nhận Hoàn Thành Buổi Tập"** để hệ thống tự động trừ 1 buổi trong hợp đồng của học viên và ghi nhận hoa hồng.
-[CHÈN HÌNH VẼ 4.9: Giao diện Huấn luyện viên xác nhận hoàn thành buổi tập]
-Hình 4.9: Giao diện Huấn luyện viên xác nhận hoàn thành buổi tập
+**Bước 9: Xem Thời khóa biểu tuần, Xác nhận lịch và Hoàn thành buổi tập kèm**
+- Huấn luyện viên đăng nhập Cổng PT (`#trainer`) $\rightarrow$ Quan sát **Thời Khóa Biểu Tuần** và **Biểu đồ mật độ giờ dạy** để kiểm tra khung giờ trống.
+- Với lịch hội viên mới đặt (`⏳ Chờ PT Xác Nhận`), bấm **"Xác Nhận Lịch Tập"** (hệ thống tự khóa nếu trùng giờ); sau khi tập xong bấm **"Hoàn Thành & Trừ 1 Buổi"** để trừ buổi tập và cộng hoa hồng, đồng thời có thể gửi **Ghi chú** đồng bộ sang App Hội viên.
+[CHÈN HÌNH VẼ 4.9: Giao diện Huấn luyện viên xem Thời khóa biểu và xác nhận hoàn thành buổi tập]
+Hình 4.9: Giao diện Huấn luyện viên xem Thời khóa biểu và xác nhận hoàn thành buổi tập
 
 ---
 
 ### 5. Hướng dẫn dành cho Quản trị viên (Admin Portal)
 
-**Bước 10: Theo dõi Dashboard BI và Biểu đồ nhiệt giờ cao điểm**
-- Đăng nhập tài khoản Quản trị (`ADMIN`) $\rightarrow$ Truy cập mục **"Dashboard Báo Cáo"**.
-- Theo dõi các chỉ số tổng quan: Doanh thu theo tháng, số hội viên đang hoạt động, tỷ lệ chuyển đổi khách tập thử thành hội viên.
-- Quan sát **Biểu đồ nhiệt khung giờ cao điểm (Peak Hours Heatmap)** để nắm bắt các khung giờ tập trung đông hội viên nhất (06:00 – 08:00 sáng và 17:30 – 20:30 tối), từ đó bố trí nhân sự lễ tân và lịch bảo dưỡng máy móc hợp lý.
-[CHÈN HÌNH VẼ 4.11: Giao diện Dashboard Quản trị và biểu đồ nhiệt giờ cao điểm]
-Hình 4.11: Giao diện Dashboard Quản trị và biểu đồ nhiệt giờ cao điểm
+**Bước 10: Cấp tài khoản thủ công, Quản lý hợp đồng & Theo dõi Doanh thu BI**
+- Đăng nhập tài khoản Quản trị (`ADMIN`) $\rightarrow$ Vào mục **"Cấp Tài Khoản & RBAC"** để tự nhập Tên đăng nhập, Mật khẩu cấp cho hội viên/nhân sự và gửi **Zalo ZNS** kèm mã QR Check-in.
+- Vào mục **"Quản Lý Hợp Đồng & Bảo Lưu"** để xem chi tiết hợp đồng, lọc hợp đồng sắp hết hạn ($\le$ 15 ngày), gửi thông báo gia hạn hoặc lưu trữ hợp đồng cũ.
+- Truy cập **"Dashboard BI Admin"** để theo dõi **Tổng doanh thu Realtime, lợi nhuận ròng sau hoa hồng PT**, xuất báo cáo CSV và quan sát biểu đồ nhiệt giờ cao điểm.
+[CHÈN HÌNH VẼ 4.11: Giao diện Dashboard Quản trị BI và Cấp tài khoản RBAC]
+Hình 4.11: Giao diện Dashboard Quản trị BI và Cấp tài khoản RBAC
 
 ---
 

@@ -8,8 +8,8 @@ from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn, nsdecls
 
 THESIS_TITLE = (
-    "XÂY DỰNG HỆ THỐNG WEBSITE QUẢN LÝ PHÒNG GYM TÍCH HỢP ĐẶT LỊCH PT, "
-    "THANH TOÁN TRỰC TUYẾN VÀ CỔNG KHÁCH HÀNG"
+    "XÂY DỰNG HỆ THỐNG WEBSITE QUẢN LÝ PHÒNG GYM VÀ HỖ TRỢ HỘI VIÊN "
+    "THEO DÕI DINH DƯỠNG, LUYỆN TẬP THÔNG MINH"
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -294,8 +294,8 @@ def add_front_matter(doc):
         "của quý thầy cô, gia đình và bạn bè.\n\n"
         "Trước tiên, em xin gửi lời tri ân sâu sắc và lòng biết ơn chân thành nhất đến ThS. Bùi Nhật Bằng. "
         "Thầy là người đã trực tiếp hướng dẫn, định hướng khoa học, dành nhiều thời gian và tâm huyết để giúp đỡ em "
-        "trong suốt quá trình hoàn thiện đề tài \"Xây dựng hệ thống website quản lý phòng gym tích hợp đặt lịch PT, "
-        "thanh toán trực tuyến và cổng khách hàng\". Những góp ý sắc bén về chuyên môn, sự chỉ dẫn cặn kẽ trong việc "
+        "trong suốt quá trình hoàn thiện đề tài \"Xây dựng hệ thống website quản lý phòng gym và hỗ trợ "
+        "hội viên theo dõi dinh dưỡng, luyện tập thông minh\". Những góp ý sắc bén về chuyên môn, sự chỉ dẫn cặn kẽ trong việc "
         "phân tích thiết kế hệ thống, chuẩn hóa cơ sở dữ liệu quan hệ, cũng như việc xử lý các bài toán kỹ thuật phức tạp "
         "như kiểm soát đồng thời (Concurrency Transaction), điểm danh bằng mã QR động theo thời gian thực (Socket.io) "
         "và tích hợp đối soát Webhook tự động đã giúp em tháo gỡ nhiều khó khăn, đồng thời mở rộng tư duy làm chủ công nghệ thực tế.\n\n"
