@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Dumbbell, Sparkles, Calculator, QrCode, CheckCircle2, 
-  ArrowRight, ShieldCheck, Check, X, Clock, User, Star, Ticket, 
-  Zap, Award, Phone, Lock, CreditCard, ChevronRight,
-  MapPin, Heart, Smartphone, Calendar, Search, Activity, Users, 
-  Shield, Timer, RefreshCw, Camera, Utensils, Apple, UserPlus, LogIn, AlertCircle, LogOut,
-  Layers, HeartPulse, Sparkle, Target, Flame
+import {
+  Dumbbell, Sparkles, Calculator, QrCode, CheckCircle2,
+  ArrowRight, ShieldCheck, Check, X, Clock, User, Star, Ticket,
+  MapPin, Smartphone, CreditCard, Lock, LogOut, Camera, Utensils,
+  Menu, Flame, Activity, Award
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Lead, ZaloZnsMessage, User as UserType } from '../../types';
@@ -36,40 +34,46 @@ interface LandingPageProps {
   onLogout?: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ 
+export const LandingPage: React.FC<LandingPageProps> = ({
   currentUser,
   isAccountActive = false,
-  accounts = [],
-  onRegisterTrial, 
+  onRegisterTrial,
   onOpenLogin,
-  onMemberAuthSuccess,
   onPackagePurchased,
   onGoToPortal,
   onLogout,
 }) => {
-  // Calculator State (Mifflin-St Jeor)
-  const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [height, setHeight] = useState<number>(172);
+  // Scroll-aware header & mobile menu
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // BMI & TDEE Calculator State
   const [weight, setWeight] = useState<number>(68);
-  const [age, setAge] = useState<number>(23);
-  const [activity, setActivity] = useState<number>(1.375);
-  const [goal, setGoal] = useState<'lose' | 'maintain' | 'gain'>('maintain');
+  const [height, setHeight] = useState<number>(172);
+  const [age, setAge] = useState<number>(24);
+  const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [activity, setActivity] = useState<number>(1.55);
+  const [goal, setGoal] = useState<'lose' | 'maintain' | 'gain'>('lose');
 
-  // Single Gym Branch State
-  const [selectedBranch, setSelectedBranch] = useState<string>('stu-campus');
-
-  // Simple Clean Booking Form State
+  // Lead Booking Form State (E-Pass Trial)
   const [bookingForm, setBookingForm] = useState({
     name: '',
     phone: '',
-    branch: 'CITYGYM STU Campus - 180 Cao Lỗ, Quận 8',
-    service: 'Gym & Thể Hình Chuẩn Quốc Tế 24/7',
+    service: 'Tập 1-1 Cùng Huấn Luyện Viên Cá Nhân (PT)',
   });
 
-  // Ticket Modal State
-  const [showTicketModal, setShowTicketModal] = useState<boolean>(false);
+  // Zalo ZNS Modal State
   const [showZaloModal, setShowZaloModal] = useState<boolean>(false);
   const [zaloMessage, setZaloMessage] = useState<ZaloZnsMessage | null>(null);
+
+  // E-Pass Ticket Modal State
+  const [showTicketModal, setShowTicketModal] = useState<boolean>(false);
   const [ticketData, setTicketData] = useState<{
     code: string;
     name: string;
@@ -79,7 +83,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     date: string;
   } | null>(null);
 
-  // Auto fill form when user is logged in
   useEffect(() => {
     if (currentUser) {
       setBookingForm((prev) => ({
@@ -101,26 +104,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     duration: string;
     ptSessions: number;
   } | null>(null);
-  const [countdown, setCountdown] = useState<number>(900); // 15 minutes
+  const [countdown, setCountdown] = useState<number>(900);
   const [isPaidSuccess, setIsPaidSuccess] = useState<boolean>(false);
 
   // GroupX Day Filter State
   const [activeDayFilter, setActiveDayFilter] = useState<string>('all');
 
-  // Calculations for BMI & TDEE (Mifflin-St Jeor formula)
-  const hm = height / 100;
+  // BMI & TDEE Calculation
+  const hm = Math.max(0.5, height / 100);
   const bmi = (weight / (hm * hm)).toFixed(1);
   const bmiNum = parseFloat(bmi);
-
   let bmr = 10 * weight + 6.25 * height - 5 * age;
   bmr = gender === 'male' ? bmr + 5 : bmr - 161;
   const tdee = Math.round(bmr * activity);
-  
   let targetCalo = tdee;
   if (goal === 'lose') targetCalo = tdee - 500;
   if (goal === 'gain') targetCalo = tdee + 400;
 
-  // Countdown timer for VietQR modal
   useEffect(() => {
     let timer: any;
     if (showCheckoutModal && countdown > 0 && !isPaidSuccess) {
@@ -137,7 +137,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Xác nhận thanh toán VietQR và đồng bộ ngay về CRM Admin + gửi Zalo ZNS kèm QR Check-in
+  // Xác nhận thanh toán VietQR
   const handleConfirmPayment = () => {
     const buyerName = (currentUser?.name || checkoutBuyerName || bookingForm.name).trim();
     const buyerPhone = (currentUser?.phone || checkoutBuyerPhone || bookingForm.phone).trim();
@@ -153,7 +153,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     if (selectedPackage && onPackagePurchased) {
       const buyerUsername = currentUser?.username || buyerPhone;
       const buyerAge = currentUser?.age || 23;
-
       onPackagePurchased({
         buyerName,
         buyerPhone,
@@ -181,25 +180,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         },
       };
       setZaloMessage(newZns);
-      setTimeout(() => {
-        setShowZaloModal(true);
-      }, 600);
+      setTimeout(() => setShowZaloModal(true), 600);
     }
   };
 
-  // Cấp vé và gửi thông báo Zalo ZNS mô phỏng
   const executeBooking = (userName: string, userPhone: string) => {
     const code = 'TRIAL-' + Math.floor(100000 + Math.random() * 900000);
-    const newTicket = {
+    setTicketData({
       code,
       name: userName,
       phone: userPhone,
       branch: 'CITYGYM STU Campus - 180 Cao Lỗ, Quận 8',
       service: bookingForm.service,
       date: new Date().toLocaleDateString('vi-VN'),
-    };
-
-    setTicketData(newTicket);
+    });
     setShowTicketModal(true);
 
     const newZns: ZaloZnsMessage = {
@@ -213,9 +207,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       status: 'DELIVERED',
     };
     setZaloMessage(newZns);
-    setTimeout(() => {
-      setShowZaloModal(true);
-    }, 600);
+    setTimeout(() => setShowZaloModal(true), 600);
 
     if (onRegisterTrial) {
       const newLead: Lead = {
@@ -231,22 +223,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
-  // Xử lý nộp form nhận vé tập thử (Khách vãng lai gửi trực tiếp về CRM không cần đăng nhập)
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
     const userName = (currentUser?.name || bookingForm.name).trim();
     const userPhone = (currentUser?.phone || bookingForm.phone).trim();
-
     if (!userName || !userPhone) {
       alert('Vui lòng nhập đầy đủ Họ tên và Số điện thoại để nhận vé E-Pass 0Đ.');
       return;
     }
-
     executeBooking(userName, userPhone);
   };
 
-  // Xử lý khi bấm Đăng ký gói tập ở Bảng giá (Chuyển thẳng sang thanh toán VietQR)
   const handleOpenCheckout = (pkg: { name: string; price: number; priceStr: string; duration: string; ptSessions: number }) => {
     setSelectedPackage(pkg);
     setCheckoutBuyerName(currentUser?.name || bookingForm.name || '');
@@ -256,1373 +243,927 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     setShowCheckoutModal(true);
   };
 
-  // Dữ liệu duy nhất 1 cơ sở phòng gym theo yêu cầu nghiệp vụ
-  const branches = [
-    {
-      id: 'stu-campus',
-      name: 'CITYGYM STU Campus (Trụ Sở Duy Nhất)',
-      address: '180 Cao Lỗ, Phường 4, Quận 8, TP.HCM',
-      openHours: 'Mở cửa 24/7/365 ngày',
-      hotline: '1900 8899 - 028 3850 5520',
-      amenities: ['1.500m² chuẩn Olympic', 'Máy InBody 270', 'Cửa xoay QR 60s', 'Studio GroupX & Yoga', 'Locker điện tử & Buồng tắm cá nhân'],
-      badge: 'CƠ SỞ DUY NHẤT',
-    },
-  ];
-
-  // Dữ liệu lớp học GroupX & Yoga
   const groupClasses = [
     {
       id: 1,
-      name: 'Yoga Vinyasa Cân Bằng Thân Tâm',
-      type: 'Yoga & Phục Hồi',
-      color: 'bg-purple-50 text-purple-700 border-purple-200',
+      name: 'Yoga Vinyasa Phục Hồi',
+      type: 'YOGA',
       days: ['t2', 't4', 't6'],
-      daysLabel: 'Thứ 2, 4, 6',
+      daysLabel: 'T2 • T4 • T6',
       time: '06:30 - 07:30',
       trainer: 'HLV Hoàng Yến (ACE)',
-      desc: 'Giải tỏa áp lực cổ vai gáy dân văn phòng, kéo giãn cơ toàn diện và thư thái tinh thần khởi đầu ngày mới.',
+      desc: 'Kéo giãn toàn thân, giải tỏa áp lực cổ vai gáy và cân bằng nhịp thở.',
     },
     {
       id: 2,
-      name: 'HIIT Metabolic Burn (Đốt Mỡ Năng Động)',
-      type: 'HIIT & Tim Mạch',
-      color: 'bg-red-50 text-[#DC2626] border-red-200',
+      name: 'HIIT Metabolic Burn',
+      type: 'CARDIO',
       days: ['t3', 't5', 't7-cn'],
-      daysLabel: 'Thứ 3, 5, CN',
+      daysLabel: 'T3 • T5 • CN',
       time: '18:00 - 19:00',
-      trainer: 'HLV Quốc Bảo (HIIT Master)',
-      desc: 'Tập ngắt quãng cường độ cao khoa học, kích hoạt trao đổi chất EPOC tiêu hao đến 600 - 800 kcal.',
+      trainer: 'HLV Quốc Bảo',
+      desc: 'Đốt cháy 600–800 kcal với chuỗi bài tập ngắt quãng cường độ cao.',
     },
     {
       id: 3,
-      name: 'Zumba Vũ Điệu Năng Lượng Tươi Trẻ',
-      type: 'Zumba Fitness',
-      color: 'bg-pink-50 text-pink-700 border-pink-200',
+      name: 'Zumba Energy Flow',
+      type: 'DANCE',
       days: ['t2', 't4', 't6', 't7-cn'],
-      daysLabel: 'Thứ 2, 4, 6, Thứ 7',
+      daysLabel: 'T2 • T4 • T6 • T7',
       time: '19:15 - 20:15',
-      trainer: 'HLV Minh Thư (Zumba Pro)',
-      desc: 'Hòa mình vào giai điệu Latin sôi động, giải phóng endorphin vui vẻ và đốt cháy mỡ thừa tự nhiên.',
+      trainer: 'HLV Minh Thư',
+      desc: 'Đốt mỡ tự nhiên và giải phóng năng lượng trên nền nhạc Latin sôi động.',
     },
     {
       id: 4,
-      name: 'BodyPump Săn Chắc Định Hình Cơ',
-      type: 'Kháng Lực Với Nhạc',
-      color: 'bg-amber-50 text-amber-800 border-amber-200',
+      name: 'BodyPump Strength',
+      type: 'STRENGTH',
       days: ['t3', 't5', 't7-cn'],
-      daysLabel: 'Thứ 3, 5, Thứ 7',
+      daysLabel: 'T3 • T5 • T7',
       time: '17:30 - 18:30',
       trainer: 'HLV Minh Tuấn (NASM)',
-      desc: 'Bài tập tạ thanh đòn thông minh phối hợp âm nhạc nhịp điệu, gia tăng mật độ xương và siết thon vóc dáng.',
+      desc: 'Tăng sức bền cơ bắp và định hình vóc dáng với tạ thanh đòn theo nhịp nhạc.',
     },
   ];
 
-  const filteredClasses = groupClasses.filter((c) => {
-    if (activeDayFilter === 'all') return true;
-    return c.days.includes(activeDayFilter);
-  });
+  const filteredClasses = groupClasses.filter((c) =>
+    activeDayFilter === 'all' ? true : c.days.includes(activeDayFilter)
+  );
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#DC2626] selection:text-white">
-      
-      {/* ==================== 1. HEADER CHUẨN THƯƠNG MẠI QUỐC TẾ (INSPIRED BY ANYTIME FITNESS) ==================== */}
-      <header className="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          
-          {/* Logo & Brand Identity */}
-          <a href="#" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#DC2626] to-[#EF4444] flex items-center justify-center text-white shadow-lg shadow-[#DC2626]/30 group-hover:scale-105 transition-all">
+    <div className="min-h-screen bg-white text-neutral-950 font-sans selection:bg-[#DC2626] selection:text-white">
+
+      {/* ==================== 1. STICKY BARRY'S-STYLE HEADER ==================== */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+          isScrolled
+            ? 'bg-white/95 backdrop-blur-md border-b border-neutral-200 shadow-sm text-neutral-950'
+            : 'bg-gradient-to-b from-black/80 to-transparent text-white'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+          {/* Brand Wordmark */}
+          <a href="#" className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#DC2626] flex items-center justify-center text-white shadow-md">
               <Dumbbell className="w-5 h-5 stroke-[2.5]" />
             </div>
-            <div>
-              <span className="font-black text-xl uppercase tracking-wider text-slate-900">
+            <div className="leading-none">
+              <span className="font-black text-xl tracking-tight uppercase">
                 CITY<span className="text-[#DC2626]">GYM</span>
               </span>
-              <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">24/7 Fitness & Yoga Club</p>
+              <span
+                className={`block text-[9px] font-bold uppercase tracking-[0.2em] mt-0.5 ${
+                  isScrolled ? 'text-neutral-500' : 'text-neutral-300'
+                }`}
+              >
+                STU CAMPUS 24/7
+              </span>
             </div>
           </a>
 
-          {/* Marketing Navigation Links */}
-          <nav className="hidden xl:flex items-center gap-6 text-xs font-bold text-slate-700">
-            <a href="#about" className="hover:text-[#DC2626] transition-colors">Giới Thiệu 24/7</a>
-            <a href="#branches" className="hover:text-[#DC2626] transition-colors flex items-center gap-1 text-[#DC2626]">
-              <MapPin className="w-3.5 h-3.5 text-[#DC2626]" />
-              <span>Tìm Phòng Tập</span>
-            </a>
-            <a href="#pillars" className="hover:text-[#DC2626] transition-colors">Lợi Thế 24/7</a>
-            <a href="#amenities" className="hover:text-[#DC2626] transition-colors">Dịch Vụ & Tiện Ích</a>
-            <a href="#coaching" className="hover:text-[#DC2626] transition-colors">HLV Đồng Hành</a>
-            <a href="#packages" className="hover:text-[#DC2626] transition-colors">Bảng Giá Gói</a>
-            <a href="#classes" className="hover:text-[#DC2626] transition-colors">Lịch GroupX</a>
-            <a href="#ai-nutrition" className="hover:text-[#DC2626] transition-colors flex items-center gap-1 font-bold text-[#DC2626]">
-              <Sparkles className="w-3.5 h-3.5 text-[#DC2626]" />
-              <span>AI Dinh Dưỡng</span>
-            </a>
-            <a href="#bmi-tool" className="hover:text-[#DC2626] transition-colors flex items-center gap-1.5">
-              <Calculator className="w-3.5 h-3.5 text-slate-500" />
-              <span>Đo BMI/TDEE</span>
-            </a>
+          {/* Center Navigation */}
+          <nav className="hidden lg:flex items-center gap-7 text-[11px] font-extrabold uppercase tracking-[0.14em]">
+            <a href="#experience" className="hover:text-[#DC2626] transition-colors">Trải Nghiệm</a>
+            <a href="#format" className="hover:text-[#DC2626] transition-colors">Phương Pháp</a>
+            <a href="#amenities" className="hover:text-[#DC2626] transition-colors">Tiện Ích</a>
+            <a href="#packages" className="hover:text-[#DC2626] transition-colors">Gói Tập</a>
+            <a href="#ai-nutrition" className="hover:text-[#DC2626] transition-colors">AI Dinh Dưỡng</a>
           </nav>
 
-          {/* Right Action Buttons */}
-          <div className="flex items-center gap-2.5">
-            <a 
-              href="#trial-section" 
-              className="px-4 py-2.5 rounded-full text-xs font-black bg-gradient-to-r from-[#DC2626] to-[#EF4444] text-white shadow-lg shadow-[#DC2626]/30 hover:shadow-[#DC2626]/50 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-1.5"
+          {/* Right Pill CTAs */}
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <a
+              href="#trial-section"
+              className={`px-5 py-2.5 rounded-full text-[11px] font-black uppercase tracking-wider transition-all ${
+                isScrolled
+                  ? 'bg-black text-white hover:bg-[#DC2626]'
+                  : 'bg-white text-black hover:bg-[#DC2626] hover:text-white'
+              }`}
             >
-              <Ticket className="w-3.5 h-3.5" />
-              <span>Tập Thử 0Đ (E-Pass)</span>
+              Tập Thử 0Đ
             </a>
 
-            {/* Trạng thái tài khoản người dùng (Do Admin cấp) */}
-            {currentUser && isAccountActive && (
-              <div className="flex items-center gap-3">
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-black text-slate-900">{currentUser.name}</p>
-                  <p className="text-[11px] font-semibold text-slate-500">
-                    {currentUser.username ? `@${currentUser.username}` : currentUser.phone}
-                  </p>
-                </div>
-
-                {onGoToPortal && (
-                  <button
-                    onClick={onGoToPortal}
-                    className="px-4 py-2.5 rounded-full text-xs font-black bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-600/30 flex items-center gap-1.5 transition-all hover:scale-105 active:scale-95"
-                  >
-                    <span>Vào Cổng Hội Viên</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-
+            {currentUser && isAccountActive && onGoToPortal ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={onGoToPortal}
+                  className="px-5 py-2.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white transition-all flex items-center gap-1.5"
+                >
+                  <span>Cổng Hội Viên</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
                 {onLogout && (
                   <button
                     onClick={onLogout}
-                    title="Đăng xuất tài khoản"
-                    className="px-3 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-[#DC2626] border border-slate-200 hover:border-red-200 transition-all flex items-center gap-1.5 shadow-sm"
+                    title="Đăng xuất"
+                    className={`p-2.5 rounded-full border transition-all ${
+                      isScrolled
+                        ? 'border-neutral-300 text-neutral-700 hover:border-[#DC2626] hover:text-[#DC2626]'
+                        : 'border-white/40 text-white hover:border-white'
+                    }`}
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Đăng Xuất</span>
                   </button>
                 )}
               </div>
+            ) : (
+              <button
+                onClick={onOpenLogin}
+                className={`px-5 py-2.5 rounded-full text-[11px] font-black uppercase tracking-wider border transition-all ${
+                  isScrolled
+                    ? 'border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white'
+                    : 'border-white/60 text-white hover:bg-white hover:text-black'
+                }`}
+              >
+                Đăng Nhập
+              </button>
             )}
           </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+            className={`lg:hidden p-2 rounded-xl border ${
+              isScrolled ? 'border-neutral-300 text-neutral-900' : 'border-white/30 text-white'
+            }`}
+            aria-label="Mở menu"
+          >
+            {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
+
+        {/* Mobile Drawer */}
+        {mobileNavOpen && (
+          <div className="lg:hidden bg-black text-white px-5 py-5 space-y-3 border-t border-neutral-800">
+            <div className="grid grid-cols-2 gap-2 text-xs font-bold uppercase tracking-wider">
+              <a href="#experience" onClick={() => setMobileNavOpen(false)} className="py-2 hover:text-[#DC2626]">Trải Nghiệm</a>
+              <a href="#format" onClick={() => setMobileNavOpen(false)} className="py-2 hover:text-[#DC2626]">Phương Pháp</a>
+              <a href="#amenities" onClick={() => setMobileNavOpen(false)} className="py-2 hover:text-[#DC2626]">Tiện Ích</a>
+              <a href="#packages" onClick={() => setMobileNavOpen(false)} className="py-2 hover:text-[#DC2626]">Gói Tập</a>
+              <a href="#ai-nutrition" onClick={() => setMobileNavOpen(false)} className="py-2 hover:text-[#DC2626]">AI Dinh Dưỡng</a>
+              <a href="#bmi-tool" onClick={() => setMobileNavOpen(false)} className="py-2 hover:text-[#DC2626]">Đo BMI/TDEE</a>
+            </div>
+            <div className="flex gap-2 pt-2 border-t border-neutral-800">
+              <a
+                href="#trial-section"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex-1 py-2.5 rounded-full bg-[#DC2626] text-white text-center text-xs font-black uppercase"
+              >
+                Tập Thử 0Đ
+              </a>
+              <button
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  if (currentUser && isAccountActive && onGoToPortal) onGoToPortal();
+                  else if (onOpenLogin) onOpenLogin();
+                }}
+                className="flex-1 py-2.5 rounded-full border border-white/40 text-white text-xs font-black uppercase"
+              >
+                {currentUser && isAccountActive ? 'Cổng Hội Viên' : 'Đăng Nhập'}
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* ==================== 2. HERO SECTION (ANYTIME FITNESS MARKETING STYLE) ==================== */}
-      <section id="about" className="pt-32 pb-20 px-4 max-w-7xl mx-auto text-center lg:text-left grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-7 space-y-6">
-          
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 border border-[#DC2626]/30 text-[#DC2626] text-xs font-black uppercase tracking-wider shadow-sm">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626] animate-ping" />
-            <span>LET'S MAKE HEALTHY HAPPEN • 24/7 FITNESS & COACHING</span>
-          </div>
+      {/* ==================== 2. FULL-BLEED CRIMSON HERO + STUDIO WIDGET ==================== */}
+      <section className="relative min-h-[92vh] bg-[#070707] text-white flex items-center pt-28 pb-24 overflow-hidden">
+        {/* Atmospheric Red-Room Background */}
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-35"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1600&auto=format&fit=crop&q=80')",
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-[#DC2626]/30" />
+        <div className="absolute -bottom-20 -right-20 w-[520px] h-[520px] rounded-full bg-[#DC2626]/25 blur-[120px] pointer-events-none" />
 
-          <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-slate-900 leading-tight">
-            GET TO A HEALTHIER PLACE. <br />
-            <span className="bg-gradient-to-r from-[#DC2626] to-[#991B1B] bg-clip-text text-transparent">PHÒNG TẬP 24/7 CHUẨN MỰC.</span>
-          </h1>
-
-          <p className="text-slate-600 text-base sm:text-lg max-w-2xl leading-relaxed">
-            Chào mừng bạn đến với <strong>CITYGYM</strong> — Không gian rèn luyện thể chất văn minh, không phán xét và hoàn toàn không áp lực. Tự do tập luyện bất kỳ lúc nào suốt 24 giờ mỗi ngày với hệ thống thiết bị chuẩn Olympic và đội ngũ huấn luyện viên đồng hành tận tâm.
-          </p>
-
-          {/* Club Info Callout Box (Single Gym Branch) */}
-          <div className="bg-slate-50 border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-md space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-black text-slate-900">
-                <MapPin className="w-4 h-4 text-[#DC2626]" />
-                <span>CƠ SỞ CHÍNH THỨC DUY NHẤT:</span>
-              </div>
-              <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Mở Cửa 24/7 Quanh Năm
-              </span>
-            </div>
-            
-            <p className="text-xs font-bold text-slate-800">
-              📍 STU Campus — 180 Cao Lỗ, Phường 4, Quận 8, TP.HCM
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Hero Copy */}
+          <div className="lg:col-span-7 space-y-6">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#EF4444]">
+              CITYGYM • STU CAMPUS QUẬN 8
             </p>
-            <p className="text-[11px] text-slate-500">
-              Khuôn viên Đại học Công Nghệ Sài Gòn (STU) • Diện tích 1.500m² mặt sàn tập luyện chuẩn Olympic
+            <h1 className="text-4xl sm:text-6xl lg:text-[64px] font-black uppercase tracking-tight leading-[1.02]">
+              CHUẨN TẬP LUYỆN
+              <span className="block text-[#DC2626]">THÔNG MINH 24/7.</span>
+            </h1>
+            <p className="text-sm sm:text-base text-neutral-300 max-w-xl leading-relaxed">
+              Không gian chuẩn quốc tế mở cửa 24/7, kết hợp Huấn luyện viên cá nhân 1-1, thẻ QR Check-in bảo mật và trợ lý AI theo dõi dinh dưỡng mỗi ngày.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-600 font-semibold pt-2 border-t border-slate-200/80">
-              <span className="flex items-center gap-1"><Check className="w-3.5 h-3.5 text-emerald-600" /> Tự do tập luyện 24/7</span>
-              <span className="flex items-center gap-1"><Check className="w-3.5 h-3.5 text-emerald-600" /> Cửa xoay mã QR thông minh 60s</span>
-              <span className="flex items-center gap-1"><Check className="w-3.5 h-3.5 text-emerald-600" /> Đo InBody 270 miễn phí</span>
-              <span className="flex items-center gap-1"><Check className="w-3.5 h-3.5 text-emerald-600" /> Tắm nóng lạnh & Locker riêng</span>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <a
+                href="#trial-section"
+                className="px-7 py-3.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-red-600/30 transition-all flex items-center gap-2"
+              >
+                <Ticket className="w-4 h-4" />
+                <span>Nhận Vé Tập Thử 0Đ</span>
+              </a>
+              <a
+                href="#packages"
+                className="px-7 py-3.5 rounded-full border border-white/30 hover:border-white text-white text-xs font-black uppercase tracking-wider transition-all"
+              >
+                Xem Bảng Giá
+              </a>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 pt-1 justify-center lg:justify-start">
-            <a 
-              href="#trial-section" 
-              className="px-8 py-4 rounded-2xl font-bold bg-gradient-to-r from-[#DC2626] to-[#EF4444] text-white shadow-xl shadow-[#DC2626]/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
-            >
-              <Ticket className="w-5 h-5" />
-              <span>Đăng Ký Vé E-Pass 03 Ngày 0Đ</span>
-            </a>
-            <a 
-              href="#packages" 
-              className="px-7 py-4 rounded-2xl font-bold bg-white border-2 border-slate-200 text-slate-700 hover:border-[#DC2626] hover:text-[#DC2626] transition-all flex items-center justify-center gap-2 shadow-sm"
-            >
-              <CreditCard className="w-5 h-5" />
-              <span>Xem Bảng Giá Gói Tập</span>
-            </a>
-          </div>
-
-          {/* Quick Marketing Counters */}
-          <div className="pt-4 border-t border-slate-200 grid grid-cols-3 gap-4 max-w-lg mx-auto lg:mx-0 text-center lg:text-left">
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">24/7</p>
-              <p className="text-xs text-slate-500 font-medium mt-1">Mở cửa quanh năm</p>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">100<span className="text-[#DC2626]">%</span></p>
-              <p className="text-xs text-slate-500 font-medium mt-1">HLV bằng cấp quốc tế</p>
-            </div>
-            <div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">1.500<span className="text-[#DC2626]">m²</span></p>
-              <p className="text-xs text-slate-500 font-medium mt-1">Chuẩn Olympic STU</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Hero Visual Showcase (High-Quality Real Gym Photography & Badges) */}
-        <div className="lg:col-span-5 relative group">
-          <div className="relative rounded-3xl overflow-hidden border-2 border-slate-200 shadow-2xl bg-slate-900">
-            <img
-              src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=1000&auto=format&fit=crop&q=80"
-              alt="CITYGYM STU Campus 24/7"
-              className="w-full h-[470px] object-cover object-center group-hover:scale-105 transition-transform duration-700 brightness-95"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
-            
-            {/* Floating Top Badge */}
-            <div className="absolute top-5 left-5 right-5 flex justify-between items-center">
-              <span className="px-3.5 py-1.5 rounded-full text-[11px] font-black uppercase bg-[#DC2626] text-white shadow-lg flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                24/7 Premium Fitness Club
-              </span>
-              <span className="px-3 py-1 rounded-full text-[10px] font-black bg-white/95 backdrop-blur-md text-slate-900 shadow">
-                1.500m² STU Campus
-              </span>
-            </div>
-
-            {/* Floating Bottom Card Over Image */}
-            <div className="absolute bottom-5 left-5 right-5 p-5 rounded-2xl bg-white/95 backdrop-blur-md border border-white/20 shadow-xl space-y-3">
-              <div className="flex items-center justify-between">
+          {/* Right: Barry's-style Embedded Studio Card */}
+          <div className="lg:col-span-5">
+            <div className="bg-white text-neutral-950 rounded-3xl p-7 shadow-2xl space-y-5 border border-white/10">
+              <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
                 <div>
-                  <h4 className="font-black text-slate-900 text-sm">CITYGYM STU Campus Q8</h4>
-                  <p className="text-[11px] text-slate-500 font-medium">180 Cao Lỗ, Phường 4, Quận 8, TP.HCM</p>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-red-50 text-[#DC2626] flex items-center justify-center font-black">
-                  <Dumbbell className="w-5 h-5" />
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
-                <div className="bg-slate-50 p-2 rounded-xl">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase">Mở Cửa</p>
-                  <p className="font-black text-xs text-slate-900 mt-0.5">24/7/365</p>
-                </div>
-                <div className="bg-slate-50 p-2 rounded-xl">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase">Cửa Xoay</p>
-                  <p className="font-black text-xs text-[#DC2626] mt-0.5">Mã QR 60s</p>
-                </div>
-                <div className="bg-slate-50 p-2 rounded-xl">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase">Huấn Luyện</p>
-                  <p className="font-black text-xs text-emerald-600 mt-0.5">PT 1-1 NASM</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 3. 4 TRỤ CỘT ĐỘT PHÁ (INSPIRED BY ANYTIME FITNESS PILLARS) ==================== */}
-      <section id="pillars" className="py-20 bg-slate-50 border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626] px-3.5 py-1.5 bg-red-50 rounded-full border border-red-200">
-              GIÁ TRỊ KHÁC BIỆT CỦA CITYGYM
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-slate-900">
-              4 TRỤ CỘT RÈN LUYỆN TOÀN DIỆN
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl mx-auto">
-              Thiết kế dựa trên trải nghiệm hội viên toàn diện: từ sự tự do về thời gian, huấn luyện cá nhân chuyên sâu cho đến môi trường văn minh, tích cực.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            
-            {/* Pillar 1: 24/7 Access */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4 hover:border-[#DC2626] transition-all group">
-              <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#DC2626] flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Timer className="w-6 h-6 stroke-[2.5]" />
-              </div>
-              <h3 className="text-lg font-black text-slate-900">Tự Do Tập Luyện 24/7</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Không bao giờ trễ giờ tập! Phòng tập mở cửa suốt 24 giờ mỗi ngày, 365 ngày mỗi năm. Thích hợp cho sinh viên, dân văn phòng hoặc người làm việc theo ca kíp.
-              </p>
-              <div className="pt-2 text-[11px] font-bold text-[#DC2626] flex items-center gap-1">
-                <span>Check-in QR Cửa Cổng 24/7</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </div>
-            </div>
-
-            {/* Pillar 2: 360 Coaching */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4 hover:border-[#DC2626] transition-all group">
-              <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#DC2626] flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Activity className="w-6 h-6 stroke-[2.5]" />
-              </div>
-              <h3 className="text-lg font-black text-slate-900">Huấn Luyện Viên 360°</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                HLV không chỉ đếm số lần nâng tạ. Chúng tôi đo chỉ số InBody 270 định kỳ, thiết kế bài tập kháng lực và thực đơn dinh dưỡng cá nhân bám sát mục tiêu.
-              </p>
-              <div className="pt-2 text-[11px] font-bold text-[#DC2626] flex items-center gap-1">
-                <span>Đội ngũ chứng chỉ NASM & ACE</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </div>
-            </div>
-
-            {/* Pillar 3: Digital Ecosystem */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4 hover:border-[#DC2626] transition-all group">
-              <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#DC2626] flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Smartphone className="w-6 h-6 stroke-[2.5]" />
-              </div>
-              <h3 className="text-lg font-black text-slate-900">Hệ Sinh Thái Số</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Tất cả gói gọn trong một cổng hội viên: lấy mã QR động bảo mật, đặt lịch tập 1-1 với PT chống trùng giờ, xem lịch GroupX và thanh toán VietQR tự động.
-              </p>
-              <div className="pt-2 text-[11px] font-bold text-[#DC2626] flex items-center gap-1">
-                <span>Công nghệ Web App Realtime</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </div>
-            </div>
-
-            {/* Pillar 4: Supportive Community */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4 hover:border-[#DC2626] transition-all group">
-              <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#DC2626] flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Heart className="w-6 h-6 stroke-[2.5]" />
-              </div>
-              <h3 className="text-lg font-black text-slate-900">Không Gian Thân Thiện</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Xóa tan mọi áp lực tự ti của người mới bắt đầu! CITYGYM chào đón mọi lứa tuổi, vóc dáng và thể trạng bằng sự tôn trọng, văn minh và tận tâm hỗ trợ.
-              </p>
-              <div className="pt-2 text-[11px] font-bold text-[#DC2626] flex items-center gap-1">
-                <span>Môi trường tập luyện văn minh</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 4. DỊCH VỤ & TIỆN ÍCH TIÊU CHUẨN 5 SAO (AMENITIES - CHUẨN ANYTIME FITNESS) ==================== */}
-      <section id="amenities" className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626] px-3.5 py-1.5 bg-red-50 rounded-full border border-red-200">
-              TRẢI NGHIỆM TIÊU CHUẨN 5 SAO
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-slate-900">
-              TRANG THIẾT BỊ & TIỆN ÍCH ĐỈNH CAO
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl mx-auto">
-              Không gian được phân chia khoa học thành 6 chuyên khu tập luyện biệt lập, đáp ứng mọi cấp độ từ người mới bắt đầu đến vận động viên chuyên nghiệp.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            
-            {/* Amenity 1 */}
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm hover:border-[#DC2626] hover:shadow-lg transition-all group flex flex-col">
-              <div className="h-44 overflow-hidden relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=800&auto=format&fit=crop&q=80"
-                  alt="Khu Tạ Tự Do"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-[#DC2626] text-white shadow">
-                  Free Weights
-                </span>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Khu Tạ Tự Do (Free Weights)</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    Trang bị đầy đủ tạ đơn Dumbbell 2.5kg - 50kg, ghế Bench đa góc độ, khung Power Rack và thanh đòn chuẩn Olympic Eleiko.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] font-bold text-slate-500 flex items-center gap-1.5 border-t border-slate-200/60">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Tự do tập luyện không giới hạn giờ</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Amenity 2 */}
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm hover:border-[#DC2626] hover:shadow-lg transition-all group flex flex-col">
-              <div className="h-44 overflow-hidden relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&auto=format&fit=crop&q=80"
-                  alt="Máy Kháng Lực Khối"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-900 text-white shadow">
-                  Pin-Loaded
-                </span>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Máy Kháng Lực Khối (Pin-Loaded)</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    Dàn máy khối cao cấp nhập khẩu (LifeFitness, Hammer Strength) với quỹ đạo chuẩn xác, cô lập nhóm cơ an toàn và chống chấn thương.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] font-bold text-slate-500 flex items-center gap-1.5 border-t border-slate-200/60">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Sơ đồ và mã QR hướng dẫn trên từng máy</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Amenity 3 */}
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm hover:border-[#DC2626] hover:shadow-lg transition-all group flex flex-col">
-              <div className="h-44 overflow-hidden relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1576678927484-cc907957088c?w=800&auto=format&fit=crop&q=80"
-                  alt="Cardio Deck"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-[#DC2626] text-white shadow">
-                  Cardio Deck
-                </span>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Cardio Deck View Thoáng</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    Máy chạy bộ đệm khí chống đau khớp gối, xe đạp Spinning và cầu thang Stepmill tích hợp màn hình cảm ứng đo nhịp tim và calo đốt cháy.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] font-bold text-slate-500 flex items-center gap-1.5 border-t border-slate-200/60">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Đo calo & nhịp tim theo thời gian thực</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Amenity 4 */}
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm hover:border-[#DC2626] hover:shadow-lg transition-all group flex flex-col">
-              <div className="h-44 overflow-hidden relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&auto=format&fit=crop&q=80"
-                  alt="Functional Turf"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-900 text-white shadow">
-                  Functional Turf
-                </span>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Khu Chức Năng (Functional Turf)</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    Đường băng thảm cỏ nhân tạo, dây kháng lực TRX, tạ chuông Kettlebell và bóng Slam Ball cho các bài rèn luyện dẻo dai toàn diện.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] font-bold text-slate-500 flex items-center gap-1.5 border-t border-slate-200/60">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Tăng cường sức bền và khả năng bứt phá</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Amenity 5 */}
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm hover:border-[#DC2626] hover:shadow-lg transition-all group flex flex-col">
-              <div className="h-44 overflow-hidden relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800&auto=format&fit=crop&q=80"
-                  alt="Studio GroupX & Yoga"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-[#DC2626] text-white shadow">
-                  GroupX & Yoga
-                </span>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Studio GroupX & Yoga Cách Âm</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    Sàn gỗ cao cấp đàn hồi bảo vệ khớp gối, hệ thống ánh sáng trị liệu và dàn âm thanh truyền cảm hứng cho Yoga, Zumba, HIIT.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] font-bold text-slate-500 flex items-center gap-1.5 border-t border-slate-200/60">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Miễn phí vé tham gia cho hội viên VIP</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Amenity 6 */}
-            <div className="rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm hover:border-[#DC2626] hover:shadow-lg transition-all group flex flex-col">
-              <div className="h-44 overflow-hidden relative">
-                <img 
-                  src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800&auto=format&fit=crop&q=80"
-                  alt="Phòng Tắm & Locker"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-900 text-white shadow">
-                  Shower & Locker
-                </span>
-              </div>
-              <div className="p-6 space-y-2.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Phòng Tắm & Locker Riêng Biệt</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                    Buồng tắm nước nóng riêng tư, máy sấy tóc hiện đại và tủ locker mã số điện tử bảo mật cao, đảm bảo sự an tâm tuyệt đối.
-                  </p>
-                </div>
-                <div className="pt-2 text-[11px] font-bold text-slate-500 flex items-center gap-1.5 border-t border-slate-200/60">
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Vệ sinh kháng khuẩn liên tục suốt 24/7</span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-      </section>
-
-      {/* ==================== 5. REAL COACHING FOR REAL PEOPLE (THAY THẾ HOÀN TOÀN NO PAIN NO GAIN) ==================== */}
-      <section id="coaching" className="py-20 bg-slate-900 text-white border-t border-slate-800 relative overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#DC2626]/10 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#EF4444] px-3.5 py-1.5 bg-red-500/10 rounded-full border border-red-500/20">
-              REAL COACHING FOR REAL PEOPLE
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white">
-              HUẤN LUYỆN VIÊN ĐỒNG HÀNH, KẾT QUẢ THẬT
-            </h2>
-            <p className="text-xs sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
-              Đi một mình không bao giờ là định nghĩa của sức mạnh. Tại CITYGYM, bạn không bao giờ phải bơ vơ giữa phòng tập. Đội ngũ HLV chứng chỉ quốc tế sẽ đồng hành cùng bạn trên từng bước tiến bộ.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            
-            <div className="p-8 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-4 hover:border-[#DC2626] transition-all">
-              <span className="w-10 h-10 rounded-2xl bg-red-500/20 text-[#EF4444] font-black text-sm flex items-center justify-center border border-red-500/30">
-                01
-              </span>
-              <h3 className="text-xl font-black text-white">Khảo Sát & Đo InBody 270</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Đánh giá chính xác tỷ lệ mỡ dưới da, mỡ nội tạng, khối lượng cơ từng chi và tốc độ trao đổi chất cơ bản (BMR) để làm cơ sở khoa học ban đầu.
-              </p>
-              <div className="pt-2 text-[11px] text-emerald-400 font-bold flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-emerald-400" />
-                <span>Không phỏng đoán mơ hồ</span>
-              </div>
-            </div>
-
-            <div className="p-8 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-4 hover:border-[#DC2626] transition-all">
-              <span className="w-10 h-10 rounded-2xl bg-blue-500/20 text-blue-400 font-black text-sm flex items-center justify-center border border-blue-500/30">
-                02
-              </span>
-              <h3 className="text-xl font-black text-white">Lộ Trình Cá Nhân Hóa 100%</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Thiết kế giáo án tập luyện riêng bám sát mục tiêu: giảm mỡ, tăng cơ, cải thiện đau lưng mỏi gáy văn phòng hay nâng cao sức bền thể lực.
-              </p>
-              <div className="pt-2 text-[11px] text-blue-400 font-bold flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-blue-400" />
-                <span>Phù hợp thời gian biểu của bạn</span>
-              </div>
-            </div>
-
-            <div className="p-8 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-4 hover:border-[#DC2626] transition-all">
-              <span className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 font-black text-sm flex items-center justify-center border border-emerald-500/30">
-                03
-              </span>
-              <h3 className="text-xl font-black text-white">Đồng Hành & Dinh Dưỡng AI</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                HLV chỉnh sửa chuẩn từng động tác tránh chấn thương, kết hợp AI Food Scanner gợi ý thực đơn lành mạnh, theo dõi tiến độ mỗi 2 tuần.
-              </p>
-              <div className="pt-2 text-[11px] text-emerald-400 font-bold flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-emerald-400" />
-                <span>Động viên kiên trì mỗi ngày</span>
-              </div>
-            </div>
-
-          </div>
-
-          <div className="mt-12 text-center">
-            <a
-              href="#trial-section"
-              className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#DC2626] to-[#EF4444] text-white font-bold text-xs shadow-xl shadow-[#DC2626]/30 inline-flex items-center gap-2 hover:scale-105 transition-all"
-            >
-              <Ticket className="w-4 h-4" />
-              <span>Đăng Ký Buổi Trải Nghiệm Cùng Huấn Luyện Viên 0Đ</span>
-            </a>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ==================== 6. THÔNG TIN CƠ SỞ & KHÔNG GIAN TẬP LUYỆN (SINGLE CLUB STU CAMPUS) ==================== */}
-      <section id="branches" className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626]">CƠ SỞ VẬT CHẤT ĐẲNG CẤP</span>
-            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-slate-900">
-              KHÔNG GIAN TẬP LUYỆN CITYGYM STU CAMPUS
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Cơ sở duy nhất tọa lạc tại khuôn viên Đại học Công Nghệ Sài Gòn (STU) — Mở cửa 24/7 suốt 365 ngày quanh năm.
-            </p>
-          </div>
-
-          <div className="max-w-5xl mx-auto bg-slate-50 border-2 border-slate-200 rounded-3xl overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12">
-            <div className="lg:col-span-6 relative h-72 lg:h-auto min-h-[320px]">
-              <img
-                src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=900&auto=format&fit=crop&q=80"
-                alt="CITYGYM STU Campus"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-[#DC2626]">
-                  TRỤ SỞ DUY NHẤT
-                </span>
-                <p className="text-lg font-black mt-1">CITYGYM STU Campus (Quận 8)</p>
-                <p className="text-xs text-slate-300">180 Cao Lỗ, Phường 4, Quận 8, TP.HCM</p>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#DC2626]" />
-                    <span className="text-xs font-bold text-slate-700">Thời gian hoạt động:</span>
-                  </div>
-                  <span className="text-xs font-black text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    24/7/365 Ngày
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#DC2626]">
+                    CƠ SỞ DUY NHẤT
                   </span>
+                  <h2 className="text-lg font-black uppercase tracking-tight mt-0.5">
+                    CITYGYM STU CAMPUS
+                  </h2>
                 </div>
-
-                <div className="flex items-start gap-2 text-xs">
-                  <MapPin className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-slate-900">Địa chỉ:</strong>
-                    <p className="text-slate-600">180 Cao Lỗ, Phường 4, Quận 8, TP.HCM (Khuôn viên STU)</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2 text-xs">
-                  <Phone className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-slate-900">Hotline hỗ trợ:</strong>
-                    <p className="text-slate-600 font-mono font-bold">1900 8899 - 028 3850 5520</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 pt-2 border-t border-slate-200 text-xs text-slate-700">
-                  <p className="font-bold text-slate-900 text-[11px] uppercase tracking-wide">Tiện ích đi kèm tại phòng tập:</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                    <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> 1.500m² chuẩn Olympic</span>
-                    <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Đo chỉ số InBody 270</span>
-                    <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Cửa xoay QR tự hủy 60s</span>
-                    <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Studio GroupX & Yoga</span>
-                    <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Locker khóa mã số điện tử</span>
-                    <span className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-emerald-600" /> Phòng tắm nước nóng riêng</span>
-                  </div>
-                </div>
+                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase">
+                  Mở 24/7
+                </span>
               </div>
 
-              <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <div className="space-y-3 text-xs text-neutral-600">
+                <p className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-neutral-900">180 Cao Lỗ, Phường 4, Quận 8, TP.HCM</strong>
+                    <br />
+                    Khuôn viên Đại học Công nghệ Sài Gòn (STU)
+                  </span>
+                </p>
+                <p className="flex items-center gap-2.5">
+                  <Clock className="w-4 h-4 text-[#DC2626] shrink-0" />
+                  <span>Hoạt động xuyên suốt <strong className="text-neutral-900">24/7/365 ngày</strong></span>
+                </p>
+                <p className="flex items-center gap-2.5">
+                  <QrCode className="w-4 h-4 text-[#DC2626] shrink-0" />
+                  <span>Check-in cửa xoay <strong className="text-neutral-900">QR động 60s & Zalo E-Pass</strong></span>
+                </p>
+              </div>
+
+              <div className="pt-2 space-y-2.5">
                 <a
                   href="#trial-section"
-                  className="flex-1 py-3 rounded-xl font-bold text-xs bg-gradient-to-r from-[#DC2626] to-[#EF4444] text-white flex items-center justify-center gap-2 shadow-md hover:scale-[1.01] transition-all"
+                  className="w-full py-3.5 rounded-full bg-black hover:bg-[#DC2626] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Ticket className="w-3.5 h-3.5" />
-                  <span>Đăng Ký Tập Thử 0Đ Tại Đây</span>
+                  <span>Đặt Vé Trải Nghiệm 03 Ngày</span>
+                  <ArrowRight className="w-4 h-4" />
                 </a>
-                <a
-                  href="https://maps.google.com/?q=180+Cao+Lo+Phuong+4+Quan+8+TPHCM"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="py-3 px-4 rounded-xl font-semibold text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 flex items-center justify-center gap-1.5 shadow-sm transition-all"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-[#DC2626]" />
-                  <span>Google Maps</span>
-                </a>
+                <p className="text-[11px] text-center text-neutral-500">
+                  Hotline hỗ trợ: <strong className="text-neutral-800">1900 8899</strong>
+                </p>
               </div>
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* ==================== 7. FORM ĐĂNG KÝ VÉ TẬP THỬ 03 NGÀY 0Đ (E-PASS LEAD MAGNET) ==================== */}
-      <section id="trial-section" className="py-24 bg-slate-50 border-y border-slate-200 relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4">
-          
-          <div className="text-center mb-10 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626] px-3.5 py-1.5 bg-red-50 rounded-full border border-red-200">
-              TRẢI NGHIỆM MIỄN PHÍ 100%
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-slate-900">
-              ĐĂNG KÝ VÉ TẬP THỬ 03 NGÀY 0Đ
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
-              Nhập tên và số điện thoại để nhận ngay vé điện tử <strong className="text-slate-800">E-Pass QR</strong> mở cổng tự do trải nghiệm tại phòng tập!
-            </p>
-          </div>
-
-          <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 shadow-xl max-w-2xl mx-auto relative">
-            <form onSubmit={handleBookingSubmit} className="space-y-5">
-              
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Họ và tên của bạn:
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Võ Duy Phúc"
-                  value={bookingForm.name}
-                  onChange={(e) => setBookingForm({ ...bookingForm, name: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-slate-900 text-sm font-semibold focus:outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20 transition-all shadow-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Số điện thoại nhận mã vé QR (Gửi qua Zalo):
-                </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="Ví dụ: 0901234567"
-                  value={bookingForm.phone}
-                  onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-slate-900 text-sm font-semibold focus:outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20 transition-all shadow-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Dịch vụ bạn quan tâm nhất:
-                </label>
-                <select
-                  value={bookingForm.service}
-                  onChange={(e) => setBookingForm({ ...bookingForm, service: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-slate-800 text-sm font-semibold focus:outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20 transition-all shadow-sm"
-                >
-                  <option>Gym & Thể Hình Chuẩn Quốc Tế (24/7 Access)</option>
-                  <option>Tập 1-1 Cùng Huấn Luyện Viên Cá Nhân (PT)</option>
-                  <option>Lớp Yoga Vinyasa Cân Bằng Thân Tâm</option>
-                  <option>Lớp GroupX & HIIT Đốt Mỡ Năng Động</option>
-                </select>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-gradient-to-r from-[#DC2626] to-[#EF4444] hover:from-red-700 hover:to-red-600 text-white shadow-xl shadow-[#DC2626]/30 flex items-center justify-center gap-2.5 transition-all hover:scale-[1.01] active:scale-[0.99]"
-                >
-                  <Ticket className="w-5 h-5" />
-                  <span>Nhận Ngay Mã Vé E-Pass 0Đ</span>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-center gap-6 pt-2 text-[11px] text-slate-500 font-medium">
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> Miễn phí 100%</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> Có hiệu lực 03 ngày</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> Tặng 01 buổi đo InBody</span>
-              </div>
-            </form>
-          </div>
-
+      {/* ==================== 3. THE EXPERIENCE STATEMENT (BLACK BLOCK) ==================== */}
+      <section id="experience" className="bg-black text-white py-20 border-t border-neutral-900">
+        <div className="max-w-5xl mx-auto px-4 text-center space-y-4">
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">
+            THE CITYGYM EXPERIENCE
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight">
+            REAL COACHING. REAL RESULTS.
+          </h2>
+          <p className="text-sm sm:text-base text-neutral-400 max-w-2xl mx-auto leading-relaxed">
+            Mỗi buổi tập đều được đo lường bằng dữ liệu thực tế: từ chỉ số InBody, lịch kèm PT 1-1 không trùng giờ cho đến thực đơn AI cá nhân hóa.
+          </p>
         </div>
       </section>
 
-      {/* ==================== 8. BẢNG GIÁ MINH BẠCH (MEMBERSHIP PLANS) ==================== */}
-      <section id="packages" className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626]">BẢNG GIÁ MINH BẠCH</span>
-            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-slate-900">
-              CÁC GÓI HỘI VIÊN CHÍNH THỨC
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Tự do vào tập 24/7, bảo lưu thẻ linh hoạt, đo InBody định kỳ và HLV kèm 1-1 chuyên sâu.
+      {/* ==================== 4. WORKOUT FORMAT: GYM X COACHING (RUN X LIFT STYLE) ==================== */}
+      <section id="format" className="py-24 bg-[#F7F7F7]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">
+              HAI TRỤ CỘT TẬP LUYỆN
             </p>
+            <h2 className="text-4xl sm:text-5xl font-black uppercase tracking-tight">
+              GYM <span className="text-[#DC2626]">×</span> COACHING
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            {/* Basic */}
-            <div className="bg-slate-50 p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5 flex flex-col justify-between">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Khởi động</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">CityBasic 1 Tháng</h3>
-                <p className="text-3xl font-black text-slate-900 mt-3">650.000 đ</p>
-                <p className="text-xs text-slate-400">Thời hạn: 30 ngày tập luyện</p>
-
-                <div className="space-y-2.5 pt-5 text-xs text-slate-600">
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Tập Gym 24/7 không giới hạn giờ</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Tủ locker & Tắm nóng lạnh</p>
-                  <p className="flex items-center gap-2 text-slate-400"><X className="w-4 h-4 text-slate-300" /> Không tặng buổi PT</p>
-                  <p className="flex items-center gap-2 text-slate-400"><X className="w-4 h-4 text-slate-300" /> Không hỗ trợ bảo lưu</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => handleOpenCheckout({ name: 'CityBasic 1 Tháng', price: 650000, priceStr: '650.000 đ', duration: '30 ngày', ptSessions: 0 })}
-                className="w-full py-3 rounded-2xl border-2 border-slate-200 font-bold text-xs text-slate-700 hover:border-[#DC2626] hover:text-[#DC2626] transition-all flex items-center justify-center gap-1.5"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Thanh Toán VietQR Ngay</span>
-              </button>
-            </div>
-
-            {/* VIP 12 Months */}
-            <div className="bg-white p-7 rounded-3xl border-2 border-[#DC2626] shadow-xl space-y-5 flex flex-col justify-between relative hover:scale-[1.01] transition-all">
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#DC2626] text-white px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow">
-                KHUYÊN DÙNG NHẤT
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Card 1: Self-Training */}
+            <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-neutral-200 space-y-5">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-widest">
+                STRENGTH & CARDIO 24/7
               </span>
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#DC2626]">Đẳng cấp toàn diện</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">CityVIP 12 Tháng</h3>
-                <p className="text-3xl font-black text-[#DC2626] mt-3">5.800.000 đ</p>
-                <p className="text-xs text-slate-400">Thời hạn: 365 ngày (Chỉ 483k/tháng)</p>
-
-                <div className="space-y-2.5 pt-5 text-xs text-slate-600">
-                  <p className="flex items-center gap-2 font-bold text-slate-900"><Check className="w-4 h-4 text-emerald-600" /> Tặng 20 buổi kèm PT cá nhân (Trị giá 5 triệu)</p>
-                  <p className="flex items-center gap-2 font-bold text-slate-900"><Check className="w-4 h-4 text-emerald-600" /> Tập 24/7 TOÀN BỘ chi nhánh trong hệ thống</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Bảo lưu tối đa 60 ngày linh hoạt</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Đo chỉ số InBody 270 mỗi 2 tuần</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Tự do tham gia mọi lớp GroupX & Yoga</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => handleOpenCheckout({ name: 'CityVIP 12 Tháng', price: 5800000, priceStr: '5.800.000 đ', duration: '365 ngày', ptSessions: 20 })}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#DC2626] to-[#EF4444] text-white font-black text-xs shadow-lg shadow-[#DC2626]/30 hover:scale-[1.01] transition-all flex items-center justify-center gap-1.5"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Thanh Toán VietQR Nhận Ưu Đãi</span>
-              </button>
+              <h3 className="text-2xl font-black uppercase tracking-tight text-neutral-950">
+                TẬP TỰ DO LINH HOẠT
+              </h3>
+              <p className="text-sm text-neutral-600 leading-relaxed">
+                Không gian 1.500m² trang bị đầy đủ tạ Olympic, giàn cáp đa năng và khu Cardio chuẩn quốc tế. Ra vào bất cứ lúc nào bằng thẻ QR động 60 giây trên điện thoại.
+              </p>
+              <ul className="space-y-2 text-xs font-semibold text-neutral-700 pt-2">
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#DC2626]" /> Mở cửa 24/7 kể cả ngày lễ</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#DC2626]" /> Tham gia miễn phí lớp Yoga, HIIT, Zumba</li>
+              </ul>
             </div>
 
-            {/* Pro 6 Months */}
-            <div className="bg-slate-50 p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5 flex flex-col justify-between">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Phổ biến</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">CityPro 6 Tháng</h3>
-                <p className="text-3xl font-black text-slate-900 mt-3">3.200.000 đ</p>
-                <p className="text-xs text-slate-400">Thời hạn: 180 ngày tập luyện</p>
-
-                <div className="space-y-2.5 pt-5 text-xs text-slate-600">
-                  <p className="flex items-center gap-2 font-bold text-slate-900"><Check className="w-4 h-4 text-emerald-600" /> Tặng 05 buổi kèm PT cá nhân</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Bảo lưu tối đa 30 ngày linh hoạt</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Đo chỉ số InBody định kỳ</p>
-                  <p className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Lớp GroupX & Cycling cuối tuần</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => handleOpenCheckout({ name: 'CityPro 6 Tháng', price: 3200000, priceStr: '3.200.000 đ', duration: '180 ngày', ptSessions: 5 })}
-                className="w-full py-3 rounded-2xl border-2 border-slate-200 font-bold text-xs text-slate-700 hover:border-[#DC2626] hover:text-[#DC2626] transition-all flex items-center justify-center gap-1.5"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Thanh Toán VietQR Ngay</span>
-              </button>
+            {/* Card 2: PT 1-1 */}
+            <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-neutral-200 space-y-5">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-black text-white text-[10px] font-black uppercase tracking-widest">
+                PERSONAL COACHING 1-1
+              </span>
+              <h3 className="text-2xl font-black uppercase tracking-tight text-neutral-950">
+                HUẤN LUYỆN VIÊN ĐỒNG HÀNH
+              </h3>
+              <p className="text-sm text-neutral-600 leading-relaxed">
+                Đặt lịch trực tiếp trên Cổng Hội Viên theo khung giờ trống của HLV. Giáo án, số buổi còn lại và ghi chú chỉnh kỹ thuật được đồng bộ minh bạch sau từng buổi tập.
+              </p>
+              <ul className="space-y-2 text-xs font-semibold text-neutral-700 pt-2">
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#DC2626]" /> Chỉ trừ buổi khi PT xác nhận hoàn thành</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#DC2626]" /> Đo InBody định kỳ & nhận ghi chú từ HLV</li>
+              </ul>
             </div>
+          </div>
+
+          {/* Pro Tip Callout */}
+          <div className="border-t-2 border-[#DC2626] bg-white rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+            <p className="text-xs sm:text-sm text-neutral-700">
+              <strong className="text-[#DC2626] uppercase tracking-wider mr-2">PRO TIP:</strong>
+              Chưa từng tập gym? Hãy nhận vé tập thử 03 ngày 0Đ — tặng kèm 01 buổi đo InBody và hướng dẫn làm quen máy móc.
+            </p>
+            <a
+              href="#trial-section"
+              className="shrink-0 text-xs font-black uppercase tracking-wider text-[#DC2626] hover:underline flex items-center gap-1"
+            >
+              <span>Đăng ký ngay</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </section>
 
-      {/* ==================== 9. GROUP CLASSES SCHEDULE ==================== */}
-      <section id="classes" className="py-20 bg-slate-50 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-10 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626]">THỜI KHÓA BIỂU GROUPX</span>
-            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-slate-900">
-              LỊCH LỚP TẬP NHÓM NĂNG ĐỘNG
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Được tổ chức liên tục từ sáng sớm đến tối muộn cùng HLV truyền cảm hứng.
+      {/* ==================== 5. 3-STEP ONBOARDING TIMELINE ==================== */}
+      <section className="py-20 bg-white">
+        <div className="max-w-5xl mx-auto px-4 text-center space-y-12">
+          <div className="space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">
+              THÂN THIỆN VỚI NGƯỜI MỚI
             </p>
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
+              BẮT ĐẦU DỄ DÀNG CHỈ TRONG 3 BƯỚC
+            </h2>
+          </div>
 
-            <div className="flex flex-wrap justify-center gap-2 pt-3">
+          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="hidden md:block absolute top-6 left-1/6 right-1/6 h-0.5 bg-[#DC2626]/30" />
+            {[
+              { step: '01', title: 'Nhận Vé E-Pass QR', desc: 'Đăng ký online 30 giây, nhận mã QR tập thử 03 ngày qua Zalo.' },
+              { step: '02', title: 'Đo InBody & Chọn Nhịp Tập', desc: 'Kiểm tra chỉ số cơ thể, tập theo sức mình dưới sự hướng dẫn của PT.' },
+              { step: '03', title: 'Khai Phá Kết Quả Bền Vững', desc: 'Theo dõi tiến độ qua App Hội Viên và trợ lý dinh dưỡng AI.' },
+            ].map((item) => (
+              <div key={item.step} className="relative z-10 flex flex-col items-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-white border-2 border-[#DC2626] text-[#DC2626] font-black text-sm flex items-center justify-center shadow-sm">
+                  {item.step}
+                </div>
+                <h3 className="font-black text-base uppercase text-neutral-950">{item.title}</h3>
+                <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 6. INSTRUCTORS 50/50 SPLIT BANNER ==================== */}
+      <section id="trainers" className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 bg-black text-white shadow-2xl">
+          <div
+            className="min-h-[320px] bg-cover bg-center relative"
+            style={{
+              backgroundImage:
+                "url('https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1200&auto=format&fit=crop&q=80')",
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+            <div className="absolute bottom-6 left-6 right-6 grid grid-cols-3 gap-2">
               {[
-                { id: 'all', label: 'Tất cả' },
-                { id: 't2', label: 'Thứ 2' },
-                { id: 't3', label: 'Thứ 3' },
-                { id: 't4', label: 'Thứ 4' },
-                { id: 't5', label: 'Thứ 5' },
-                { id: 't6', label: 'Thứ 6' },
-                { id: 't7-cn', label: 'Cuối tuần' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveDayFilter(tab.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                    activeDayFilter === tab.id
-                      ? 'bg-[#DC2626] text-white shadow-md'
-                      : 'bg-white hover:bg-slate-200 text-slate-700 border border-slate-200'
-                  }`}
-                >
-                  {tab.label}
-                </button>
+                { name: 'Minh Tuấn', cert: 'NASM CPT' },
+                { name: 'Hoàng Yến', cert: 'ACE Yoga' },
+                { name: 'Văn Hùng', cert: 'CSCS PT' },
+              ].map((t) => (
+                <div key={t.name} className="bg-black/75 backdrop-blur-md border border-white/15 rounded-xl p-2.5 text-center">
+                  <p className="text-xs font-black text-white truncate">{t.name}</p>
+                  <p className="text-[10px] font-bold text-[#EF4444]">{t.cert}</p>
+                </div>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-            {filteredClasses.map((item) => (
-              <div key={item.id} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-3">
-                <div className="space-y-2">
-                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${item.color}`}>
-                    {item.type}
-                  </span>
-                  <h3 className="text-base font-black text-slate-900">{item.name}</h3>
-                  <p className="text-xs text-slate-500 line-clamp-2">{item.desc}</p>
-                </div>
-                <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 font-medium">
-                  <span className="flex items-center gap-1 font-bold text-slate-900"><Clock className="w-3.5 h-3.5 text-[#DC2626]" /> {item.time}</span>
-                  <span>{item.daysLabel}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 10. HUẤN LUYỆN VIÊN (PT) CHỨNG CHỈ QUỐC TẾ ==================== */}
-      <section id="trainers" className="py-20 bg-white border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626]">CHUYÊN NGHIỆP & TẬN TÂM</span>
-            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-slate-900">
-              ĐỘI NGŨ HUẤN LUYỆN VIÊN (PT)
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              100% sở hữu chứng chỉ quốc tế uy tín, thiết kế bài tập bám sát từng thể trạng.
+          <div className="p-8 sm:p-14 flex flex-col justify-center space-y-5">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#EF4444]">
+              ĐỘI NGŨ HUẤN LUYỆN VIÊN
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            {[
-              {
-                name: 'Nguyễn Minh Tuấn',
-                cert: 'NASM Certified CPT',
-                spec: 'Tăng cơ Hypertrophy & Dinh dưỡng thể hình',
-                exp: '6 năm kinh nghiệm',
-              },
-              {
-                name: 'Trần Hoàng Yến',
-                cert: 'ACE Certified Personal Trainer',
-                spec: 'Siết mỡ Body Tone & Yoga Vinyasa phục hồi',
-                exp: '5 năm kinh nghiệm',
-              },
-              {
-                name: 'Lê Văn Hùng',
-                cert: 'CSCS & Functional Movement',
-                spec: 'Sức mạnh Athletic & Phục hồi cơ xương khớp',
-                exp: '7 năm kinh nghiệm',
-              },
-            ].map((t) => (
-              <div key={t.name} className="p-6 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-3 shadow-sm hover:border-[#DC2626] transition-all">
-                <div className="w-20 h-20 rounded-full bg-red-50 text-[#DC2626] flex items-center justify-center mx-auto font-black text-2xl border-2 border-[#DC2626]">
-                  {t.name.split(' ').pop()?.[0]}
-                </div>
-                <h4 className="text-lg font-black text-slate-900">{t.name}</h4>
-                <p className="text-xs font-bold text-[#DC2626]">{t.cert}</p>
-                <p className="text-xs text-slate-500">{t.spec}</p>
-                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600">
-                  {t.exp}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 11. CÔNG CỤ ĐO BMI & TDEE Y KHOA ==================== */}
-      <section id="bmi-tool" className="py-20 bg-slate-50 border-t border-slate-200">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-12 space-y-2">
-            <span className="text-xs font-black uppercase tracking-widest text-[#DC2626]">CÔNG CỤ PHÂN TÍCH Y KHOA</span>
-            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-slate-900">
-              TÍNH CHỈ SỐ BMI, BMR & TDEE MIỄN PHÍ
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight leading-tight">
+              CHUYÊN MÔN QUỐC TẾ, TẬN TÂM TỪNG BUỔI TẬP
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Công thức khoa học Mifflin-St Jeor được ứng dụng trong Luận văn STU.
+            <p className="text-sm text-neutral-300 leading-relaxed">
+              100% HLV sở hữu chứng chỉ NASM, ACE, CSCS. Dù bạn muốn giảm mỡ an toàn, tăng cơ hay phục hồi vận động, giáo án luôn được thiết kế riêng cho thể trạng của bạn.
             </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Giới tính:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setGender('male')}
-                    className={`py-2 rounded-xl font-bold border transition-all ${
-                      gender === 'male' ? 'bg-[#DC2626] text-white border-[#DC2626]' : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    Nam
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGender('female')}
-                    className={`py-2 rounded-xl font-bold border transition-all ${
-                      gender === 'female' ? 'bg-[#DC2626] text-white border-[#DC2626]' : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    Nữ
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Chiều cao (cm):</label>
-                  <input
-                    type="number"
-                    value={height}
-                    onChange={(e) => setHeight(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Cân nặng (kg):</label>
-                  <input
-                    type="number"
-                    value={weight}
-                    onChange={(e) => setWeight(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Tuổi:</label>
-                  <input
-                    type="number"
-                    value={age}
-                    onChange={(e) => setAge(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Cường độ vận động:</label>
-                  <select
-                    value={activity}
-                    onChange={(e) => setActivity(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value={1.2}>Ít vận động (1.2)</option>
-                    <option value={1.375}>Vừa phải 3-5 buổi/tuần (1.375)</option>
-                    <option value={1.55}>Chăm chỉ 6-7 buổi/tuần (1.55)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Mục tiêu:</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'lose', label: 'Giảm mỡ' },
-                    { id: 'maintain', label: 'Duy trì' },
-                    { id: 'gain', label: 'Tăng cơ' },
-                  ].map((g) => (
-                    <button
-                      type="button"
-                      key={g.id}
-                      onClick={() => setGoal(g.id as any)}
-                      className={`py-2 rounded-xl font-bold border transition-all ${
-                        goal === g.id ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Result Box */}
-            <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
-              <div>
-                <span className="text-[11px] font-black uppercase text-[#DC2626]">Kết Quả Phân Tích</span>
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  <div className="p-3 bg-white rounded-xl border border-slate-200">
-                    <span className="text-[10px] text-slate-500 uppercase font-bold">Chỉ số BMI</span>
-                    <p className="text-2xl font-black text-slate-900 mt-1">{bmi}</p>
-                    <span className="text-[10px] font-bold text-emerald-600">
-                      {bmiNum < 18.5 ? 'Thiếu cân' : bmiNum <= 24.9 ? 'Cân đối chuẩn' : 'Thừa cân nhẹ'}
-                    </span>
-                  </div>
-                  <div className="p-3 bg-white rounded-xl border border-slate-200">
-                    <span className="text-[10px] text-slate-500 uppercase font-bold">Năng lượng BMR</span>
-                    <p className="text-2xl font-black text-slate-900 mt-1">{Math.round(bmr)}</p>
-                    <span className="text-[10px] text-slate-400">kcal tiêu hao cơ bản</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 p-4 rounded-xl bg-red-50/70 border border-red-200">
-                  <span className="text-xs font-bold text-slate-700">Mức Calo Đề Xuất Hàng Ngày:</span>
-                  <p className="text-3xl font-black text-[#DC2626] mt-1">{targetCalo} kcal</p>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    {goal === 'lose'
-                      ? 'Thâm hụt calo an toàn 500 kcal/ngày để giảm mỡ hiệu quả.'
-                      : goal === 'gain'
-                      ? 'Dư thừa calo nhẹ 400 kcal/ngày kết hợp tập kháng lực tăng cơ.'
-                      : 'Mức calo cân bằng duy trì vóc dáng và sức bền.'}
-                  </p>
-                </div>
-              </div>
-
+            <div className="pt-2">
               <a
                 href="#trial-section"
-                className="w-full py-3 bg-[#DC2626] hover:bg-red-700 text-white font-bold rounded-xl text-xs text-center shadow flex items-center justify-center gap-1.5"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-black hover:bg-[#DC2626] hover:text-white font-black text-xs uppercase tracking-wider transition-all"
               >
-                <span>Nhận Lộ Trình Tập 1-1 Theo Thể Trạng Này</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Đặt Buổi Tập Thử Cùng PT</span>
+                <ArrowRight className="w-4 h-4" />
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ==================== 12. AI VISION NUTRITION & FOOD SCANNER (STU 2026 INNOVATION) ==================== */}
-      <section id="ai-nutrition" className="py-24 bg-slate-900 text-white border-t border-slate-800 relative overflow-hidden">
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#DC2626]/10 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <span className="text-xs font-black uppercase tracking-widest text-amber-400 px-3.5 py-1.5 bg-white/10 rounded-full border border-amber-400/30 flex items-center justify-center gap-1.5 w-max mx-auto">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>CÔNG NGHỆ ĐỘT PHÁ LUẬN VĂN STU 2026</span>
-            </span>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white">
-              AI FOOD SCANNER & THEO DÕI DINH DƯỠNG
+      {/* ==================== 7. AMENITIES & GROUPX (3 PHOTO CARDS) ==================== */}
+      <section id="amenities" className="py-24 bg-[#F7F7F7]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">
+              TRẢI NGHIỆM TRỌN VẸN
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
+              HƠN CẢ MỘT PHÒNG TẬP
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl mx-auto leading-relaxed">
-              Chỉ cần chụp ảnh món ăn bằng điện thoại — Hệ thống AI Vision tự động nhận diện thành phần, bóc tách Calo và Macro (Đạm, Tinh bột, Béo) trong 2 giây!
-            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-6xl mx-auto">
-            
-            {/* Left: 3 Process Steps */}
-            <div className="lg:col-span-6 space-y-6">
-              
-              <div className="p-6 rounded-3xl bg-white/5 border border-white/10 space-y-2 hover:border-[#DC2626] transition-all">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-red-500/20 text-[#DC2626] flex items-center justify-center font-black">
-                    <Camera className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-black text-white text-base">1. Chụp Ảnh Món Ăn Bất Kỳ</h4>
-                    <p className="text-xs text-slate-400">Không cần cân đo thủ công hay tìm kiếm tên nguyên liệu phức tạp.</p>
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                title: 'KHU TẠ & CARDIO 1.500M²',
+                desc: 'Dàn máy nhập khẩu chuẩn Olympic, máy chạy bộ & khu vực Functional rộng rãi.',
+                img: 'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=800&auto=format&fit=crop&q=80',
+              },
+              {
+                title: 'LOCKER & BUỒNG TẮM 5 SAO',
+                desc: 'Tủ đồ khóa từ thông minh, phòng tắm nóng lạnh riêng tư và khu vực thay đồ sạch sẽ.',
+                img: 'https://images.unsplash.com/photo-1576678927484-cc907957088c?w=800&auto=format&fit=crop&q=80',
+              },
+              {
+                title: 'STUDIO GROUPX & INBODY 270',
+                desc: 'Lớp Yoga, HIIT, Zumba sôi động mỗi ngày cùng máy phân tích thành phần cơ thể chuyên sâu.',
+                img: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800&auto=format&fit=crop&q=80',
+              },
+            ].map((card) => (
+              <div key={card.title} className="bg-white rounded-3xl overflow-hidden shadow-sm border border-neutral-200 flex flex-col">
+                <img src={card.img} alt={card.title} className="h-52 w-full object-cover" />
+                <div className="p-6 space-y-2">
+                  <h3 className="font-black text-base uppercase text-neutral-950">{card.title}</h3>
+                  <p className="text-xs text-neutral-600 leading-relaxed">{card.desc}</p>
                 </div>
               </div>
-
-              <div className="p-6 rounded-3xl bg-white/5 border border-white/10 space-y-2 hover:border-[#DC2626] transition-all">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-black">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-black text-white text-base">2. AI Vision Phân Tách Macro Tức Thì</h4>
-                    <p className="text-xs text-slate-400">Mạng nơ-ron nhận diện món ăn Việt & Gymer, ước tính khối lượng, Calo, Protein, Carbs, Fat.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 rounded-3xl bg-white/5 border border-white/10 space-y-2 hover:border-[#DC2626] transition-all">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black">
-                    <Utensils className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-black text-white text-base">3. Đề Xuất Thực Đơn 4 Bữa Cá Nhân Hóa</h4>
-                    <p className="text-xs text-slate-400">Đồng bộ về Cổng Hội Viên để HLV theo dõi và đề xuất thực đơn tăng cơ / giảm mỡ bám sát mục tiêu.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={onOpenLogin}
-                  className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#DC2626] to-[#EF4444] text-white font-bold text-xs shadow-lg shadow-[#DC2626]/30 flex items-center justify-center gap-2 hover:scale-[1.02] transition-all"
-                >
-                  <Camera className="w-4 h-4" />
-                  <span>Đăng Nhập Cổng Hội Viên Để Trải Nghiệm AI</span>
-                </button>
-                <a
-                  href="#trial-section"
-                  className="px-6 py-3.5 rounded-2xl border border-white/20 hover:border-white text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
-                >
-                  <span>Nhận Vé Tập Thử 0Đ</span>
-                </a>
-              </div>
-
-            </div>
-
-            {/* Right: Mockup Card of AI Food Vision */}
-            <div className="lg:col-span-6 bg-slate-950 p-6 sm:p-7 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
-              
-              <div className="flex justify-between items-center pb-3 border-b border-slate-800 text-xs">
-                <span className="font-mono text-emerald-400 flex items-center gap-1.5 font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  AI Vision: Ức Gà Áp Chảo + Khoai Lang
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-white/10 text-slate-300">
-                  Điểm: 9.8 / 10
-                </span>
-              </div>
-
-              <div className="relative rounded-2xl overflow-hidden border border-slate-800">
-                <img
-                  src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80"
-                  alt="AI Food Scan Sample"
-                  className="w-full h-48 object-cover"
-                />
-                <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white border border-white/20">
-                  🎯 AI Bounding Box: 180g Ức gà nạc + 150g Khoai lang
-                </div>
-                <div className="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-lg bg-[#DC2626] text-white text-xs font-black shadow">
-                  465 kcal
-                </div>
-              </div>
-
-              {/* 4 Macro Bars */}
-              <div className="grid grid-cols-4 gap-2 text-center text-xs">
-                <div className="p-2.5 bg-white/5 rounded-xl border border-white/5">
-                  <span className="text-[10px] text-slate-400 font-bold block">Calo</span>
-                  <strong className="text-white text-sm">465</strong>
-                </div>
-                <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
-                  <span className="text-[10px] text-blue-400 font-bold block">Đạm</span>
-                  <strong className="text-blue-300 text-sm">48g</strong>
-                </div>
-                <div className="p-2.5 bg-amber-500/10 rounded-xl border border-amber-500/20">
-                  <span className="text-[10px] text-amber-400 font-bold block">Carb</span>
-                  <strong className="text-amber-300 text-sm">52g</strong>
-                </div>
-                <div className="p-2.5 bg-purple-500/10 rounded-xl border border-purple-500/20">
-                  <span className="text-[10px] text-purple-400 font-bold block">Fat</span>
-                  <strong className="text-purple-300 text-sm">6g</strong>
-                </div>
-              </div>
-
-              <p className="text-[11px] text-slate-300 bg-white/5 p-3 rounded-xl border border-white/5 italic">
-                💬 <strong>AI Coach:</strong> Bữa ăn chuẩn mẫu mực! Giàu đạm nạc giúp hồi phục sợi cơ sau tập, tinh bột hấp thu chậm từ khoai lang duy trì năng lượng bền bỉ.
-              </p>
-
-            </div>
-
+            ))}
           </div>
 
-        </div>
-      </section>
+          {/* Compact GroupX Schedule */}
+          <div id="classes" className="bg-white rounded-3xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-widest text-[#DC2626]">THỜI KHÓA BIỂU GROUPX</p>
+                <h3 className="text-xl font-black uppercase">LỊCH LỚP TẬP NHÓM TRONG TUẦN</h3>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'all', label: 'Tất cả' },
+                  { id: 't2', label: 'Thứ 2' },
+                  { id: 't3', label: 'Thứ 3' },
+                  { id: 't4', label: 'Thứ 4' },
+                  { id: 't5', label: 'Thứ 5' },
+                  { id: 't6', label: 'Thứ 6' },
+                  { id: 't7-cn', label: 'Cuối tuần' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveDayFilter(tab.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                      activeDayFilter === tab.id
+                        ? 'bg-black text-white'
+                        : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      {/* ==================== 13. BANNER KÊU GỌI HÀNH ĐỘNG (CTA BANNER) ==================== */}
-      <section className="py-20 bg-gradient-to-r from-slate-900 via-slate-950 to-slate-900 text-white text-center relative overflow-hidden border-t border-slate-800">
-        <div className="max-w-4xl mx-auto px-4 space-y-6 relative z-10">
-          <span className="px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-red-500/10 text-[#EF4444] border border-red-500/20">
-            BẮT ĐẦU NGAY HÔM NAY
-          </span>
-          <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight">
-            SẴN SÀNG CHO HÀNH TRÌNH SỐNG KHỎE CÙNG CITYGYM?
-          </h2>
-          <p className="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            Hàng ngàn hội viên đã thay đổi vóc dáng và nâng cao chất lượng cuộc sống cùng CITYGYM. Hãy nhận ngay vé trải nghiệm 03 ngày 0Đ và cảm nhận sự khác biệt!
-          </p>
-          <div className="pt-2 flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="#trial-section"
-              className="px-8 py-4 rounded-2xl bg-gradient-to-r from-[#DC2626] to-[#EF4444] hover:from-red-700 hover:to-red-600 text-white font-bold text-xs uppercase tracking-wider shadow-xl shadow-[#DC2626]/30 flex items-center justify-center gap-2 hover:scale-105 transition-all"
-            >
-              <Ticket className="w-4 h-4" />
-              <span>Đăng Ký Vé E-Pass 03 Ngày 0Đ</span>
-            </a>
-            <a
-              href="#packages"
-              className="px-8 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider border border-slate-700 flex items-center justify-center gap-2 transition-all"
-            >
-              <CreditCard className="w-4 h-4" />
-              <span>Xem Các Gói Hội Viên Ưu Đãi</span>
-            </a>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {filteredClasses.map((item) => (
+                <div key={item.id} className="p-4 rounded-2xl bg-[#F7F7F7] border border-neutral-200 flex flex-col justify-between space-y-3">
+                  <div className="space-y-1.5">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#DC2626]/10 text-[#DC2626]">
+                      {item.type}
+                    </span>
+                    <h4 className="font-black text-sm text-neutral-950">{item.name}</h4>
+                    <p className="text-[11px] text-neutral-500">{item.desc}</p>
+                  </div>
+                  <div className="pt-2.5 border-t border-neutral-200 flex items-center justify-between text-[11px] font-bold text-neutral-700">
+                    <span className="flex items-center gap-1 text-neutral-950">
+                      <Clock className="w-3.5 h-3.5 text-[#DC2626]" /> {item.time}
+                    </span>
+                    <span>{item.daysLabel}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ==================== 14. FOOTER CHUẨN DOANH NGHIỆP ==================== */}
-      <footer className="bg-slate-950 text-slate-400 py-12 border-t border-slate-800 text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <div className="flex items-center gap-2 text-white font-black text-lg">
-              <Dumbbell className="w-5 h-5 text-[#DC2626]" />
-              <span>CITYGYM 24/7 FITNESS</span>
-            </div>
-            <p className="mt-2 text-slate-500 leading-relaxed">
-              Đề tài Luận văn tốt nghiệp: Xây dựng hệ thống website quản lý phòng gym và hỗ trợ hội viên theo dõi dinh dưỡng, luyện tập thông minh.
+      {/* ==================== 8. MEMBERSHIP PLANS (TRANSPARENT PRICING) ==================== */}
+      <section id="packages" className="py-24 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-14 space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">BẢNG GIÁ MINH BẠCH</p>
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
+              CHỌN GÓI HỘI VIÊN PHÙ HỢP
+            </h2>
+            <p className="text-xs sm:text-sm text-neutral-500">
+              Thanh toán nhanh qua VietQR. Admin kích hoạt hợp đồng và gửi tài khoản kèm QR Check-in qua Zalo.
             </p>
-            <p className="text-[11px] text-[#DC2626] mt-2 font-bold">Sinh viên: Võ Duy Phúc | GVHD: ThS. Bùi Nhật Bằng - STU 2026</p>
           </div>
 
-          <div>
-            <h5 className="font-bold text-white uppercase mb-2">Trụ Sở Câu Lạc Bộ</h5>
-            <p className="font-semibold text-slate-300">CITYGYM STU Campus</p>
-            <p className="mt-1 text-slate-400">180 Cao Lỗ, Phường 4, Quận 8, TP.HCM (Khuôn viên STU)</p>
-            <p className="mt-2 text-[#EF4444] font-bold">Hotline: 1900 8899 - Giờ mở cửa: 24/7 (365 ngày)</p>
-          </div>
-
-          <div>
-            <h5 className="font-bold text-white uppercase mb-2">Truy Cập Quản Trị Hệ Thống</h5>
-            <p className="text-slate-500">Dành riêng cho Ban quản trị, Lễ tân và Huấn luyện viên (PT):</p>
-            <div className="mt-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Basic */}
+            <div className="bg-[#F7F7F7] p-8 rounded-3xl border border-neutral-200 flex flex-col justify-between space-y-6">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">Khởi động</span>
+                <h3 className="text-xl font-black mt-1">CityBasic 1 Tháng</h3>
+                <p className="text-3xl font-black mt-3">650.000 đ</p>
+                <p className="text-xs text-neutral-500">30 ngày tập luyện 24/7</p>
+                <ul className="space-y-2.5 pt-6 text-xs text-neutral-700">
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Tập Gym 24/7 không giới hạn</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Locker & Tắm nóng lạnh</li>
+                  <li className="flex items-center gap-2 text-neutral-400"><X className="w-4 h-4" /> Không kèm buổi PT</li>
+                </ul>
+              </div>
               <button
-                onClick={onOpenLogin}
-                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm"
+                onClick={() => handleOpenCheckout({ name: 'CityBasic 1 Tháng', price: 650000, priceStr: '650.000 đ', duration: '30 ngày', ptSessions: 0 })}
+                className="w-full py-3.5 rounded-full border-2 border-neutral-900 font-black text-xs uppercase tracking-wider hover:bg-neutral-900 hover:text-white transition-all"
               >
-                <Lock className="w-3.5 h-3.5 text-[#DC2626]" />
-                <span>Vào Cổng Đăng Nhập Quản Trị (#admin)</span>
+                Đăng Ký VietQR
+              </button>
+            </div>
+
+            {/* VIP 12 Months */}
+            <div className="bg-black text-white p-8 rounded-3xl border-2 border-[#DC2626] shadow-2xl flex flex-col justify-between space-y-6 relative">
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#DC2626] text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                PHỔ BIẾN NHẤT
+              </span>
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#EF4444]">Toàn diện 12 tháng</span>
+                <h3 className="text-xl font-black mt-1">CityVIP 12 Tháng</h3>
+                <p className="text-3xl font-black text-[#EF4444] mt-3">5.800.000 đ</p>
+                <p className="text-xs text-neutral-400">365 ngày (~483k/tháng)</p>
+                <ul className="space-y-2.5 pt-6 text-xs text-neutral-200">
+                  <li className="flex items-center gap-2 font-bold"><Check className="w-4 h-4 text-[#EF4444]" /> Tặng 20 buổi kèm PT 1-1</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#EF4444]" /> Bảo lưu linh hoạt tối đa 60 ngày</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#EF4444]" /> Đo InBody định kỳ & Full lớp GroupX</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#EF4444]" /> Mở khóa AI Dinh Dưỡng & Đặt lịch PT</li>
+                </ul>
+              </div>
+              <button
+                onClick={() => handleOpenCheckout({ name: 'CityVIP 12 Tháng', price: 5800000, priceStr: '5.800.000 đ', duration: '365 ngày', ptSessions: 20 })}
+                className="w-full py-3.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider transition-all"
+              >
+                Thanh Toán VietQR Ngay
+              </button>
+            </div>
+
+            {/* Pro 6 Months */}
+            <div className="bg-[#F7F7F7] p-8 rounded-3xl border border-neutral-200 flex flex-col justify-between space-y-6">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">Tiết kiệm</span>
+                <h3 className="text-xl font-black mt-1">CityPro 6 Tháng</h3>
+                <p className="text-3xl font-black mt-3">3.200.000 đ</p>
+                <p className="text-xs text-neutral-500">180 ngày tập luyện</p>
+                <ul className="space-y-2.5 pt-6 text-xs text-neutral-700">
+                  <li className="flex items-center gap-2 font-bold"><Check className="w-4 h-4 text-emerald-600" /> Tặng 05 buổi kèm PT 1-1</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Bảo lưu tối đa 30 ngày</li>
+                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Đo InBody & Lớp GroupX cuối tuần</li>
+                </ul>
+              </div>
+              <button
+                onClick={() => handleOpenCheckout({ name: 'CityPro 6 Tháng', price: 3200000, priceStr: '3.200.000 đ', duration: '180 ngày', ptSessions: 5 })}
+                className="w-full py-3.5 rounded-full border-2 border-neutral-900 font-black text-xs uppercase tracking-wider hover:bg-neutral-900 hover:text-white transition-all"
+              >
+                Đăng Ký VietQR
               </button>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* ==================== 9. INTERACTIVE BMI & TDEE + AI FOOD SCANNER ==================== */}
+      <section id="bmi-tool" className="py-20 bg-[#F7F7F7] border-t border-neutral-200">
+        <div className="max-w-5xl mx-auto px-4 space-y-10">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">CÔNG CỤ KHOA HỌC</p>
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
+              TÍNH CHỈ SỐ BMI, BMR & TDEE
+            </h2>
+          </div>
+
+          <div className="bg-white rounded-3xl p-6 sm:p-10 border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'male', label: 'Nam' },
+                  { id: 'female', label: 'Nữ' },
+                ].map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setGender(g.id as 'male' | 'female')}
+                    className={`py-2.5 rounded-xl font-bold border transition-all ${
+                      gender === g.id ? 'bg-black text-white border-black' : 'bg-[#F7F7F7] text-neutral-700 border-neutral-200'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-neutral-600 uppercase mb-1">Cao (cm)</label>
+                  <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3 py-2 text-sm font-bold" />
+                </div>
+                <div>
+                  <label className="block font-bold text-neutral-600 uppercase mb-1">Nặng (kg)</label>
+                  <input type="number" value={weight} onChange={(e) => setWeight(Number(e.target.value))} className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3 py-2 text-sm font-bold" />
+                </div>
+                <div>
+                  <label className="block font-bold text-neutral-600 uppercase mb-1">Tuổi</label>
+                  <input type="number" value={age} onChange={(e) => setAge(Number(e.target.value))} className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3 py-2 text-sm font-bold" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-neutral-600 uppercase mb-1">Cường độ vận động</label>
+                <select value={activity} onChange={(e) => setActivity(Number(e.target.value))} className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3 py-2.5 text-xs font-semibold">
+                  <option value={1.2}>Ít vận động (1.2)</option>
+                  <option value={1.375}>Vừa phải 3-5 buổi/tuần (1.375)</option>
+                  <option value={1.55}>Chăm chỉ 6-7 buổi/tuần (1.55)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'lose', label: 'Giảm mỡ' },
+                  { id: 'maintain', label: 'Duy trì' },
+                  { id: 'gain', label: 'Tăng cơ' },
+                ].map((g) => (
+                  <button
+                    type="button"
+                    key={g.id}
+                    onClick={() => setGoal(g.id as any)}
+                    className={`py-2.5 rounded-xl font-bold border transition-all ${
+                      goal === g.id ? 'bg-[#DC2626] text-white border-[#DC2626]' : 'bg-[#F7F7F7] text-neutral-700 border-neutral-200'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#F7F7F7] p-6 rounded-2xl border border-neutral-200 flex flex-col justify-between space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-4 bg-white rounded-xl border border-neutral-200">
+                  <span className="text-[10px] font-bold uppercase text-neutral-500">Chỉ số BMI</span>
+                  <p className="text-2xl font-black mt-1">{bmi}</p>
+                  <span className="text-[11px] font-bold text-emerald-600">
+                    {bmiNum < 18.5 ? 'Thiếu cân' : bmiNum <= 24.9 ? 'Cân đối' : 'Thừa cân'}
+                  </span>
+                </div>
+                <div className="p-4 bg-white rounded-xl border border-neutral-200">
+                  <span className="text-[10px] font-bold uppercase text-neutral-500">BMR cơ bản</span>
+                  <p className="text-2xl font-black mt-1">{Math.round(bmr)}</p>
+                  <span className="text-[11px] text-neutral-400">kcal / ngày</span>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-white border-l-4 border-[#DC2626]">
+                <span className="text-xs font-bold text-neutral-600">Calo mục tiêu mỗi ngày:</span>
+                <p className="text-3xl font-black text-[#DC2626] mt-0.5">{targetCalo} kcal</p>
+              </div>
+
+              <a
+                href="#trial-section"
+                className="w-full py-3 rounded-full bg-black hover:bg-[#DC2626] text-white font-black text-xs uppercase tracking-wider text-center transition-colors"
+              >
+                Nhận Lộ Trình Tập Theo Chỉ Số Này
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* AI Food Scanner (Dark Crimson Block) */}
+      <section id="ai-nutrition" className="py-24 bg-[#0A0A0A] text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#DC2626]/20 border border-[#DC2626]/40 text-[#EF4444] text-[10px] font-black uppercase tracking-widest">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI DINH DƯỠNG & LUYỆN TẬP</span>
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight leading-tight">
+              AI FOOD SCANNER & CITYAI COACH 24/7
+            </h2>
+            <p className="text-sm text-neutral-300 leading-relaxed">
+              Chụp ảnh bữa ăn để phân tách tức thì Calo, Đạm, Carb, Fat và nhận thực đơn cá nhân hóa ngay trong Cổng Hội Viên.
+            </p>
+            <div className="space-y-3 pt-2 text-xs text-neutral-300">
+              <p className="flex items-center gap-2.5"><Camera className="w-4 h-4 text-[#EF4444]" /> Nhận diện món ăn Việt & Gymer trong 2 giây</p>
+              <p className="flex items-center gap-2.5"><Utensils className="w-4 h-4 text-[#EF4444]" /> Đề xuất thực đơn 4 bữa theo TDEE</p>
+            </div>
+            <div className="pt-3">
+              <button
+                onClick={onOpenLogin}
+                className="px-7 py-3.5 rounded-full bg-white text-black hover:bg-[#DC2626] hover:text-white font-black text-xs uppercase tracking-wider transition-all"
+              >
+                Đăng Nhập Trải Nghiệm AI
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 bg-neutral-950 p-6 rounded-3xl border border-neutral-800 space-y-4">
+            <div className="flex justify-between items-center text-xs border-b border-neutral-800 pb-3">
+              <span className="font-bold text-emerald-400">● AI Vision: Ức gà áp chảo & Khoai lang</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">465 kcal</span>
+            </div>
+            <img
+              src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80"
+              alt="AI Food Scan"
+              className="w-full h-48 object-cover rounded-2xl"
+            />
+            <div className="grid grid-cols-4 gap-2 text-center text-xs">
+              <div className="p-2.5 bg-white/5 rounded-xl"><span className="text-[10px] text-neutral-400 block">Calo</span><strong>465</strong></div>
+              <div className="p-2.5 bg-white/5 rounded-xl"><span className="text-[10px] text-blue-400 block">Đạm</span><strong>48g</strong></div>
+              <div className="p-2.5 bg-white/5 rounded-xl"><span className="text-[10px] text-amber-400 block">Carb</span><strong>52g</strong></div>
+              <div className="p-2.5 bg-white/5 rounded-xl"><span className="text-[10px] text-purple-400 block">Fat</span><strong>6g</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 10. SOCIAL PROOF (TESTIMONIALS) ==================== */}
+      <section className="py-20 bg-white">
+        <div className="max-w-6xl mx-auto px-4 space-y-12">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">CỘNG ĐỒNG CITYGYM</p>
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">HỘI VIÊN NÓI GÌ VỀ CHÚNG TÔI</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { name: 'Minh Khang', quote: 'Quét QR check-in cực nhanh, đi tập lúc 11h đêm vẫn thoải mái vì phòng mở 24/7.' },
+              { name: 'Thảo Vy', quote: 'Đặt lịch PT ngay trên web, xem được giờ trống và có ghi chú sau mỗi buổi rất dễ theo dõi.' },
+              { name: 'Quốc Huy', quote: 'Công cụ AI Food Scanner và đo InBody định kỳ giúp mình giảm 6kg mỡ trong 2 tháng.' },
+            ].map((item) => (
+              <div key={item.name} className="bg-black text-white p-7 rounded-3xl space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex gap-1 text-amber-400">
+                    {[1, 2, 3, 4, 5].map((s) => <Star key={s} className="w-4 h-4 fill-current" />)}
+                  </div>
+                  <p className="text-sm text-neutral-300 leading-relaxed">"{item.quote}"</p>
+                </div>
+                <p className="text-xs font-black uppercase tracking-wider text-[#EF4444]">{item.name}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 11. TRIAL E-PASS FORM ==================== */}
+      <section id="trial-section" className="py-24 bg-[#F7F7F7] border-t border-neutral-200">
+        <div className="max-w-2xl mx-auto px-4 space-y-8">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-[#DC2626]">TRẢI NGHIỆM MIỄN PHÍ</p>
+            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight">
+              ĐĂNG KÝ VÉ TẬP THỬ 03 NGÀY 0Đ
+            </h2>
+            <p className="text-xs sm:text-sm text-neutral-500">
+              Nhận ngay mã QR E-Pass qua Zalo để vào tập tự do tại CITYGYM STU Campus.
+            </p>
+          </div>
+
+          <form onSubmit={handleBookingSubmit} className="bg-white p-8 rounded-3xl border border-neutral-200 shadow-sm space-y-4">
+            <div>
+              <label className="block text-[11px] font-black uppercase text-neutral-600 mb-1.5">Họ và tên</label>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: Võ Duy Phúc"
+                value={bookingForm.name}
+                onChange={(e) => setBookingForm({ ...bookingForm, name: e.target.value })}
+                className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-black"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-black uppercase text-neutral-600 mb-1.5">Số điện thoại (Nhận QR Zalo)</label>
+              <input
+                type="tel"
+                required
+                placeholder="Ví dụ: 0901234567"
+                value={bookingForm.phone}
+                onChange={(e) => setBookingForm({ ...bookingForm, phone: e.target.value })}
+                className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-black"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-black uppercase text-neutral-600 mb-1.5">Dịch vụ quan tâm</label>
+              <select
+                value={bookingForm.service}
+                onChange={(e) => setBookingForm({ ...bookingForm, service: e.target.value })}
+                className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-black"
+              >
+                <option>Tập 1-1 Cùng Huấn Luyện Viên Cá Nhân (PT)</option>
+                <option>Gym & Thể Hình Chuẩn Quốc Tế (24/7 Access)</option>
+                <option>Lớp Yoga Vinyasa Cân Bằng Thân Tâm</option>
+                <option>Lớp GroupX & HIIT Đốt Mỡ Năng Động</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-4 rounded-full bg-[#DC2626] hover:bg-red-700 text-white font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+            >
+              <Ticket className="w-4 h-4" />
+              <span>Nhận Mã Vé E-Pass 0Đ Ngay</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      {/* ==================== 12. BARRY'S-STYLE SOLID BLACK FOOTER ==================== */}
+      <footer className="bg-black text-neutral-400 py-14 border-t border-neutral-800 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-10">
+          <div className="md:col-span-4 space-y-4">
+            <div className="flex items-center gap-2 text-white font-black text-lg uppercase">
+              <Dumbbell className="w-5 h-5 text-[#DC2626]" />
+              <span>CITYGYM 24/7</span>
+            </div>
+            <p className="text-neutral-500 leading-relaxed">
+              Hệ thống quản lý phòng gym và hỗ trợ hội viên theo dõi dinh dưỡng, luyện tập thông minh — STU 2026.
+            </p>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <a
+                href="#trial-section"
+                className="px-5 py-2.5 rounded-full bg-white text-black hover:bg-[#DC2626] hover:text-white font-black text-[11px] uppercase tracking-wider transition-all"
+              >
+                Tập Thử 0Đ
+              </a>
+              <button
+                onClick={onOpenLogin}
+                className="px-5 py-2.5 rounded-full border border-white/30 text-white hover:border-white font-black text-[11px] uppercase tracking-wider transition-all"
+              >
+                Đăng Nhập (#admin)
+              </button>
+            </div>
+          </div>
+
+          <div className="md:col-span-4 space-y-2">
+            <h5 className="text-white font-black uppercase tracking-wider mb-3">Trụ Sở Duy Nhất</h5>
+            <p className="text-neutral-300 font-bold">CITYGYM STU Campus</p>
+            <p>180 Cao Lỗ, Phường 4, Quận 8, TP.HCM</p>
+            <p className="text-[#EF4444] font-bold pt-1">Hotline: 1900 8899 • Mở cửa 24/7</p>
+          </div>
+
+          <div className="md:col-span-4 space-y-2">
+            <h5 className="text-white font-black uppercase tracking-wider mb-3">Điều Hướng Nhanh</h5>
+            <div className="grid grid-cols-2 gap-2">
+              <a href="#experience" className="hover:text-white">Trải Nghiệm</a>
+              <a href="#format" className="hover:text-white">Phương Pháp</a>
+              <a href="#amenities" className="hover:text-white">Tiện Ích</a>
+              <a href="#packages" className="hover:text-white">Bảng Giá</a>
+              <a href="#bmi-tool" className="hover:text-white">Đo BMI / TDEE</a>
+              <a href="#ai-nutrition" className="hover:text-white">AI Dinh Dưỡng</a>
+            </div>
+            <p className="text-[11px] text-neutral-600 pt-4">
+              © 2026 CITYGYM • Võ Duy Phúc (GVHD: ThS. Bùi Nhật Bằng)
+            </p>
+          </div>
+        </div>
       </footer>
 
-      {/* ==================== 15. MODAL VÉ E-PASS VIP (TẬP THỬ) ==================== */}
+      {/* ==================== MODAL VÉ E-PASS VIP (TẬP THỬ) ==================== */}
       {showTicketModal && ticketData && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 text-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-800 animate-in fade-in zoom-in-95 text-center p-6 space-y-4 relative">
+          <div className="bg-slate-900 text-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-800 text-center p-6 space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-red-500/10 text-[#DC2626] flex items-center justify-center mx-auto border border-[#DC2626]/20">
               <Ticket className="w-6 h-6 stroke-[2.5]" />
             </div>
-
             <div>
               <span className="text-[10px] font-black uppercase text-[#EF4444] tracking-widest px-2.5 py-0.5 bg-white/10 rounded-full">
                 VÉ TẬP THỬ 03 NGÀY HỢP LỆ
@@ -1631,7 +1172,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <p className="text-xs text-slate-400">{ticketData.service}</p>
               <p className="text-[11px] text-emerald-400 font-semibold mt-1">📍 {ticketData.branch}</p>
             </div>
-
             <div className="bg-white p-4 rounded-2xl shadow-inner space-y-2 text-slate-900">
               <div className="w-40 h-40 mx-auto flex items-center justify-center">
                 <QRCodeSVG
@@ -1641,28 +1181,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 />
               </div>
               <p className="font-mono font-black text-base text-[#DC2626] tracking-wider">{ticketData.code}</p>
-              <p className="text-[10px] text-slate-500">Xuất trình mã này tại quầy Lễ tân hoặc cổng xoay để quét vào tập.</p>
+              <p className="text-[10px] text-slate-500">Xuất trình mã này tại quầy Lễ tân để quét vào tập.</p>
             </div>
-
-            <div className="p-2.5 bg-white/5 border border-white/10 rounded-2xl text-[11px] text-slate-300 space-y-1">
-              <p className="font-semibold text-emerald-400">✓ Đã gửi thông tin đăng ký tập thử về hệ thống CRM</p>
-              <p className="text-[10px] text-slate-400">
-                Vé chỉ dùng quét tại cổng hoặc quầy Lễ tân. Khi chọn mua gói tập chính thức, Admin sẽ kích hoạt tài khoản truy cập Cổng Hội Viên.
-              </p>
-            </div>
-
             <div className="space-y-2">
               <button
                 onClick={() => setShowZaloModal(true)}
-                className="w-full py-2.5 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-2 shadow transition-all"
+                className="w-full py-2.5 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-2"
               >
                 <Smartphone className="w-4 h-4" />
-                <span>📱 Mở Tin Nhắn Zalo ZNS Tự Động (Tích Xanh)</span>
+                <span>Mở Tin Nhắn Zalo ZNS</span>
               </button>
-
               <button
                 onClick={() => setShowTicketModal(false)}
-                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-2xl text-xs transition-all"
+                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-2xl text-xs"
               >
                 Đóng
               </button>
@@ -1671,32 +1202,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       )}
 
-      {/* ==================== 16. ZALO ZNS NOTIFICATION MODAL ==================== */}
+      {/* ==================== ZALO ZNS NOTIFICATION MODAL ==================== */}
       <ZaloNotificationModal
         isOpen={showZaloModal}
         onClose={() => setShowZaloModal(false)}
         message={zaloMessage}
       />
 
-      {/* ==================== 17. VIETQR CHECKOUT MODAL (GỌN ĐẸP 2 CỘT, KHÔNG TRÀN MÀN HÌNH) ==================== */}
+      {/* ==================== VIETQR CHECKOUT MODAL ==================== */}
       {showCheckoutModal && selectedPackage && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            
-            {/* Header Bar */}
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between sticky top-0 z-10">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div className="px-6 py-4 bg-black text-white flex items-center justify-between sticky top-0 z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow">
+                <div className="w-8 h-8 rounded-xl bg-[#DC2626] text-white flex items-center justify-center">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div className="text-left">
                   <h4 className="font-black text-sm">Thanh Toán VietQR • NAPAS247</h4>
-                  <p className="text-[10px] text-slate-400">Quét mã & nhận QR Check-in qua Zalo</p>
+                  <p className="text-[10px] text-neutral-400">Quét mã & nhận QR Check-in qua Zalo</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowCheckoutModal(false)}
-                className="w-7 h-7 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center text-xs transition-colors"
+                className="w-7 h-7 rounded-full bg-white/10 text-neutral-300 hover:text-white flex items-center justify-center text-xs"
               >
                 ✕
               </button>
@@ -1705,13 +1234,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {!isPaidSuccess ? (
               <div className="p-5 sm:p-6 space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-                  
-                  {/* Cột trái: Tóm tắt gói + Thông tin khách */}
                   <div className="md:col-span-6 flex flex-col justify-between space-y-4">
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left space-y-2 text-xs">
+                    <div className="bg-[#F7F7F7] p-4 rounded-2xl border border-neutral-200 text-left space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-black text-sm text-slate-900">{selectedPackage.name}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600">
+                        <span className="font-black text-sm text-neutral-900">{selectedPackage.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-neutral-200">
                           {selectedPackage.duration}
                         </span>
                       </div>
@@ -1720,77 +1247,65 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           ✓ Tặng {selectedPackage.ptSessions} buổi PT 1-1
                         </p>
                       )}
-                      <div className="flex justify-between items-baseline pt-2 border-t border-slate-200">
-                        <span className="text-slate-500 font-semibold">Thanh toán:</span>
+                      <div className="flex justify-between items-baseline pt-2 border-t border-neutral-200">
+                        <span className="text-neutral-500 font-semibold">Thanh toán:</span>
                         <span className="text-xl font-black text-[#DC2626]">{selectedPackage.priceStr}</span>
                       </div>
                     </div>
 
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200 text-left space-y-3 text-xs flex-1">
-                      <p className="font-black text-slate-900 uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+                    <div className="bg-white p-4 rounded-2xl border border-neutral-200 text-left space-y-3 text-xs flex-1">
+                      <p className="font-black text-neutral-900 uppercase text-[11px] tracking-wide flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-[#DC2626]" />
                         <span>Thông Tin Nhận QR & Tài Khoản</span>
                       </p>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                          Họ và tên:
-                        </label>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Họ và tên:</label>
                         <input
                           type="text"
                           required
                           placeholder="Ví dụ: Võ Duy Phúc"
                           value={checkoutBuyerName}
                           onChange={(e) => setCheckoutBuyerName(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#DC2626] transition-all"
+                          className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3.5 py-2.5 text-xs font-bold"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                          Số điện thoại (Zalo):
-                        </label>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Số điện thoại (Zalo):</label>
                         <input
                           type="tel"
                           required
                           placeholder="Ví dụ: 0901234567"
                           value={checkoutBuyerPhone}
                           onChange={(e) => setCheckoutBuyerPhone(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#DC2626] transition-all"
+                          className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3.5 py-2.5 text-xs font-bold"
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* Cột phải: Mã VietQR + Đếm ngược */}
                   <div className="md:col-span-6 bg-red-50/40 p-4 rounded-2xl border-2 border-red-100 flex flex-col items-center justify-between text-center space-y-3">
-                    <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                    <div className="bg-white p-3 rounded-2xl shadow-sm border border-neutral-100">
                       <QRCodeSVG
                         value={`VIETQR|MB|0901234567|${selectedPackage.price}|CITYGYM ${selectedPackage.name}`}
                         size={140}
                         level="L"
                       />
                     </div>
-
-                    <div className="text-[11px] text-slate-600 space-y-0.5">
-                      <p className="font-black text-slate-900">MB BANK • <span className="font-mono">0901234567</span></p>
-                      <p>Chủ TK: <strong className="text-slate-900">VO DUY PHUC</strong></p>
+                    <div className="text-[11px] text-neutral-600 space-y-0.5">
+                      <p className="font-black text-neutral-900">MB BANK • <span className="font-mono">0901234567</span></p>
+                      <p>Chủ TK: <strong className="text-neutral-900">VO DUY PHUC</strong></p>
                       <p className="font-mono text-[#DC2626] font-bold">ND: CITYGYM {selectedPackage.name}</p>
                     </div>
-
                     <div className="w-full px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs text-amber-800">
-                      <span className="flex items-center gap-1 font-semibold">
-                        <Clock className="w-3.5 h-3.5 text-amber-600 animate-spin" />
-                        Hết hạn sau:
-                      </span>
+                      <span className="font-semibold">Hết hạn sau:</span>
                       <span className="font-mono font-black text-sm text-[#DC2626]">{formatCountdown(countdown)}</span>
                     </div>
                   </div>
-
                 </div>
 
-                {/* Nút Xác Nhận Luôn Hiện Rõ Ràng */}
                 <button
                   onClick={handleConfirmPayment}
-                  className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-[0.99]"
+                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-full text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Xác Nhận Đã Chuyển Khoản VietQR</span>
@@ -1802,33 +1317,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-xl font-black text-slate-900">Thanh Toán Thành Công! 🎉</h4>
-                  <p className="text-xs text-slate-500">
-                    Gói <strong>{selectedPackage.name}</strong> đã gửi về hệ thống. Admin sẽ cấp TK & MK qua Zalo <strong>{checkoutBuyerPhone || currentUser?.phone}</strong>.
+                  <h4 className="text-xl font-black text-neutral-900">Thanh Toán Thành Công!</h4>
+                  <p className="text-xs text-neutral-500">
+                    Gói <strong>{selectedPackage.name}</strong> đã gửi về hệ thống. Admin sẽ cấp tài khoản & gửi QR qua Zalo <strong>{checkoutBuyerPhone || currentUser?.phone}</strong>.
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                   <button
                     onClick={() => setShowZaloModal(true)}
-                    className="flex-1 py-3 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow transition-all"
+                    className="flex-1 py-3 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-full text-xs flex items-center justify-center gap-2"
                   >
                     <Smartphone className="w-4 h-4" />
                     <span>Mở Zalo Kèm Mã QR Check-in</span>
                   </button>
                   <button
                     onClick={() => setShowCheckoutModal(false)}
-                    className="sm:w-36 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all"
+                    className="sm:w-36 py-3 bg-black text-white rounded-full text-xs font-bold"
                   >
                     Đóng
                   </button>
                 </div>
               </div>
             )}
-
           </div>
         </div>
       )}
-
     </div>
   );
 };

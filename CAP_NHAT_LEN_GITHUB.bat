@@ -11,7 +11,7 @@ if errorlevel 1 (
 )
 
 echo [2/3] Tao commit moi...
-git commit -m "Fix loi cu phap App.tsx gay loi build Vercel + Cap nhat TKB HLV va DS HLV day du"
+git commit -m "Thiet ke lai toan bo Landing Page chuan Athletic-Luxury (Barry's style) gon dep, chuyen nghiep"
 
 echo [3/3] Day code len GitHub...
 git push origin main

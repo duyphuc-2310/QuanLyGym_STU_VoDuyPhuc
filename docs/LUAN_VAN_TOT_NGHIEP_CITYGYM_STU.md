@@ -77,6 +77,7 @@ CHƯƠNG 3: THIẾT KẾ	21
 3.2.2. Sơ đồ tuần tự (Sequence Diagram)	45
 3.2.3. Sơ đồ hoạt động (Activity Diagram)	49
 3.2.4. Database diagram	53
+3.2.5. Sơ đồ lớp toàn hệ thống (Class Diagram)	54
 3.3. HỆ THỐNG MÀN HÌNH	54
 3.3.1. Giao diện Cổng Khách vãng lai & Cổng Hội viên	54
 3.3.2. Giao diện Cổng Huấn luyện viên (PT Portal)	61
@@ -143,6 +144,7 @@ Hình 3.2.3.2: Sơ đồ hoạt động phễu chuyển đổi khách vãng lai 
 Hình 3.2.3.3: Sơ đồ hoạt động quy trình đặt và thực hiện buổi tập kèm PT
 Hình 3.2.3.4: Sơ đồ hoạt động quy trình bảo lưu và mở lại thẻ tập
 Hình 3.2.4.1: Sơ đồ cơ sở dữ liệu quan hệ vật lý (Database Diagram)
+Hình 3.2.5.1: Sơ đồ lớp toàn hệ thống (Class Diagram)
 Hình 3.3.1.1: Màn hình trang chủ Landing Page (Khu vực Hero & Triết lý)
 Hình 3.3.1.2: Màn hình công cụ tính chỉ số thể trạng BMI, BMR và TDEE
 Hình 3.3.1.3: Màn hình bảng giá gói tập và lịch lớp nhóm GroupX
@@ -904,6 +906,29 @@ Hình 3.2.3.4: Sơ đồ hoạt động quy trình bảo lưu và mở lại th�
 
 [CHÈN HÌNH VẼ 3.2.4.1: Sơ đồ cơ sở dữ liệu quan hệ vật lý (Database Diagram)]
 Hình 3.2.4.1: Sơ đồ cơ sở dữ liệu quan hệ vật lý (Database Diagram)
+
+---
+
+3.2.5. Sơ đồ lớp toàn hệ thống (Class Diagram)
+
+Sơ đồ lớp (Class Diagram) mô hình hóa cấu trúc hướng đối tượng của toàn bộ hệ thống **CITYGYM**, thể hiện đầy đủ **thuộc tính dữ liệu**, **phương thức xử lý** và **mối quan hệ** (kế thừa, liên kết `1 - 0..1`, `1 - 0..*`) giữa 10 lớp cốt lõi:
+
+- **Nhóm lớp Người dùng, Khách hàng & Hồ sơ cá nhân (Màu xanh dương):**
+  - `User`: Lớp cơ sở lưu trữ thông tin định danh (`id`, `username`, `password`, `name`, `phone`, `email`, `role`) và phương thức `login()` xác thực đăng nhập đa vai trò.
+  - `SystemAccount` *(kế thừa `User`)*: Bổ sung trạng thái tài khoản (`ACTIVE | LOCKED`), phòng ban/gói tập (`department`), danh sách quyền (`permissions[]`) cùng các phương thức `issueManualAccount()` (Admin cấp tài khoản thủ công) và `toggleStatus()` (khóa/mở tài khoản).
+  - `Lead`: Quản lý khách tập thử E-Pass 03 ngày và đơn hàng VietQR từ Landing Page (`id`, `ticketCode`, `fullName`, `phone`, `packageName`, `status`) với phương thức `convertToMember()` chuyển đổi sang hợp đồng chính thức (`1 → 0..1`).
+  - `CoachNote`: Lưu trữ ghi chú giáo án, thể trạng từ PT (`id`, `trainerName`, `content`, `createdAt`) và phương thức `syncToMember()` đồng bộ realtime sang Cổng Hội viên.
+  - `InBodyMetric`: Lưu chỉ số đo cơ thể (`weight`, `height`, `bodyFatPercent`, `muscleMass`, `bmi`) cùng phương thức `calculateTDEE()` tính chỉ số dinh dưỡng mục tiêu.
+
+- **Nhóm lớp Nghiệp vụ cốt lõi, Giao dịch & Thông báo (Màu xanh ngọc):**
+  - `Membership`: Trung tâm quản lý hợp đồng hội viên (`contractCode`, `packageName`, `packagePrice`, `startDate`, `endDate`, `remainingSessions`, `status`) với các phương thức `activate()`, `freezeAndCompensate()` (bảo lưu cộng bù ngày) và `archive()` (lưu trữ hợp đồng hết hạn).
+  - `PtBooking`: Quản lý lịch tập 1-1 với PT (`id`, `trainerName`, `date`, `time`, `status`, `goal`) cùng các phương thức `confirm()` (kiểm tra trống lịch trên TKB trước khi xác nhận) và `completeAndDeduct()` (hoàn thành, trừ 1 buổi tập và cộng hoa hồng).
+  - `CheckInLog`: Ghi nhận nhật ký quét QR tại quầy (`id`, `time`, `status`, `qrToken`) và phương thức `scanAndValidateQR()` kiểm tra hạn thẻ, chặn quét trùng mã QR.
+  - `RenewalNotice`: Quản lý cảnh báo hợp đồng sắp hết hạn (`contractCode`, `endDate`, `daysLeft`) và phương thức `sendAppAndZalo()` gửi thông báo gia hạn đa kênh.
+  - `ZaloZnsMessage`: Quản lý tin nhắn thông báo tự động (`templateType`, `username`, `password`) với phương thức `sendZnsWithQR()` gửi thông tin tài khoản và mã QR Check-in chuẩn theo từng gói tập.
+
+[CHÈN HÌNH VẼ 3.2.5.1: Sơ đồ lớp toàn hệ thống (Class Diagram)]
+Hình 3.2.5.1: Sơ đồ lớp toàn hệ thống (Class Diagram)
 
 ---
 
