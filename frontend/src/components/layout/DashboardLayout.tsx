@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   QrCode, CreditCard, Users, Dumbbell, ShieldCheck, 
   BarChart3, LogOut, Home, ChevronRight, Sparkles, KeyRound,
-  Menu, X, PanelLeftClose, PanelLeftOpen
+  Menu, X, PanelLeftClose, PanelLeftOpen, Database, ClipboardList
 } from 'lucide-react';
 import { PortalType, User as UserType } from '../../types';
 
@@ -48,6 +48,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       badge: 'Admin',
     },
     {
+      id: 'catalog',
+      label: 'Gói Tập AI & Kho Dữ Liệu',
+      icon: Database,
+      allowedRoles: ['ADMIN'],
+      badge: 'v4',
+    },
+    {
       id: 'checkin',
       label: 'Lễ Tân Check-in Realtime',
       icon: QrCode,
@@ -79,6 +86,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       icon: ShieldCheck,
       allowedRoles: ['ADMIN', 'MEMBER'],
       badge: 'Cá nhân',
+    },
+    {
+      id: 'workouts',
+      label: 'Giáo Án Cá Nhân Hóa',
+      icon: ClipboardList,
+      allowedRoles: ['ADMIN', 'MEMBER', 'TRAINER'],
+      badge: 'GitHub',
     },
     {
       id: 'nutrition',

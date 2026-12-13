@@ -15,6 +15,7 @@ const PRESET_ACCOUNTS: {
   role: UserRole; 
   name: string; 
   account: string; 
+  phone: string;
   aliases: string[];
   dept: string; 
   desc: string;
@@ -23,15 +24,17 @@ const PRESET_ACCOUNTS: {
     role: 'ADMIN',
     name: 'ThS. Bùi Nhật Bằng & Võ Duy Phúc',
     account: 'admin@citygym.vn',
-    aliases: ['admin', 'admin@citygym.vn', '0901234567'],
+    phone: '0900000001',
+    aliases: ['admin', 'admin@citygym.vn', '0900000001'],
     dept: 'Ban Quản Trị Cấp Cao (Toàn Quyền)',
-    desc: 'BI Analytics, Doanh thu, Cấp tài khoản RBAC & Toàn bộ 8 phân hệ',
+    desc: 'BI Analytics, Doanh thu, Cấp tài khoản RBAC, Gói tập AI & Kho Bài tập/Thực phẩm',
   },
   {
     role: 'RECEPTION',
     name: 'Nguyễn Thị Thu (Lễ Tân)',
     account: 'letan@citygym.vn',
-    aliases: ['letan', 'letan@citygym.vn', '0977889900'],
+    phone: '0977889900',
+    aliases: ['letan', 'letan@citygym.vn', 'staff@citygym.vn', '0977889900', '0900000002'],
     dept: 'Quầy Tiếp Đón & Quản Lý Cửa Khẩu',
     desc: 'Quét QR Check-in cửa xoay, Hợp đồng & Bảo lưu, CRM Lead phễu',
   },
@@ -39,17 +42,28 @@ const PRESET_ACCOUNTS: {
     role: 'TRAINER',
     name: 'Nguyễn Minh Tuấn (HLV PT)',
     account: 'pt.tuan@citygym.vn',
-    aliases: ['pt', 'pt.tuan', 'pt.tuan@citygym.vn', '0911223344'],
+    phone: '0911223344',
+    aliases: ['pt', 'pt.tuan', 'pt.tuan@citygym.vn', '0911223344', '0900000003'],
     dept: 'Bộ Phận Huấn Luyện Viên Cá Nhân',
-    desc: 'Lịch dạy 1-1, Trừ buổi, Đo chỉ số InBody 270, AI Dinh dưỡng',
+    desc: 'Lịch dạy 1-1, Trừ buổi, Giao Giáo án Free Exercise DB, InBody 270',
   },
   {
     role: 'MEMBER',
-    name: 'Võ Duy Phúc (Hội Viên VIP)',
+    name: 'Võ Duy Phúc',
     account: 'phuc.vo@stu.edu.vn',
-    aliases: ['member', 'phuc.vo@stu.edu.vn', '0901234567'],
-    dept: 'Cổng Dịch Vụ Hội Viên Cá Nhân',
-    desc: 'Thẻ QR động 60s mở cửa, Đặt lịch PT 1-1, InBody, AI Scanner',
+    phone: '0901234567',
+    aliases: ['member', 'phuc.vo@stu.edu.vn', 'phuc.voduy@stu.edu.vn', '0901234567'],
+    dept: 'Hội Viên Gói CityVIP 12 Tháng (Có AI & PT)',
+    desc: 'Thẻ QR động 60s, Đặt lịch PT, Giáo án cá nhân, Mở khóa AI Food Scanner',
+  },
+  {
+    role: 'MEMBER',
+    name: 'Đặng Quốc Bảo',
+    account: 'basic@citygym.vn',
+    phone: '0966555444',
+    aliases: ['basic', 'basic@citygym.vn', '0966555444'],
+    dept: 'Hội Viên Gói CityBasic 1 Tháng (has_ai_nutrition = FALSE)',
+    desc: 'Thẻ QR động 60s, InBody cơ bản (Dùng kiểm thử chặn 403 AI Food Scanner)',
   },
 ];
 
@@ -125,7 +139,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
         id: Date.now(),
         name: matched.name,
         email: matched.account,
-        phone: '0901234567',
+        phone: matched.phone,
         role: matched.role,
         department: matched.dept,
       });

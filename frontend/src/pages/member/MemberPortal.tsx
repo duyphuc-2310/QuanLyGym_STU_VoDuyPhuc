@@ -2,32 +2,52 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, RefreshCw, Calendar, Clock, User,
   ShieldCheck, Activity, Award, Flame, CheckCircle2, ChevronRight,
-  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle
+  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle, ClipboardList, XCircle
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount, RenewalNotice } from '../../types';
+import {
+  Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount,
+  RenewalNotice, GymPackage, StandardFoodItem, NutritionLogEntry, WorkoutPlanEntry
+} from '../../types';
 import { SmartNutritionPlanner } from '../../components/nutrition/SmartNutritionPlanner';
 import { InBodyProgression } from '../../components/member/InBodyProgression';
+import { MemberWorkoutView } from '../../components/member/MemberWorkoutView';
 
 interface MemberPortalProps {
   member: Membership;
   onBookPtSession: (newBooking: PtBooking) => void;
+  onCancelPtSession?: (bookingId: number) => void;
   ptBookings: PtBooking[];
   coachNotes?: CoachNote[];
   trainers?: SystemAccount[];
   renewalNotices?: RenewalNotice[];
+  packages?: GymPackage[];
+  foodItems?: StandardFoodItem[];
+  nutritionLogs?: NutritionLogEntry[];
+  onAddNutritionLog?: (entry: NutritionLogEntry) => void;
+  onDeleteNutritionLog?: (logId: number) => void;
+  workoutPlans?: WorkoutPlanEntry[];
+  onToggleWorkoutItem?: (planId: number, itemId: number) => void;
 }
 
 export const MemberPortal: React.FC<MemberPortalProps> = ({
   member,
   onBookPtSession,
+  onCancelPtSession,
   ptBookings,
   coachNotes = [],
   trainers = [],
   renewalNotices = [],
+  packages,
+  foodItems,
+  nutritionLogs,
+  onAddNutritionLog,
+  onDeleteNutritionLog,
+  workoutPlans = [],
+  onToggleWorkoutItem,
 }) => {
-  // Main view navigation: 'CARD_AND_PT' | 'NUTRITION_AI'
-  const [activeMainView, setActiveMainView] = useState<'CARD_AND_PT' | 'NUTRITION_AI'>('CARD_AND_PT');
+  // Main view navigation: 'CARD_AND_PT' | 'WORKOUT_PLAN' | 'NUTRITION_AI'
+  const [activeMainView, setActiveMainView] = useState<'CARD_AND_PT' | 'WORKOUT_PLAN' | 'NUTRITION_AI'>('CARD_AND_PT');
 
   // 60-second dynamic QR code rotation state
   const [countdown, setCountdown] = useState(60);
@@ -186,8 +206,8 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
           </p>
         </div>
 
-        {/* 2 Main View Toggle Buttons */}
-        <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl">
+        {/* 3 Main View Toggle Buttons */}
+        <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl">
           <button
             onClick={() => setActiveMainView('CARD_AND_PT')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${activeMainView === 'CARD_AND_PT'
@@ -197,6 +217,17 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
           >
             <ShieldCheck className="w-4 h-4" />
             <span>Thẻ QR & Lịch PT</span>
+          </button>
+
+          <button
+            onClick={() => setActiveMainView('WORKOUT_PLAN')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${activeMainView === 'WORKOUT_PLAN'
+                ? 'bg-slate-900 text-white shadow-md'
+                : 'text-slate-600 hover:text-slate-900'
+              }`}
+          >
+            <ClipboardList className="w-4 h-4 text-emerald-500" />
+            <span>Giáo Án Của Tôi</span>
           </button>
 
           <button
@@ -426,7 +457,7 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                               {b.time} • {b.date} • {b.goal}
                             </p>
                           </div>
-                          <div className="shrink-0">
+                          <div className="shrink-0 flex items-center gap-1.5">
                             {b.status === 'PENDING_CONFIRM' && (
                               <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">
                                 ⏳ Chờ PT Xác Nhận
@@ -442,6 +473,28 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                                 🏁 Hoàn Thành (-1 buổi)
                               </span>
                             )}
+                            {b.status === 'CANCELLED_ON_TIME' && (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-500">
+                                Đã hủy đúng hạn (0Đ)
+                              </span>
+                            )}
+                            {b.status === 'CANCELLED_LATE' && (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-100 text-rose-700">
+                                Hủy trễ &lt;2h (-1 buổi)
+                              </span>
+                            )}
+                            {onCancelPtSession &&
+                              (b.status === 'PENDING_CONFIRM' || b.status === 'CONFIRMED' || b.status === 'SCHEDULED') && (
+                                <button
+                                  type="button"
+                                  onClick={() => onCancelPtSession(b.id)}
+                                  className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center gap-1 transition"
+                                  title="Hủy lịch (Trước ≥ 2h không mất buổi)"
+                                >
+                                  <XCircle className="w-3 h-3" />
+                                  Hủy
+                                </button>
+                              )}
                           </div>
                         </div>
                       ))}
@@ -550,12 +603,30 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
         </div>
       )}
 
+      {/* ==================== VIEW 1.5: GIÁO ÁN CÁ NHÂN HÓA DO PT GIAO ==================== */}
+      {activeMainView === 'WORKOUT_PLAN' && (
+        <MemberWorkoutView
+          member={member}
+          workoutPlans={workoutPlans}
+          onToggleWorkoutItem={(planId, itemId) => {
+            if (onToggleWorkoutItem) onToggleWorkoutItem(planId, itemId);
+          }}
+        />
+      )}
+
       {/* ==================== VIEW 2: TRỢ LÝ DINH DƯỠNG THÔNG MINH & AI FOOD SCANNER ==================== */}
       {activeMainView === 'NUTRITION_AI' && (
         <SmartNutritionPlanner
           memberWeight={inbody.weight}
           memberHeight={inbody.height}
           memberBmr={inbody.bmr}
+          member={member}
+          packages={packages}
+          userRole="MEMBER"
+          foodItems={foodItems}
+          nutritionLogs={nutritionLogs}
+          onAddNutritionLog={onAddNutritionLog}
+          onDeleteNutritionLog={onDeleteNutritionLog}
         />
       )}
 

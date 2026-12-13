@@ -29,9 +29,17 @@ export type SyncEventType =
   | 'ACCOUNT_TOGGLE'
   | 'BOOKING_ADD'
   | 'BOOKING_CONFIRM'
+  | 'BOOKING_CANCEL'
   | 'BOOKING_COMPLETE'
   | 'COACH_NOTE_ADD'
-  | 'RENEWAL_NOTICE_ADD';
+  | 'RENEWAL_NOTICE_ADD'
+  | 'PACKAGE_UPSERT'
+  | 'FOOD_UPSERT'
+  | 'NUTRITION_LOG_UPSERT'
+  | 'NUTRITION_LOG_DELETE'
+  | 'EXERCISE_UPSERT'
+  | 'WORKOUT_PLAN_UPSERT'
+  | 'WORKOUT_ITEM_TOGGLE';
 
 export interface SyncMessage {
   senderId: string;
@@ -97,7 +105,7 @@ export const subscribeSyncEvents = (
     }
   } catch (e) {}
 
-  // 2. SSE Cross-Device listener (replays last 12h so newly opened laptop catches recent phone check-ins)
+  // 2. SSE Cross-Device listener
   try {
     es = new EventSource(`${NTFY_BASE}/${SYNC_TOPIC}/sse?since=12h`);
     es.onopen = () => {
@@ -123,4 +131,3 @@ export const subscribeSyncEvents = (
     if (bc) bc.close();
   };
 };
-

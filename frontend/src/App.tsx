@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   User, UserRole, PortalType, Membership, Lead, 
-  CheckInLog, PtBooking, InBodyMetric, SystemAccount, ZaloZnsMessage, CoachNote, RenewalNotice 
+  CheckInLog, PtBooking, InBodyMetric, SystemAccount, ZaloZnsMessage, CoachNote, RenewalNotice,
+  GymPackage, StandardFoodItem, NutritionLogEntry, ExerciseItem, WorkoutPlanEntry
 } from './types';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LandingPage } from './pages/public/LandingPage';
@@ -12,12 +13,21 @@ import { MemberPortal } from './pages/member/MemberPortal';
 import { TrainerPortal } from './pages/trainer/TrainerPortal';
 import { AnalyticsDashboard } from './pages/admin/AnalyticsDashboard';
 import { AccountManagement, INITIAL_ACCOUNTS } from './pages/admin/AccountManagement';
+import { AdminCatalogManager } from './pages/admin/AdminCatalogManager';
 import { SmartNutritionPlanner } from './components/nutrition/SmartNutritionPlanner';
+import { MemberWorkoutView } from './components/member/MemberWorkoutView';
 import { CityAICoachModal } from './components/ai/CityAICoachModal';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { ToastNotification } from './components/common/ToastNotification';
 import { ZaloNotificationModal } from './components/modals/ZaloNotificationModal';
 import { publishSyncEvent, subscribeSyncEvents } from './utils/realtimeSync';
+import {
+  INITIAL_PACKAGES,
+  INITIAL_FOOD_ITEMS,
+  INITIAL_NUTRITION_LOGS,
+  INITIAL_EXERCISES,
+  INITIAL_WORKOUT_PLANS,
+} from './data/v4SeedData';
 
 // Dữ liệu ban đầu mặc định cho hệ thống (Khi chưa có cache trong localStorage)
 const INITIAL_MEMBERSHIPS: Membership[] = [
@@ -83,6 +93,23 @@ const INITIAL_MEMBERSHIPS: Membership[] = [
     maxFreezeDays: 30,
     frozenDaysUsed: 0,
     assignedPtName: 'Nguyễn Minh Tuấn (PT)',
+  },
+  {
+    id: 5,
+    contractCode: 'HD-2026-0005',
+    memberName: 'Đặng Quốc Bảo',
+    memberPhone: '0966555444',
+    packageCode: 'CITY_BASIC_1M',
+    packageName: 'CityBasic 1 Tháng',
+    packagePrice: 650000,
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: new Date(Date.now() + 28 * 86400000).toISOString().split('T')[0],
+    remainingSessions: 0,
+    totalSessions: 0,
+    status: 'ACTIVE',
+    maxFreezeDays: 0,
+    frozenDaysUsed: 0,
+    hasAiNutrition: false,
   },
 ];
 
@@ -290,6 +317,47 @@ export default function App() {
     return [];
   });
 
+  // ==================== 5 BẢNG MỚI CHUẨN v4_CHUAN_DEV (LƯU LOCALSTORAGE & REALTIME SYNC) ====================
+  const [gymPackages, setGymPackages] = useState<GymPackage[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_packages_v4');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_PACKAGES;
+  });
+
+  const [foodItems, setFoodItems] = useState<StandardFoodItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_food_items_v4');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_FOOD_ITEMS;
+  });
+
+  const [nutritionLogs, setNutritionLogs] = useState<NutritionLogEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_nutrition_logs_v4');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_NUTRITION_LOGS;
+  });
+
+  const [exercises, setExercises] = useState<ExerciseItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_exercises_v4');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_EXERCISES;
+  });
+
+  const [workoutPlans, setWorkoutPlans] = useState<WorkoutPlanEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_workout_plans_v4');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_WORKOUT_PLANS;
+  });
+
   // TỰ ĐỘNG LƯU VÀO LOCALSTORAGE
   useEffect(() => {
     try {
@@ -332,6 +400,36 @@ export default function App() {
       localStorage.setItem('citygym_renewal_notices', JSON.stringify(renewalNotices));
     } catch (e) {}
   }, [renewalNotices]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_packages_v4', JSON.stringify(gymPackages));
+    } catch (e) {}
+  }, [gymPackages]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_food_items_v4', JSON.stringify(foodItems));
+    } catch (e) {}
+  }, [foodItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_nutrition_logs_v4', JSON.stringify(nutritionLogs));
+    } catch (e) {}
+  }, [nutritionLogs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_exercises_v4', JSON.stringify(exercises));
+    } catch (e) {}
+  }, [exercises]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_workout_plans_v4', JSON.stringify(workoutPlans));
+    } catch (e) {}
+  }, [workoutPlans]);
 
   useEffect(() => {
     try {
@@ -555,6 +653,107 @@ export default function App() {
           }
           break;
         }
+        case 'BOOKING_CANCEL': {
+          const { bookingId, status } = msg.payload || {};
+          if (bookingId && status) {
+            setPtBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status } : b)));
+          }
+          break;
+        }
+        case 'PACKAGE_UPSERT': {
+          const pkg = msg.payload as GymPackage;
+          setGymPackages((prev) => {
+            const idx = prev.findIndex((p) => p.id === pkg.id || p.code === pkg.code);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = pkg;
+              return copy;
+            }
+            return [...prev, pkg];
+          });
+          break;
+        }
+        case 'FOOD_UPSERT': {
+          const food = msg.payload as StandardFoodItem;
+          setFoodItems((prev) => {
+            const idx = prev.findIndex((f) => f.id === food.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = food;
+              return copy;
+            }
+            return [food, ...prev];
+          });
+          break;
+        }
+        case 'NUTRITION_LOG_UPSERT': {
+          const entry = msg.payload as NutritionLogEntry;
+          setNutritionLogs((prev) => (prev.some((l) => l.id === entry.id) ? prev : [entry, ...prev]));
+          break;
+        }
+        case 'NUTRITION_LOG_DELETE': {
+          const { logId } = msg.payload || {};
+          if (logId) {
+            setNutritionLogs((prev) => prev.filter((l) => l.id !== logId));
+          }
+          break;
+        }
+        case 'EXERCISE_UPSERT': {
+          const ex = msg.payload as ExerciseItem;
+          setExercises((prev) => {
+            const idx = prev.findIndex((item) => item.id === ex.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = ex;
+              return copy;
+            }
+            return [ex, ...prev];
+          });
+          break;
+        }
+        case 'WORKOUT_PLAN_UPSERT': {
+          const plan = msg.payload as WorkoutPlanEntry;
+          setWorkoutPlans((prev) => {
+            const cleaned = prev.map((p) =>
+              p.memberPhone === plan.memberPhone && p.id !== plan.id ? { ...p, status: 'ARCHIVED' as const } : p
+            );
+            const idx = cleaned.findIndex((p) => p.id === plan.id);
+            if (idx >= 0) {
+              const copy = [...cleaned];
+              copy[idx] = plan;
+              return copy;
+            }
+            return [plan, ...cleaned];
+          });
+          if (isLive) {
+            showToast(`HLV ${plan.ptName} vừa giao giáo án "${plan.title}" cho ${plan.memberName}!`, '🏋️ Giáo Án Mới', 'info');
+          }
+          break;
+        }
+        case 'WORKOUT_ITEM_TOGGLE': {
+          const { planId, itemId } = msg.payload || {};
+          if (planId && itemId) {
+            setWorkoutPlans((prev) =>
+              prev.map((p) =>
+                p.id !== planId
+                  ? p
+                  : {
+                      ...p,
+                      items: p.items.map((it) =>
+                        it.id !== itemId
+                          ? it
+                          : {
+                              ...it,
+                              isCompleted: !it.isCompleted,
+                              completedAt: !it.isCompleted ? new Date().toISOString() : null,
+                            }
+                      ),
+                    }
+              )
+            );
+          }
+          break;
+        }
       }
     });
 
@@ -599,7 +798,7 @@ export default function App() {
   useEffect(() => {
     const hash = currentRoute;
     if (hash.startsWith('#member')) {
-      if (currentTab !== 'member_portal' && currentTab !== 'nutrition') {
+      if (currentTab !== 'member_portal' && currentTab !== 'nutrition' && currentTab !== 'workouts') {
         setCurrentTab('member_portal');
       }
     } else if (hash.startsWith('#reception')) {
@@ -607,7 +806,7 @@ export default function App() {
         setCurrentTab('checkin');
       }
     } else if (hash.startsWith('#trainer')) {
-      if (currentTab !== 'pt_portal' && currentTab !== 'nutrition') {
+      if (currentTab !== 'pt_portal' && currentTab !== 'nutrition' && currentTab !== 'workouts') {
         setCurrentTab('pt_portal');
       }
     } else if (hash.startsWith('#admin-dashboard')) {
@@ -1283,6 +1482,153 @@ export default function App() {
     showToast(`Đã gửi ghi chú cho hội viên ${note.memberName} & đồng bộ Realtime!`, '📝 Đã Gửi Ghi Chú', 'success');
   };
 
+  // UC-06: Hủy lịch hẹn PT (Trước >= 2h: CANCELLED_ON_TIME không mất buổi; Sát giờ < 2h: CANCELLED_LATE trừ 1 buổi)
+  const handleCancelBooking = (bookingId: number) => {
+    const booking = ptBookings.find((b) => b.id === bookingId);
+    if (!booking) return;
+
+    const todayIso = new Date().toISOString().split('T')[0];
+    const datePart = booking.date === 'Hôm nay' ? todayIso : booking.date;
+    const startClock = (booking.time || '18:00').split('-')[0].trim();
+    const [hStr, mStr] = startClock.split(':');
+    const sessionStart = new Date(`${datePart}T00:00:00`);
+    sessionStart.setHours(parseInt(hStr || '18'), parseInt(mStr || '0'), 0, 0);
+
+    const hoursUntil = (sessionStart.getTime() - Date.now()) / 3600000;
+    const isOnTime = hoursUntil >= 2;
+    const nextStatus = isOnTime ? 'CANCELLED_ON_TIME' : 'CANCELLED_LATE';
+
+    setPtBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, status: nextStatus } : b)));
+    publishSyncEvent('BOOKING_CANCEL', { bookingId, status: nextStatus });
+
+    if (!isOnTime) {
+      setMemberships((prev) =>
+        prev.map((m) => {
+          const isMatch =
+            (booking.memberPhone && m.memberPhone === booking.memberPhone) ||
+            m.memberName.toLowerCase() === booking.memberName.toLowerCase();
+          if (!isMatch) return m;
+          const updated = { ...m, remainingSessions: Math.max(0, m.remainingSessions - 1) };
+          publishSyncEvent('MEMBERSHIP_UPSERT', updated);
+          return updated;
+        })
+      );
+      showToast(
+        'Hủy lịch sát giờ (< 02 tiếng trước buổi tập): Ghi nhận CANCELLED_LATE và trừ 01 buổi PT.',
+        '⚠️ Hủy Lịch Trễ (< 02 Giờ)',
+        'warning'
+      );
+    } else {
+      showToast(
+        'Đã hủy lịch trước 02 tiếng quy định (CANCELLED_ON_TIME) — Số buổi PT của bạn được giữ nguyên!',
+        '✅ Đã Hủy Lịch Đúng Hạn',
+        'info'
+      );
+    }
+  };
+
+  // ==================== HANDLERS 5 BẢNG MỚI v4_CHUAN_DEV ====================
+  const handleSavePackage = (pkg: GymPackage) => {
+    setGymPackages((prev) => {
+      const idx = prev.findIndex((p) => p.id === pkg.id || p.code === pkg.code);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = pkg;
+        return copy;
+      }
+      return [...prev, pkg];
+    });
+    publishSyncEvent('PACKAGE_UPSERT', pkg);
+  };
+
+  const handleSaveFoodItem = (food: StandardFoodItem) => {
+    setFoodItems((prev) => {
+      const idx = prev.findIndex((f) => f.id === food.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = food;
+        return copy;
+      }
+      return [food, ...prev];
+    });
+    publishSyncEvent('FOOD_UPSERT', food);
+  };
+
+  const handleAddNutritionLog = (entry: NutritionLogEntry) => {
+    setNutritionLogs((prev) => [entry, ...prev]);
+    publishSyncEvent('NUTRITION_LOG_UPSERT', entry);
+    showToast(`Đã ghi nhận "${entry.foodName}" (${entry.calories} kcal) vào nhật ký!`, '🥗 Nhật Ký Dinh Dưỡng', 'success');
+  };
+
+  const handleDeleteNutritionLog = (logId: number) => {
+    setNutritionLogs((prev) => prev.filter((l) => l.id !== logId));
+    publishSyncEvent('NUTRITION_LOG_DELETE', { logId });
+  };
+
+  const handleSaveExercise = (ex: ExerciseItem) => {
+    setExercises((prev) => {
+      const idx = prev.findIndex((item) => item.id === ex.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = ex;
+        return copy;
+      }
+      return [ex, ...prev];
+    });
+    publishSyncEvent('EXERCISE_UPSERT', ex);
+  };
+
+  const handleResetGithubExercises = (seedList: ExerciseItem[]) => {
+    setExercises((prev) => {
+      const map = new Map<string, ExerciseItem>();
+      prev.forEach((p) => map.set(p.externalId || String(p.id), p));
+      seedList.forEach((s) => map.set(s.externalId || String(s.id), s));
+      return Array.from(map.values());
+    });
+  };
+
+  const handleSaveWorkoutPlan = (plan: WorkoutPlanEntry) => {
+    setWorkoutPlans((prev) => {
+      const archivedOld = prev.map((p) =>
+        (p.memberPhone === plan.memberPhone || p.memberName.toLowerCase() === plan.memberName.toLowerCase()) &&
+        p.id !== plan.id
+          ? { ...p, status: 'ARCHIVED' as const }
+          : p
+      );
+      const idx = archivedOld.findIndex((p) => p.id === plan.id);
+      if (idx >= 0) {
+        const copy = [...archivedOld];
+        copy[idx] = plan;
+        return copy;
+      }
+      return [plan, ...archivedOld];
+    });
+    publishSyncEvent('WORKOUT_PLAN_UPSERT', plan);
+    showToast(`Đã lưu & giao giáo án "${plan.title}" đồng bộ sang Cổng Hội Viên!`, '🏋️ Đã Giao Giáo Án', 'success');
+  };
+
+  const handleToggleWorkoutItem = (planId: number, itemId: number) => {
+    setWorkoutPlans((prev) =>
+      prev.map((p) =>
+        p.id !== planId
+          ? p
+          : {
+              ...p,
+              items: p.items.map((it) =>
+                it.id !== itemId
+                  ? it
+                  : {
+                      ...it,
+                      isCompleted: !it.isCompleted,
+                      completedAt: !it.isCompleted ? new Date().toISOString() : null,
+                    }
+              ),
+            }
+      )
+    );
+    publishSyncEvent('WORKOUT_ITEM_TOGGLE', { planId, itemId });
+  };
+
   // Dữ liệu hội viên phục vụ hiển thị thẻ Cổng Hội Viên (Ưu tiên khớp theo Tên trước, sau đó SĐT)
   const currentMemberData: Membership =
     (currentUser &&
@@ -1372,11 +1718,28 @@ export default function App() {
                   <MemberPortal
                     member={currentMemberData}
                     onBookPtSession={handleBookPtSession}
+                    onCancelPtSession={handleCancelBooking}
                     ptBookings={ptBookings}
                     coachNotes={coachNotes}
                     trainers={systemAccounts}
                     renewalNotices={renewalNotices}
+                    packages={gymPackages}
+                    foodItems={foodItems}
+                    nutritionLogs={nutritionLogs}
+                    onAddNutritionLog={handleAddNutritionLog}
+                    onDeleteNutritionLog={handleDeleteNutritionLog}
+                    workoutPlans={workoutPlans}
+                    onToggleWorkoutItem={handleToggleWorkoutItem}
                   />
+                )}
+                {currentTab === 'workouts' && (
+                  <div className="max-w-6xl mx-auto px-4 py-8">
+                    <MemberWorkoutView
+                      member={currentMemberData}
+                      workoutPlans={workoutPlans}
+                      onToggleWorkoutItem={handleToggleWorkoutItem}
+                    />
+                  </div>
                 )}
                 {currentTab === 'nutrition' && (
                   <div className="max-w-6xl mx-auto px-4 py-8">
@@ -1384,6 +1747,13 @@ export default function App() {
                       memberWeight={68.2}
                       memberHeight={172}
                       memberBmr={1675}
+                      member={currentMemberData}
+                      packages={gymPackages}
+                      userRole={authorizedUser.role}
+                      foodItems={foodItems}
+                      nutritionLogs={nutritionLogs}
+                      onAddNutritionLog={handleAddNutritionLog}
+                      onDeleteNutritionLog={handleDeleteNutritionLog}
                     />
                   </div>
                 )}
@@ -1506,8 +1876,9 @@ export default function App() {
                 onLogout={handleLogout}
                 onGoHome={() => { window.location.hash = '#/'; }}
               >
-                {currentTab === 'pt_portal' && (
+                {(currentTab === 'pt_portal' || currentTab === 'workouts') && (
                   <TrainerPortal
+                    key={currentTab}
                     currentTrainerName={authorizedUser.name}
                     currentTrainerRole={authorizedUser.role}
                     currentTrainerDept={authorizedUser.department}
@@ -1519,6 +1890,11 @@ export default function App() {
                     onSaveInBodyMetric={(m) => console.log('InBody:', m)}
                     onAddBooking={handleBookPtSession}
                     onAddCoachNote={handleAddCoachNote}
+                    exercises={exercises}
+                    workoutPlans={workoutPlans}
+                    onSaveWorkoutPlan={handleSaveWorkoutPlan}
+                    onAddCustomExercise={handleSaveExercise}
+                    initialSubTab={currentTab === 'workouts' ? 'WORKOUT_BUILDER' : 'SCHEDULE'}
                   />
                 )}
                 {currentTab === 'nutrition' && (
@@ -1527,6 +1903,12 @@ export default function App() {
                       memberWeight={68.2}
                       memberHeight={172}
                       memberBmr={1675}
+                      packages={gymPackages}
+                      userRole="TRAINER"
+                      foodItems={foodItems}
+                      nutritionLogs={nutritionLogs}
+                      onAddNutritionLog={handleAddNutritionLog}
+                      onDeleteNutritionLog={handleDeleteNutritionLog}
                     />
                   </div>
                 )}
@@ -1596,6 +1978,17 @@ export default function App() {
                     onAccountCreated={handleAccountCreated}
                   />
                 )}
+                {currentTab === 'catalog' && (
+                  <AdminCatalogManager
+                    packages={gymPackages}
+                    exercises={exercises}
+                    foodItems={foodItems}
+                    onSavePackage={handleSavePackage}
+                    onSaveExercise={handleSaveExercise}
+                    onResetGithubExercises={handleResetGithubExercises}
+                    onSaveFoodItem={handleSaveFoodItem}
+                  />
+                )}
                 {currentTab === 'checkin' && (
                   <CheckinScanner
                     memberships={memberships}
@@ -1636,17 +2029,38 @@ export default function App() {
                     onSaveInBodyMetric={(m) => console.log('InBody:', m)}
                     onAddBooking={handleBookPtSession}
                     onAddCoachNote={handleAddCoachNote}
+                    exercises={exercises}
+                    workoutPlans={workoutPlans}
+                    onSaveWorkoutPlan={handleSaveWorkoutPlan}
+                    onAddCustomExercise={handleSaveExercise}
                   />
                 )}
                 {currentTab === 'member_portal' && (
                   <MemberPortal
                     member={currentMemberData}
                     onBookPtSession={handleBookPtSession}
+                    onCancelPtSession={handleCancelBooking}
                     ptBookings={ptBookings}
                     coachNotes={coachNotes}
                     trainers={systemAccounts}
                     renewalNotices={renewalNotices}
+                    packages={gymPackages}
+                    foodItems={foodItems}
+                    nutritionLogs={nutritionLogs}
+                    onAddNutritionLog={handleAddNutritionLog}
+                    onDeleteNutritionLog={handleDeleteNutritionLog}
+                    workoutPlans={workoutPlans}
+                    onToggleWorkoutItem={handleToggleWorkoutItem}
                   />
+                )}
+                {currentTab === 'workouts' && (
+                  <div className="max-w-6xl mx-auto px-4 py-8">
+                    <MemberWorkoutView
+                      member={currentMemberData}
+                      workoutPlans={workoutPlans}
+                      onToggleWorkoutItem={handleToggleWorkoutItem}
+                    />
+                  </div>
                 )}
                 {currentTab === 'nutrition' && (
                   <div className="max-w-6xl mx-auto px-4 py-8">
@@ -1654,6 +2068,13 @@ export default function App() {
                       memberWeight={68.2}
                       memberHeight={172}
                       memberBmr={1675}
+                      member={currentMemberData}
+                      packages={gymPackages}
+                      userRole="ADMIN"
+                      foodItems={foodItems}
+                      nutritionLogs={nutritionLogs}
+                      onAddNutritionLog={handleAddNutritionLog}
+                      onDeleteNutritionLog={handleDeleteNutritionLog}
                     />
                   </div>
                 )}

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { 
   UserCheck, Calendar, Clock, CheckCircle2, Award, 
   Activity, Dumbbell, DollarSign, User, ChevronRight, ChevronLeft, Sparkles,
-  Phone, PlusCircle, Shield, MessageSquare, Send, X
+  Phone, PlusCircle, Shield, MessageSquare, Send, X, ClipboardList
 } from 'lucide-react';
-import { PtBooking, InBodyMetric, Membership, CoachNote } from '../../types';
+import { PtBooking, InBodyMetric, Membership, CoachNote, ExerciseItem, WorkoutPlanEntry } from '../../types';
 import { InBodyModal } from '../../components/modals/InBodyModal';
+import { TrainerWorkoutBuilder } from '../../components/trainer/TrainerWorkoutBuilder';
+import { INITIAL_EXERCISES, INITIAL_WORKOUT_PLANS } from '../../data/v4SeedData';
 
 interface TrainerPortalProps {
   currentTrainerName?: string;
@@ -19,6 +21,11 @@ interface TrainerPortalProps {
   onSaveInBodyMetric: (metric: InBodyMetric) => void;
   onAddBooking?: (booking: PtBooking) => void;
   onAddCoachNote?: (note: CoachNote) => void;
+  exercises?: ExerciseItem[];
+  workoutPlans?: WorkoutPlanEntry[];
+  onSaveWorkoutPlan?: (plan: WorkoutPlanEntry) => void;
+  onAddCustomExercise?: (exercise: ExerciseItem) => void;
+  initialSubTab?: 'SCHEDULE' | 'WORKOUT_BUILDER';
 }
 
 export const TrainerPortal: React.FC<TrainerPortalProps> = ({
@@ -33,7 +40,14 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   onSaveInBodyMetric,
   onAddBooking,
   onAddCoachNote,
+  exercises = INITIAL_EXERCISES,
+  workoutPlans = INITIAL_WORKOUT_PLANS,
+  onSaveWorkoutPlan,
+  onAddCustomExercise,
+  initialSubTab = 'SCHEDULE',
 }) => {
+  const [activeSubTab, setActiveSubTab] = useState<'SCHEDULE' | 'WORKOUT_BUILDER'>(initialSubTab);
+  const [builderMemberPhone, setBuilderMemberPhone] = useState<string | undefined>(undefined);
   const [isInBodyModalOpen, setIsInBodyModalOpen] = useState(false);
   const [selectedMemberName, setSelectedMemberName] = useState('');
 
@@ -183,20 +197,64 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
           </p>
         </div>
 
-        {/* Realtime Commission Card */}
-        <div className="px-5 py-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/30">
-            <DollarSign className="w-5 h-5" />
+        {/* Realtime Commission Card & Sub-tab Switcher */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex bg-slate-100 p-1.5 rounded-2xl">
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('SCHEDULE')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+                activeSubTab === 'SCHEDULE' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              Lịch Dạy & Học Viên
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('WORKOUT_BUILDER')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+                activeSubTab === 'WORKOUT_BUILDER'
+                  ? 'bg-city-red text-white shadow'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              Giáo Án Học Viên (GitHub DB)
+            </button>
           </div>
-          <div>
-            <span className="text-[10px] uppercase font-bold text-amber-700">Hoa Hồng Tháng Này</span>
-            <p className="text-lg font-black text-amber-900">
-              {totalCommission.toLocaleString('vi-VN')} đ
-            </p>
-            <p className="text-[10px] text-amber-600">({completedSessions} buổi dạy hoàn thành)</p>
+
+          <div className="px-5 py-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/30">
+              <DollarSign className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-amber-700">Hoa Hồng Tháng Này</span>
+              <p className="text-lg font-black text-amber-900">
+                {totalCommission.toLocaleString('vi-VN')} đ
+              </p>
+              <p className="text-[10px] text-amber-600">({completedSessions} buổi dạy hoàn thành)</p>
+            </div>
           </div>
         </div>
       </div>
+
+      {activeSubTab === 'WORKOUT_BUILDER' ? (
+        <TrainerWorkoutBuilder
+          trainerName={`${cleanTrainerName} (PT)`}
+          assignedMembers={assignedMembers}
+          exercises={exercises}
+          workoutPlans={workoutPlans}
+          preselectedMemberPhone={builderMemberPhone}
+          onSaveWorkoutPlan={(plan) => {
+            if (onSaveWorkoutPlan) onSaveWorkoutPlan(plan);
+          }}
+          onAddCustomExercise={(ex) => {
+            if (onAddCustomExercise) onAddCustomExercise(ex);
+          }}
+        />
+      ) : (
+        <>
 
       {/* ==================== PHẦN 1: HỌC VIÊN ĐƯỢC PHÂN CÔNG PHỤ TRÁCH ==================== */}
       <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
@@ -286,6 +344,17 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
                       >
                         <Activity className="w-3.5 h-3.5 text-city-red" />
                         <span>InBody</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setBuilderMemberPhone(m.memberPhone);
+                          setActiveSubTab('WORKOUT_BUILDER');
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center gap-1 shadow-sm transition-all"
+                      >
+                        <ClipboardList className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Giáo Án</span>
                       </button>
 
                       <button
@@ -683,6 +752,9 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
           )}
         </div>
       </div>
+
+        </>
+      )}
 
       {/* Modal Ghi Chú Cho Hội Viên */}
       {noteTargetMember && (

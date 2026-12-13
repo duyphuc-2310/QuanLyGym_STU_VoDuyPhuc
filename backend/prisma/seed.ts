@@ -1,12 +1,30 @@
-import { PrismaClient, Role, PackageType, MembershipStatus, PaymentMethod, PaymentStatus, CheckinStatus } from '@prisma/client';
+import {
+  PrismaClient,
+  Role,
+  PackageType,
+  MembershipStatus,
+  PaymentMethod,
+  PaymentStatus,
+  CheckinStatus,
+  FitnessGoal,
+  MealType,
+  NutritionSourceType,
+  WorkoutPlanStatus,
+} from '@prisma/client';
 import bcrypt from 'bcrypt';
+import { FREE_EXERCISE_DB_VI, STANDARD_FOOD_ITEMS_VI } from '../src/data/v4SeedCatalog.js';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Đang khởi tạo dữ liệu mẫu (Seed Data) cho CITYGYM...');
+  console.log('🌱 Đang khởi tạo dữ liệu mẫu chuẩn v4_CHUAN_DEV (18 bảng) cho CITYGYM...');
 
-  // 1. Xóa dữ liệu cũ nếu có
+  // 1. Xóa dữ liệu cũ theo đúng thứ tự khóa ngoại
+  await prisma.workoutPlanItem.deleteMany();
+  await prisma.workoutPlan.deleteMany();
+  await prisma.exercise.deleteMany();
+  await prisma.nutritionLog.deleteMany();
+  await prisma.foodItem.deleteMany();
   await prisma.checkIn.deleteMany();
   await prisma.pTBooking.deleteMany();
   await prisma.classEnrollment.deleteMany();
@@ -87,7 +105,7 @@ async function main() {
     },
   });
 
-  // 5. Tạo Hội viên tiêu biểu (Member)
+  // 5. Tạo Hội viên VIP (có đặc quyền AI Dinh dưỡng & Giáo án PT)
   const member = await prisma.user.create({
     data: {
       phone: '0901234567',
@@ -97,26 +115,49 @@ async function main() {
       role: Role.MEMBER,
       memberProfile: {
         create: {
-          gender: 'male',
+          gender: 'NAM',
           dob: new Date('2003-05-15'),
-          address: 'Quận 8, TP. Hồ Chí Minh',
+          address: '180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh',
           emergencyContact: '0909888999 (Phụ huynh)',
           qrSecret: 'CITYGYM-SECRET-PHUC-2026',
+          fitnessGoal: FitnessGoal.GAIN_MUSCLE,
         },
       },
     },
   });
 
-  // 6. Tạo Gói tập đa dạng
+  // Hội viên gói Cơ bản (has_ai_nutrition = FALSE) để kiểm thử Feature Gating 403 Forbidden
+  const basicMember = await prisma.user.create({
+    data: {
+      phone: '0988777666',
+      email: 'nam.le@gmail.com',
+      passwordHash: commonPassword,
+      fullName: 'Lê Hoàng Nam',
+      role: Role.MEMBER,
+      memberProfile: {
+        create: {
+          gender: 'NAM',
+          dob: new Date('2001-09-20'),
+          address: 'Quận 7, TP. Hồ Chí Minh',
+          qrSecret: 'CITYGYM-SECRET-NAM-2026',
+          fitnessGoal: FitnessGoal.LOSE_FAT,
+        },
+      },
+    },
+  });
+
+  // 6. Tạo Gói tập kèm cờ đặc quyền hasAiNutrition
   const pkgBasic = await prisma.package.create({
     data: {
       code: 'CITY_BASIC_1M',
       name: 'CityBasic 1 Tháng',
       packageType: PackageType.TIME_BASED,
       durationDays: 30,
+      ptSessions: 0,
       price: 650000,
       maxFreezeDays: 0,
-      description: 'Tập luyện không giới hạn khung giờ, miễn phí tủ locker & nước uống.',
+      hasAiNutrition: false,
+      description: 'Tập luyện không giới hạn khung giờ, miễn phí tủ locker & nước uống (Không bao gồm AI Camera).',
     },
   });
 
@@ -124,11 +165,13 @@ async function main() {
     data: {
       code: 'CITY_PRO_6M',
       name: 'CityPro 6 Tháng',
-      packageType: PackageType.TIME_BASED,
+      packageType: PackageType.COMBO,
       durationDays: 180,
-      price: 2890000,
+      ptSessions: 5,
+      price: 3200000,
       maxFreezeDays: 30,
-      description: 'Toàn quyền Gym, Yoga, GroupX, tặng 02 buổi PT, được bảo lưu 30 ngày.',
+      hasAiNutrition: true,
+      description: 'Toàn quyền Gym, Yoga, GroupX, tặng 05 buổi PT, mở khóa AI Food Scanner & bảo lưu 30 ngày.',
     },
   });
 
@@ -136,15 +179,17 @@ async function main() {
     data: {
       code: 'CITY_VIP_12M',
       name: 'CityVIP 12 Tháng',
-      packageType: PackageType.TIME_BASED,
+      packageType: PackageType.COMBO,
       durationDays: 365,
-      price: 4990000,
+      ptSessions: 20,
+      price: 5800000,
       maxFreezeDays: 60,
-      description: 'Full dịch vụ, tặng 05 buổi kèm PT, bảo lưu 60 ngày, hỗ trợ chuyển nhượng.',
+      hasAiNutrition: true,
+      description: 'Full đặc quyền VIP, 20 buổi kèm PT 1-1, mở khóa AI Dinh dưỡng Gemini Vision, bảo lưu 60 ngày.',
     },
   });
 
-  const pkgPT12 = await prisma.package.create({
+  await prisma.package.create({
     data: {
       code: 'PT_12_SESSIONS',
       name: 'Gói PT Kèm Riêng 12 Buổi',
@@ -152,14 +197,19 @@ async function main() {
       durationDays: 60,
       ptSessions: 12,
       price: 4200000,
-      description: 'Huấn luyện 1-1 chuyên sâu 60 phút/buổi, thiết kế thực đơn riêng.',
+      maxFreezeDays: 15,
+      hasAiNutrition: true,
+      description: 'Huấn luyện 1-1 chuyên sâu 60 phút/buổi, giao giáo án cá nhân hóa & AI Dinh dưỡng.',
     },
   });
 
-  // 7. Tạo Hợp đồng đang hoạt động cho hội viên Võ Duy Phúc
+  // 7. Tạo Hợp đồng hội viên
   const today = new Date();
-  const endDate = new Date();
-  endDate.setDate(today.getDate() + 286);
+  const vipEndDate = new Date();
+  vipEndDate.setDate(today.getDate() + 286);
+
+  const basicEndDate = new Date();
+  basicEndDate.setDate(today.getDate() + 25);
 
   const membership = await prisma.membership.create({
     data: {
@@ -168,21 +218,36 @@ async function main() {
       packageId: pkgVIP.id,
       assignedPtId: pt1.id,
       startDate: today,
-      endDate: endDate,
+      endDate: vipEndDate,
       remainingSessions: 18,
       status: MembershipStatus.ACTIVE,
-      totalAmount: 4990000,
-      paidAmount: 4990000,
+      totalAmount: 5800000,
+      paidAmount: 5800000,
       createdBy: staff.id,
     },
   });
 
-  // 8. Tạo hóa đơn thanh toán tương ứng
+  await prisma.membership.create({
+    data: {
+      contractCode: 'HD-2026-0003',
+      memberId: basicMember.id,
+      packageId: pkgBasic.id,
+      startDate: today,
+      endDate: basicEndDate,
+      remainingSessions: 0,
+      status: MembershipStatus.ACTIVE,
+      totalAmount: 650000,
+      paidAmount: 650000,
+      createdBy: staff.id,
+    },
+  });
+
+  // 8. Hóa đơn thanh toán & Lượt Check-in mẫu
   await prisma.payment.create({
     data: {
       membershipId: membership.id,
       paymentCode: 'PAY-2026-0001',
-      amount: 4990000,
+      amount: 5800000,
       paymentMethod: PaymentMethod.VIETQR,
       gatewayTransId: 'MBB_TRANS_882910',
       status: PaymentStatus.PAID,
@@ -192,7 +257,6 @@ async function main() {
     },
   });
 
-  // 9. Tạo lượt check-in mẫu
   await prisma.checkIn.create({
     data: {
       memberId: member.id,
@@ -202,29 +266,29 @@ async function main() {
     },
   });
 
-  // 10. Tạo Chỉ số thể trạng ban đầu (InBody)
+  // 9. Chỉ số thể trạng InBody (TDEE nền tảng cho AI Dinh dưỡng)
   await prisma.bodyMetric.create({
     data: {
       memberId: member.id,
       ptId: pt1.id,
       height: 172,
-      weight: 68,
-      bodyFatPct: 18.5,
-      muscleMassKg: 32.4,
-      bmi: 23.0,
-      bmr: 1625,
-      tdee: 2234,
-      recommendations: 'Thể trạng tốt, tập trung tăng cơ Hypertrophy 4 buổi/tuần, nạp 140g protein/ngày.',
+      weight: 68.2,
+      bodyFatPct: 15.8,
+      muscleMassKg: 33.9,
+      bmi: 23.1,
+      bmr: 1675,
+      tdee: 2350,
+      recommendations: 'Thể trạng tốt, tập trung tăng cơ Hypertrophy 4 buổi/tuần, mục tiêu ~2.650 kcal & 150g Protein/ngày.',
     },
   });
 
-  // 11. Tạo Khách tiềm năng (Lead) từ Landing Page
-  const lead1 = await prisma.lead.create({
+  // 10. Lead mẫu từ Landing Page
+  await prisma.lead.create({
     data: {
       fullName: 'Trần Văn Nam',
       phone: '0912345678',
       email: 'nam.tran@gmail.com',
-      interestService: 'pt',
+      interestService: 'Tập cùng PT',
       goal: 'Giảm mỡ bụng, cải thiện đau lưng',
       initialBmi: 26.2,
       initialTdee: 2450,
@@ -234,18 +298,204 @@ async function main() {
           ticketCode: 'TRIAL-882910',
           scheduledDate: today,
           timeSlot: 'evening',
-          status: 'VALID',
+          status: 'ISSUED',
         },
       },
     },
   });
 
-  console.log('✅ Khởi tạo CSDL hoàn tất!');
+  // 11. Nạp 32 Thực phẩm & Món ăn chuẩn (Viện Dinh dưỡng QG & USDA)
+  console.log(`🥗 Đang nạp ${STANDARD_FOOD_ITEMS_VI.length} thực phẩm chuẩn vào bảng food_items...`);
+  const createdFoods = [];
+  for (const food of STANDARD_FOOD_ITEMS_VI) {
+    const f = await prisma.foodItem.create({
+      data: {
+        name: food.name,
+        category: food.category,
+        servingUnit: food.servingUnit,
+        calories: food.calories,
+        proteinG: food.proteinG,
+        carbsG: food.carbsG,
+        fatG: food.fatG,
+        mealTag: food.mealTag,
+        source: food.source,
+        isActive: true,
+      },
+    });
+    createdFoods.push(f);
+  }
+
+  // 12. Tạo Nhật ký dinh dưỡng mẫu trong ngày cho Võ Duy Phúc
+  await prisma.nutritionLog.create({
+    data: {
+      memberId: member.id,
+      foodItemId: createdFoods[24]?.id || null,
+      mealType: MealType.BREAKFAST,
+      foodName: 'Phở bò tái nạc (tô vừa, ít nước béo)',
+      detectedIngredients: JSON.stringify(['Bánh phở tươi 180g', 'Thịt bò tái nạc 120g', 'Nước dùng trong & hành lá']),
+      calories: 450,
+      proteinG: 29.5,
+      carbsG: 58.0,
+      fatG: 10.5,
+      aiFeedback: 'Bữa sáng giàu đạm nạc và tinh bột nạp glycogen tốt trước ngày tập nặng. Lưu ý không húp hết nước béo.',
+      sourceType: NutritionSourceType.AI_CAMERA,
+    },
+  });
+
+  await prisma.nutritionLog.create({
+    data: {
+      memberId: member.id,
+      foodItemId: createdFoods[30]?.id || null,
+      mealType: MealType.LUNCH,
+      foodName: 'Cơm phần Healthy: Ức gà áp chảo + Gạo lứt + Bông cải',
+      detectedIngredients: JSON.stringify(['Ức gà áp chảo 160g', 'Cơm gạo lứt 150g', 'Bông cải xanh hấp 90g']),
+      calories: 468,
+      proteinG: 48.0,
+      carbsG: 50.0,
+      fatG: 7.4,
+      aiFeedback: 'Tỷ lệ Macro chuẩn mực cho mục tiêu Tăng cơ (Protein cao, Carb hấp thu chậm Low-GI).',
+      sourceType: NutritionSourceType.AI_CAMERA,
+    },
+  });
+
+  // 13. Nạp 64 Bài tập chuẩn Việt hóa từ Free Exercise DB (GitHub)
+  console.log(`🏋️ Đang nạp ${FREE_EXERCISE_DB_VI.length} bài tập Free Exercise DB vào bảng exercises...`);
+  const exerciseMap = new Map<string, number>();
+  for (const ex of FREE_EXERCISE_DB_VI) {
+    const savedEx = await prisma.exercise.upsert({
+      where: { externalId: ex.externalId },
+      update: {
+        name: ex.name,
+        muscleGroup: ex.muscleGroup,
+        equipment: ex.equipment,
+        difficulty: ex.difficulty,
+        instructions: ex.instructions,
+        imageUrl: ex.imageUrl,
+        videoUrl: ex.videoUrl,
+        isActive: true,
+      },
+      create: {
+        externalId: ex.externalId,
+        name: ex.name,
+        muscleGroup: ex.muscleGroup,
+        equipment: ex.equipment,
+        difficulty: ex.difficulty,
+        instructions: ex.instructions,
+        imageUrl: ex.imageUrl,
+        videoUrl: ex.videoUrl,
+        isActive: true,
+      },
+    });
+    exerciseMap.set(ex.externalId, savedEx.id);
+  }
+
+  // 14. Tạo Giáo án luyện tập cá nhân hóa mẫu do PT Nguyễn Minh Tuấn giao cho Võ Duy Phúc
+  const endPlanDate = new Date();
+  endPlanDate.setDate(today.getDate() + 30);
+
+  await prisma.workoutPlan.create({
+    data: {
+      memberId: member.id,
+      ptId: pt1.id,
+      title: 'Giáo Án Hypertrophy Tăng Cơ 4 Buổi/Tuần (Push - Pull - Legs - Upper)',
+      goal: 'Tăng cơ ngực, vai, lưng xô & sức mạnh nền tảng',
+      startDate: today,
+      endDate: endPlanDate,
+      status: WorkoutPlanStatus.ACTIVE,
+      notes: 'Khởi động kỹ khớp vai 8 phút trước buổi Push. Uống đủ 2.8L nước và bổ sung 25g Whey sau tập.',
+      items: {
+        create: [
+          {
+            exerciseId: exerciseMap.get('Barbell_Bench_Press_-_Medium_Grip')!,
+            dayOfWeek: 2, // Thứ 2
+            orderIndex: 1,
+            sets: 4,
+            reps: '8-10',
+            targetWeightKg: 60,
+            restSeconds: 90,
+            ptInstruction: 'Hạ thanh đòn chậm 3 giây chạm ngực giữa, ép chặt bả vai xuống ghế.',
+            isCompleted: true,
+            completedAt: today,
+          },
+          {
+            exerciseId: exerciseMap.get('Incline_Dumbbell_Press')!,
+            dayOfWeek: 2,
+            orderIndex: 2,
+            sets: 4,
+            reps: '10-12',
+            targetWeightKg: 22,
+            restSeconds: 75,
+            ptInstruction: 'Ghế dốc 30 độ, mở khuỷu tay 45 độ bảo vệ khớp vai.',
+            isCompleted: true,
+            completedAt: today,
+          },
+          {
+            exerciseId: exerciseMap.get('Side_Lateral_Raise')!,
+            dayOfWeek: 2,
+            orderIndex: 3,
+            sets: 4,
+            reps: '12-15',
+            targetWeightKg: 10,
+            restSeconds: 60,
+            ptInstruction: 'Không nhún cầu vai, nâng tạ ngang tầm vai giữ 1 giây.',
+            isCompleted: false,
+          },
+          {
+            exerciseId: exerciseMap.get('Wide-Grip_Lat_Pulldown')!,
+            dayOfWeek: 4, // Thứ 4
+            orderIndex: 1,
+            sets: 4,
+            reps: '10-12',
+            targetWeightKg: 55,
+            restSeconds: 75,
+            ptInstruction: 'Hạ vai trước khi kéo thanh đòn về ngực trên.',
+            isCompleted: false,
+          },
+          {
+            exerciseId: exerciseMap.get('Bent_Over_Barbell_Row')!,
+            dayOfWeek: 4,
+            orderIndex: 2,
+            sets: 4,
+            reps: '8-10',
+            targetWeightKg: 50,
+            restSeconds: 90,
+            ptInstruction: 'Giữ cột sống thẳng góc 45 độ, kéo đòn về phía rốn.',
+            isCompleted: false,
+          },
+          {
+            exerciseId: exerciseMap.get('Barbell_Full_Squat')!,
+            dayOfWeek: 6, // Thứ 6
+            orderIndex: 1,
+            sets: 4,
+            reps: '8',
+            targetWeightKg: 80,
+            restSeconds: 120,
+            ptInstruction: 'Hít sâu gồng chặt bụng (Bracing), xuống sâu qua song song.',
+            isCompleted: false,
+          },
+          {
+            exerciseId: exerciseMap.get('Romanian_Deadlift')!,
+            dayOfWeek: 6,
+            orderIndex: 2,
+            sets: 3,
+            reps: '10-12',
+            targetWeightKg: 70,
+            restSeconds: 90,
+            ptInstruction: 'Đẩy hông ra sau tối đa, trượt đòn sát ống chân.',
+            isCompleted: false,
+          },
+        ],
+      },
+    },
+  });
+
+  console.log('✅ Khởi tạo CSDL 18 bảng hoàn tất!');
   console.log('----------------------------------------------------');
-  console.log('Tài khoản Admin:    phone: 0900000001 / pass: 123456');
-  console.log('Tài khoản Lễ tân:   phone: 0900000002 / pass: 123456');
-  console.log('Tài khoản PT:       phone: 0900000003 / pass: 123456');
-  console.log('Tài khoản Hội viên: phone: 0901234567 / pass: 123456');
+  console.log('Tài khoản Admin:        phone: 0900000001 / pass: 123456');
+  console.log('Tài khoản Lễ tân:       phone: 0900000002 / pass: 123456');
+  console.log('Tài khoản PT:           phone: 0900000003 / pass: 123456');
+  console.log('Hội viên VIP (Có AI):   phone: 0901234567 / pass: 123456');
+  console.log('Hội viên Basic (Khóa):  phone: 0988777666 / pass: 123456');
   console.log('----------------------------------------------------');
 }
 
@@ -257,4 +507,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

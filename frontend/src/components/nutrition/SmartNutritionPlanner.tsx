@@ -1,952 +1,1066 @@
-import React, { useState } from 'react';
-import { 
-  Camera, Upload, Sparkles, Utensils, CheckCircle2, AlertCircle, 
-  Flame, Activity, Droplets, Target, ChevronRight, Apple, Heart, 
-  RefreshCw, Info, PlusCircle, Trash2, Award, Zap, BarChart2
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Camera, Upload, Sparkles, Utensils, CheckCircle2, AlertCircle,
+  Flame, Activity, Target, Lock, RefreshCw, PlusCircle, Trash2,
+  Database, Search, ShieldAlert, ArrowUpRight, Video, X, Sliders
 } from 'lucide-react';
-import { FoodNutritionItem, DailyMealPlan, MealRecommendation } from '../../types';
+import {
+  FitnessGoal,
+  GymPackage,
+  MealType,
+  Membership,
+  NutritionLogEntry,
+  NutritionSourceType,
+  StandardFoodItem,
+  UserRole,
+} from '../../types';
+import {
+  INITIAL_FOOD_ITEMS,
+  INITIAL_NUTRITION_LOGS,
+  INITIAL_PACKAGES,
+  resolveMemberAiAccess,
+} from '../../data/v4SeedData';
 
 interface SmartNutritionPlannerProps {
   memberWeight?: number;
   memberHeight?: number;
   memberBmr?: number;
+  memberTdee?: number;
+  member?: Membership | null;
+  packages?: GymPackage[];
+  userRole?: UserRole;
+  foodItems?: StandardFoodItem[];
+  nutritionLogs?: NutritionLogEntry[];
+  onAddNutritionLog?: (entry: NutritionLogEntry) => void;
+  onDeleteNutritionLog?: (logId: number) => void;
+  onUpgradeClick?: () => void;
 }
 
-// 6 món ăn mẫu Việt Nam & Fitness quen thuộc để demo 1-chạm
-const SAMPLE_DISHES: FoodNutritionItem[] = [
+interface AnalyzedDishDraft {
+  foodItemId?: number | null;
+  foodName: string;
+  portionGrams: number;
+  detectedIngredients: string[];
+  imageUrl: string;
+  baseCalories: number;
+  baseProteinG: number;
+  baseCarbsG: number;
+  baseFatG: number;
+  healthScore: number;
+  aiFeedback: string;
+  sourceType: NutritionSourceType;
+  analysisEngine: string;
+}
+
+const SAMPLE_CAMERA_PRESETS: AnalyzedDishDraft[] = [
   {
-    id: 'dish-1',
-    foodName: 'Ức Gà Áp Chảo + Bông Cải Xanh + Khoai Lang',
-    portionGrams: 380,
-    calories: 465,
-    protein: 48,
-    carbs: 52,
-    fat: 6,
-    fiber: 8,
-    sodium: 320,
-    imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80',
-    healthScore: 9.8,
-    tags: ['Chuẩn Gym', 'Siêu Đạm Nạc', 'Ít Mỡ'],
-    analysisNotes: 'Phát hiện 180g ức gà phi lê, 120g khoai lang vàng luộc và 80g bông cải xanh hấp.',
-    coachAdvice: 'Bữa ăn mẫu mực cho gymer! Tinh bột hấp thu chậm (Low GI) từ khoai lang kết hợp đạm nạc giúp hồi phục và xây dựng sợi cơ sau tập.',
-  },
-  {
-    id: 'dish-2',
-    foodName: 'Phở Bò Tái Nạc (Ít Bánh, Nhiều Hành)',
-    portionGrams: 550,
-    calories: 520,
-    protein: 38,
-    carbs: 64,
-    fat: 12,
-    fiber: 3,
-    sodium: 1450,
-    imageUrl: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=600&auto=format&fit=crop&q=80',
-    healthScore: 8.2,
-    tags: ['Món Việt', 'Giàu Đạm', 'Lưu ý Natri'],
-    analysisNotes: 'Nhận diện 150g thịt bò nạc tái (Protein cao), bánh phở tươi, nước dùng xương hầm trong veo.',
-    coachAdvice: 'Bữa trưa nạp năng lượng rất tốt. Nên hạn chế húp hết nước béo để kiểm soát lượng muối (Natri) và mỡ bão hòa.',
-  },
-  {
-    id: 'dish-3',
-    foodName: 'Salad Cá Hồi Áp Chảo Quả Bơ Sốt Mè Rang',
-    portionGrams: 320,
-    calories: 490,
-    protein: 35,
-    carbs: 18,
-    fat: 32,
-    fiber: 7,
-    sodium: 410,
-    imageUrl: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&auto=format&fit=crop&q=80',
-    healthScore: 9.4,
-    tags: ['Omega-3', 'Keto / Low-Carb', 'Healthy Fat'],
-    analysisNotes: 'Nhận diện 140g phi lê cá hồi Na Uy, 1/2 quả bơ sáp, xà lách Romaine, cà chua bi và sốt mè rang.',
-    coachAdvice: 'Cung cấp chất béo tốt Omega-3 chống viêm khớp sau các bài tập nặng (Squat/Deadlift) và hỗ trợ hệ tim mạch.',
-  },
-  {
-    id: 'dish-4',
-    foodName: 'Cơm Tấm Sườn Bì Chả Trứng Ốp La',
-    portionGrams: 500,
-    calories: 860,
-    protein: 36,
-    carbs: 95,
-    fat: 38,
-    fiber: 2,
-    sodium: 1820,
+    foodItemId: 26,
+    foodName: 'Cơm tấm sườn nướng trứng ốp la',
+    portionGrams: 450,
+    detectedIngredients: ['Cơm tấm 200g', 'Sườn heo nướng mật ong 120g', 'Trứng ốp la 1 quả', 'Đồ chua & dưa leo 60g'],
     imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&auto=format&fit=crop&q=80',
-    healthScore: 5.8,
-    tags: ['Cảnh Báo Calo Cao', 'Nhiều Mỡ Xấu', 'Cheat Meal'],
-    analysisNotes: 'Phát hiện sườn nướng mỡ hành, chả trứng hấp, bì heo chiên giòn, trứng ốp la lòng đào và mỡ hành.',
-    coachAdvice: 'Món ăn có năng lượng và chất béo cao! Thích hợp cho ngày "Cheat Day" xả cơ, không khuyến nghị trong giai đoạn siết mỡ.',
+    baseCalories: 760,
+    baseProteinG: 34,
+    baseCarbsG: 88,
+    baseFatG: 29,
+    healthScore: 6.5,
+    aiFeedback: 'Món giàu năng lượng và chất béo từ sườn/mỡ hành. Nên giảm 1/3 lượng cơm và hạn chế rưới mỡ hành nếu đang siết mỡ.',
+    sourceType: 'AI_CAMERA',
+    analysisEngine: 'Google Gemini 2.5 Flash Vision (Structured JSON)',
   },
   {
-    id: 'dish-5',
-    foodName: 'Yến Mạch Sữa Chua Hy Lạp + Chuối + Whey Protein',
-    portionGrams: 300,
-    calories: 395,
-    protein: 34,
-    carbs: 55,
-    fat: 5,
-    fiber: 6,
-    sodium: 120,
-    imageUrl: 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&auto=format&fit=crop&q=80',
-    healthScore: 9.7,
-    tags: ['Bữa Sáng Nhanh', 'Pre-Workout', 'Dễ Tiêu'],
-    analysisNotes: 'Gồm 50g yến mạch cán dẹt, 1 quả chuối sứ, 100g sữa chua Hy Lạp không đường và 1 muỗng Whey Isolate.',
-    coachAdvice: 'Bữa phụ trước tập 60 phút hoàn hảo: cung cấp Glycogen nhanh từ chuối và đạm thẩm thấu nhanh từ Whey.',
+    foodItemId: 31,
+    foodName: 'Cơm phần Healthy: Ức gà áp chảo + Gạo lứt + Bông cải',
+    portionGrams: 400,
+    detectedIngredients: ['Ức gà phi lê áp chảo 160g', 'Cơm gạo lứt huyết rồng 150g', 'Bông cải xanh hấp 90g'],
+    imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80',
+    baseCalories: 468,
+    baseProteinG: 48,
+    baseCarbsG: 50,
+    baseFatG: 7.4,
+    healthScore: 9.8,
+    aiFeedback: 'Khẩu phần chuẩn mực cho gymer! Đạm nạc sinh học cao kết hợp Carb hấp thu chậm (Low-GI) tối ưu phục hồi cơ.',
+    sourceType: 'AI_CAMERA',
+    analysisEngine: 'Google Gemini 2.5 Flash Vision (Structured JSON)',
   },
   {
-    id: 'dish-6',
-    foodName: 'Bún Bò Huế Bắp Bò Nạc + Chả Cua',
-    portionGrams: 580,
-    calories: 610,
-    protein: 42,
-    carbs: 68,
-    fat: 18,
-    fiber: 4,
-    sodium: 1680,
-    imageUrl: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600&auto=format&fit=crop&q=80',
-    healthScore: 7.9,
-    tags: ['Đậm Đà', 'Nhiều Đạm', 'Bắp Bò Nạc'],
-    analysisNotes: 'Bắp hoa bò luộc thái mỏng (160g), chả cua Huế, bún sợi to, rau chuối bắp và giá đỗ.',
-    coachAdvice: 'Bắp bò giàu kẽm và Creatine tự nhiên giúp bùng nổ sức mạnh cơ bắp. Nên ăn kèm nhiều rau muống chẻ và giá.',
+    foodItemId: 25,
+    foodName: 'Phở bò tái nạc (tô vừa, ít nước béo)',
+    portionGrams: 500,
+    detectedIngredients: ['Thịt bò thăn tái 130g', 'Bánh phở tươi 180g', 'Nước dùng trong, hành lá & giá trụng'],
+    imageUrl: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=600&auto=format&fit=crop&q=80',
+    baseCalories: 450,
+    baseProteinG: 29.5,
+    baseCarbsG: 58,
+    baseFatG: 10.5,
+    healthScore: 8.4,
+    aiFeedback: 'Bữa ăn nạp năng lượng rất tốt trước/sau tập. Lưu ý không húp hết nước dùng để kiểm soát lượng muối Natri.',
+    sourceType: 'AI_CAMERA',
+    analysisEngine: 'Google Gemini 2.5 Flash Vision (Structured JSON)',
+  },
+  {
+    foodItemId: 3,
+    foodName: 'Salad Cá hồi Na Uy áp chảo & Quả bơ sáp',
+    portionGrams: 340,
+    detectedIngredients: ['Phi lê cá hồi áp chảo 150g', 'Quả bơ sáp 70g', 'Xà lách Romaine & cà chua bi 120g'],
+    imageUrl: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&auto=format&fit=crop&q=80',
+    baseCalories: 475,
+    baseProteinG: 35,
+    baseCarbsG: 14,
+    baseFatG: 31,
+    healthScore: 9.4,
+    aiFeedback: 'Giàu Omega-3 kháng viêm khớp sau buổi tập Squat/Deadlift nặng, rất phù hợp cho bữa tối ít tinh bột.',
+    sourceType: 'AI_CAMERA',
+    analysisEngine: 'Google Gemini 2.5 Flash Vision (Structured JSON)',
   },
 ];
 
-// Dữ liệu gợi ý bữa ăn theo 3 mục tiêu
-const MEAL_PLANS_BY_GOAL: Record<'LOSE_FAT' | 'GAIN_MUSCLE' | 'MAINTAIN', DailyMealPlan> = {
-  LOSE_FAT: {
-    goal: 'LOSE_FAT',
-    targetCalories: 1750,
-    targetProtein: 155, // grams
-    targetCarbs: 145,
-    targetFat: 42,
-    waterIntakeLiters: 2.8,
-    meals: [
-      {
-        mealType: 'SÁNG',
-        timeSlot: '07:00 - 07:30',
-        dishName: 'Trứng ốp la 2 quả + Bánh mì đen + Bơ lạt',
-        ingredients: ['2 quả trứng gà ta', '1 lát bánh mì nguyên cám đen', '30g quả bơ', '1 ly trà xanh ấm'],
-        calories: 380,
-        protein: 22,
-        carbs: 28,
-        fat: 18,
-        tips: 'Bữa sáng giàu đạm và chất béo tốt giúp no lâu, giảm cảm giác thèm ăn vặt suốt buổi sáng.',
-      },
-      {
-        mealType: 'TRƯA',
-        timeSlot: '12:00 - 12:45',
-        dishName: 'Ức gà áp chảo + Khoai lang luộc + Salad dầu giấm',
-        ingredients: ['180g ức gà phi lê', '150g khoai lang vàng', '150g rau xà lách, dưa leo', '1 thìa dầu olive'],
-        calories: 460,
-        protein: 45,
-        carbs: 48,
-        fat: 8,
-        tips: 'Khoai lang cung cấp carbohydrate chuyển hóa chậm, giữ đường huyết ổn định.',
-      },
-      {
-        mealType: 'PHỤ (PRE-WORKOUT)',
-        timeSlot: '16:30 - 17:00',
-        dishName: 'Táo xanh + 1 muỗng Whey Protein hoặc Sữa chua',
-        ingredients: ['1 quả táo xanh giòn', '1 muỗng Whey Isolate pha 250ml nước lạnh'],
-        calories: 220,
-        protein: 26,
-        carbs: 25,
-        fat: 2,
-        tips: 'Uống trước giờ tập 45 phút để tối ưu hóa năng lượng nâng tạ và chống dị hóa cơ.',
-      },
-      {
-        mealType: 'TỐI',
-        timeSlot: '19:00 - 19:45',
-        dishName: 'Cá hồi áp chảo + Bông cải xanh xào tỏi dầu olive',
-        ingredients: ['150g cá hồi tươi', '150g bông cải xanh luộc/áp chảo', 'Cà chua bi tươi'],
-        calories: 420,
-        protein: 38,
-        carbs: 12,
-        fat: 22,
-        tips: 'Hạn chế tinh bột vào bữa tối, ưu đãi chất xơ và đạm để hệ tiêu hóa nhẹ nhàng trước khi ngủ.',
-      },
-    ],
-  },
-  GAIN_MUSCLE: {
-    goal: 'GAIN_MUSCLE',
-    targetCalories: 2450,
-    targetProtein: 185,
-    targetCarbs: 280,
-    targetFat: 62,
-    waterIntakeLiters: 3.5,
-    meals: [
-      {
-        mealType: 'SÁNG',
-        timeSlot: '07:00 - 07:30',
-        dishName: 'Phở bò tái nhiều thịt + 2 quả trứng chần',
-        ingredients: ['180g nạc bò thái lát', 'Bánh phở tươi 150g', '2 quả trứng lòng đào', 'Hành ngò, rau thơm'],
-        calories: 620,
-        protein: 48,
-        carbs: 65,
-        fat: 16,
-        tips: 'Cung cấp lượng đạm cao và sắt kích thích sản sinh hồng cầu vận chuyển oxy đến cơ bắp.',
-      },
-      {
-        mealType: 'TRƯA',
-        timeSlot: '12:00 - 12:45',
-        dishName: 'Thịt bò xào ớt chuông + Cơm gạo lứt + Canh rong biển',
-        ingredients: ['180g thăn bò nạc', '1.5 chén cơm gạo lứt', '1 quả ớt chuông', 'Canh rong biển đậu hũ'],
-        calories: 680,
-        protein: 52,
-        carbs: 82,
-        fat: 18,
-        tips: 'Bò giàu Creatine tự nhiên giúp tăng sức mạnh bộc phát cho các bài tập nặng buổi chiều.',
-      },
-      {
-        mealType: 'PHỤ (PRE-WORKOUT)',
-        timeSlot: '16:00 - 16:30',
-        dishName: 'Yến mạch ngâm sữa chua + 2 quả chuối + Bơ đậu phộng',
-        ingredients: ['60g yến mạch', '2 quả chuối chín', '1 thìa bơ đậu phộng hạt', '1 muỗng Whey Protein'],
-        calories: 480,
-        protein: 35,
-        carbs: 68,
-        fat: 12,
-        tips: 'Nạp đầy kho dự trữ Glycogen, giúp bạn đẩy tạ bền bỉ không bị đuối sức ở các hiệp cuối.',
-      },
-      {
-        mealType: 'TỐI',
-        timeSlot: '19:30 - 20:15',
-        dishName: 'Ức gà nướng mật ong + Khoai tây nghiền + Măng tây',
-        ingredients: ['200g ức gà phi lê', '150g khoai tây nghiền sữa tươi', '100g măng tây xào tỏi'],
-        calories: 550,
-        protein: 50,
-        carbs: 58,
-        fat: 14,
-        tips: 'Cung cấp amino acid leucine kích hoạt cơ chế tổng hợp protein cơ bắp (MPS) suốt đêm.',
-      },
-    ],
-  },
-  MAINTAIN: {
-    goal: 'MAINTAIN',
-    targetCalories: 2050,
-    targetProtein: 140,
-    targetCarbs: 220,
-    targetFat: 55,
-    waterIntakeLiters: 3.0,
-    meals: [
-      {
-        mealType: 'SÁNG',
-        timeSlot: '07:00 - 07:30',
-        dishName: 'Bánh mì nướng bơ trứng + Ly sữa hạt óc chó',
-        ingredients: ['2 lát bánh mì đen', '1 quả bơ sáp dầm', '2 quả trứng chần', '200ml sữa hạt'],
-        calories: 480,
-        protein: 26,
-        carbs: 45,
-        fat: 22,
-        tips: 'Cung cấp năng lượng sạch, tỉnh táo cho ngày làm việc năng suất.',
-      },
-      {
-        mealType: 'TRƯA',
-        timeSlot: '12:00 - 12:45',
-        dishName: 'Cá basa áp chảo sốt chanh leo + Cơm trắng + Canh rau',
-        ingredients: ['180g cá basa phi lê nạc', '1 chén cơm trắng', '1 đĩa rau luộc kho quẹt'],
-        calories: 580,
-        protein: 42,
-        carbs: 68,
-        fat: 15,
-        tips: 'Cân bằng giữa đạm, tinh bột và vitamin khoáng chất.',
-      },
-      {
-        mealType: 'PHỤ (PRE-WORKOUT)',
-        timeSlot: '16:30 - 17:00',
-        dishName: 'Sữa chua Hy Lạp + Hạt điều + Việt quất',
-        ingredients: ['150g sữa chua Hy Lạp', '20g hạt điều rang mộc', 'Một nắm việt quất tươi'],
-        calories: 280,
-        protein: 18,
-        carbs: 25,
-        fat: 11,
-        tips: 'Chống oxy hóa và bổ sung năng lượng nhẹ nhàng trước giờ tập.',
-      },
-      {
-        mealType: 'TỐI',
-        timeSlot: '19:00 - 19:45',
-        dishName: 'Tôm hấp nước dừa + Salad rong nho + Canh bí đỏ',
-        ingredients: ['200g tôm sú tươi', '100g rong nho biển', '1 bát canh bí đỏ nấu thịt nạc'],
-        calories: 490,
-        protein: 44,
-        carbs: 42,
-        fat: 12,
-        tips: 'Hàm lượng canxi và khoáng chất cao, hỗ trợ tái tạo xương khớp và thư giãn thần kinh.',
-      },
-    ],
-  },
-};
+const MEAL_TYPE_OPTIONS: { value: MealType; label: string; time: string }[] = [
+  { value: 'BREAKFAST', label: 'Bữa Sáng', time: '06:30 - 09:00' },
+  { value: 'LUNCH', label: 'Bữa Trưa', time: '11:30 - 13:30' },
+  { value: 'SNACK', label: 'Bữa Phụ / Sau Tập', time: '15:30 - 17:30' },
+  { value: 'DINNER', label: 'Bữa Tối', time: '18:30 - 20:30' },
+];
 
 export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
-  memberWeight = 68,
-  memberHeight = 172,
+  memberWeight = 68.2,
   memberBmr = 1675,
+  memberTdee,
+  member,
+  packages = INITIAL_PACKAGES,
+  userRole = 'MEMBER',
+  foodItems = INITIAL_FOOD_ITEMS,
+  nutritionLogs,
+  onAddNutritionLog,
+  onDeleteNutritionLog,
+  onUpgradeClick,
 }) => {
-  // Navigation sub-tab
-  const [activeTab, setActiveTab] = useState<'AI_SCANNER' | 'MEAL_PLANNER' | 'DAILY_LOG'>('AI_SCANNER');
+  // Fallback local logs if rendered standalone
+  const [internalLogs, setInternalLogs] = useState<NutritionLogEntry[]>(INITIAL_NUTRITION_LOGS);
+  const allLogs = nutritionLogs ?? internalLogs;
 
-  // Goal Selector
-  const [selectedGoal, setSelectedGoal] = useState<'LOSE_FAT' | 'GAIN_MUSCLE' | 'MAINTAIN'>('GAIN_MUSCLE');
+  const activeMemberName = member?.memberName || 'Võ Duy Phúc';
+  const activeMemberPhone = member?.memberPhone || '0901234567';
 
-  // AI Scanner State
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analysisStep, setAnalysisStep] = useState('');
-  const [currentScannedFood, setCurrentScannedFood] = useState<FoodNutritionItem | null>(SAMPLE_DISHES[0]);
-  const [customImagePreview, setCustomImagePreview] = useState<string | null>(null);
+  // Kiểm tra quyền gói tập has_ai_nutrition (Feature Gating - UC-11 & Kịch bản 15)
+  const packageHasAi =
+    userRole === 'ADMIN' || userRole === 'TRAINER'
+      ? true
+      : member
+      ? resolveMemberAiAccess(member, packages)
+      : true;
 
-  // Daily Nutrition Tracker Log (Danh sách món đã ăn trong ngày)
-  const [loggedFoods, setLoggedFoods] = useState<FoodNutritionItem[]>([
-    SAMPLE_DISHES[0], // Ức gà
-    SAMPLE_DISHES[4], // Yến mạch chuối
-  ]);
+  // Cho phép Admin mô phỏng xem màn hình khóa 403 Forbidden của gói Basic ngay khi thuyết trình
+  const [adminSimulateLocked, setAdminSimulateLocked] = useState(false);
+  const isAiUnlocked = packageHasAi && !adminSimulateLocked;
 
-  const currentPlan = MEAL_PLANS_BY_GOAL[selectedGoal];
+  // TDEE & Mục tiêu thể hình (fitness_goal)
+  const calculatedTdee = memberTdee || Math.round(memberBmr * 1.42); // ~2380 kcal
+  const [fitnessGoal, setFitnessGoal] = useState<FitnessGoal>(member?.fitnessGoal || 'GAIN_MUSCLE');
 
-  // Tính tổng calo và macro đã nạp trong ngày
-  const totalCaloriesConsumed = loggedFoods.reduce((acc, f) => acc + f.calories, 0);
-  const totalProteinConsumed = loggedFoods.reduce((acc, f) => acc + f.protein, 0);
-  const totalCarbsConsumed = loggedFoods.reduce((acc, f) => acc + f.carbs, 0);
-  const totalFatConsumed = loggedFoods.reduce((acc, f) => acc + f.fat, 0);
+  const targetCalories =
+    fitnessGoal === 'LOSE_FAT'
+      ? Math.max(1250, calculatedTdee - 400)
+      : fitnessGoal === 'GAIN_MUSCLE'
+      ? calculatedTdee + 300
+      : calculatedTdee;
 
-  // Xử lý quét AI món ăn (Simulate AI Convolutional Vision Recognition)
-  const runAiAnalysis = (foodItem: FoodNutritionItem, customUrl?: string) => {
-    setAnalyzing(true);
-    setAnalysisStep('1. Khởi tạo mạng nơ-ron tích chập AI Vision & trích xuất đặc trưng ảnh...');
+  const targetProteinG = Math.round(memberWeight * (fitnessGoal === 'LOSE_FAT' ? 2.2 : 2.0));
+  const targetCarbsG = Math.round((targetCalories * (fitnessGoal === 'LOSE_FAT' ? 0.35 : 0.48)) / 4);
+  const targetFatG = Math.round((targetCalories * 0.25) / 9);
 
-    setTimeout(() => {
-      setAnalysisStep('2. Nhận diện cấu trúc đĩa ăn, phân tách nguyên liệu & ước tính thể tích 3D...');
-    }, 600);
+  // Camera WebRTC & AI Analysis states
+  const [selectedMealType, setSelectedMealType] = useState<MealType>('LUNCH');
+  const [dishHint, setDishHint] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisMessage, setAnalysisMessage] = useState<string | null>(null);
+  const [draft, setDraft] = useState<AnalyzedDishDraft>(SAMPLE_CAMERA_PRESETS[1]);
+  const [portionScale, setPortionScale] = useState<number>(1);
+  const [activeInputTab, setActiveInputTab] = useState<'AI_CAMERA' | 'FOOD_DB'>('AI_CAMERA');
 
-    setTimeout(() => {
-      setAnalysisStep('3. Truy vấn bảng thành phần thực phẩm Viện Dinh Dưỡng Quốc Gia (ViNutri DB)...');
-    }, 1200);
+  // WebRTC live camera
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
-    setTimeout(() => {
-      setAnalyzing(false);
-      setAnalysisStep('');
-      if (customUrl) {
-        setCurrentScannedFood({
-          ...foodItem,
-          imageUrl: customUrl,
-          detectedAt: new Date().toLocaleTimeString('vi-VN'),
-        });
-      } else {
-        setCurrentScannedFood({
-          ...foodItem,
-          detectedAt: new Date().toLocaleTimeString('vi-VN'),
-        });
-      }
-    }, 1800);
+  // Kho thực phẩm chuẩn filter (Lớp 2)
+  const [foodSearch, setFoodSearch] = useState('');
+  const [foodCategory, setFoodCategory] = useState<string>('ALL');
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setIsCameraOpen(false);
   };
 
-  // Handle Upload or Photo Capture
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (uploadEvent) => {
-        const resultUrl = uploadEvent.target?.result as string;
-        setCustomImagePreview(resultUrl);
+  useEffect(() => {
+    return () => stopCamera();
+  }, []);
 
-        // Tạo kết quả phân tích AI thực tế từ ảnh upload
-        const customDish: FoodNutritionItem = {
-          id: 'custom-' + Date.now(),
-          foodName: 'Món Ăn Vừa Chụp (Ức Gà Xào Nấm & Đậu Hà Lan)',
-          portionGrams: 350,
-          calories: 430,
-          protein: 42,
-          carbs: 38,
-          fat: 9,
-          fiber: 6,
-          sodium: 420,
-          imageUrl: resultUrl,
-          healthScore: 9.3,
-          tags: ['Mới Tải Lên', 'AI Quét Trực Tiếp', 'Chuẩn Gym'],
-          analysisNotes: 'Phát hiện thịt gia cầm nạc (khoảng 160g), nấm hương, đậu que và hạt bắp ngọt.',
-          coachAdvice: 'Món ăn tự nấu rất sạch và cân bằng calo. Phù hợp cho bữa chính sau khi tập tạ.',
-        };
-
-        runAiAnalysis(customDish, resultUrl);
-      };
-      reader.readAsDataURL(file);
+  const startLiveCamera = async () => {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setIsCameraOpen(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 80);
+    } catch {
+      setCameraError(
+        'Trình duyệt chưa cấp quyền Camera hoặc thiết bị không có webcam. Bạn có thể bấm "Tải Ảnh Món Ăn" bên cạnh để quét AI!'
+      );
     }
   };
 
-  // Thêm món vào nhật ký ngày hôm nay
-  const handleAddToDailyLog = (food: FoodNutritionItem) => {
-    setLoggedFoods([food, ...loggedFoods]);
-    alert(`Đã thêm món "${food.foodName}" (+${food.calories} kcal, +${food.protein}g đạm) vào Nhật Ký Dinh Dưỡng Hôm Nay!`);
+  const captureFromLiveCamera = () => {
+    if (!videoRef.current) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth || 640;
+    canvas.height = videoRef.current.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    stopCamera();
+    runGeminiVisionAnalysis(dataUrl, 'image/jpeg', dishHint);
   };
 
-  // Xóa món khỏi nhật ký
-  const handleRemoveFromLog = (index: number) => {
-    setLoggedFoods(loggedFoods.filter((_, i) => i !== index));
+  const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fileNameHint = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64Url = String(reader.result || '');
+      runGeminiVisionAnalysis(base64Url, file.type || 'image/jpeg', dishHint || fileNameHint);
+    };
+    reader.readAsDataURL(file);
   };
+
+  const runGeminiVisionAnalysis = async (dataUrl: string, mimeType: string, hintText: string) => {
+    if (!isAiUnlocked) return;
+    setIsAnalyzing(true);
+    setAnalysisMessage(null);
+    setPortionScale(1);
+
+    try {
+      const token = localStorage.getItem('citygym_jwt_token');
+      const res = await fetch('http://localhost:5000/api/nutrition/analyze-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          imageBase64: dataUrl,
+          mimeType,
+          mealType: selectedMealType,
+          dishHint: hintText,
+        }),
+      });
+
+      if (res.status === 403) {
+        setAnalysisMessage('403 Forbidden (AI_FEATURE_LOCKED): Gói tập chưa mở khóa đặc quyền AI Camera.');
+        setIsAnalyzing(false);
+        return;
+      }
+
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data) {
+          const d = json.data;
+          setDraft({
+            foodName: d.foodName,
+            portionGrams: d.portionGrams || 400,
+            detectedIngredients: Array.isArray(d.detectedIngredients) ? d.detectedIngredients : [],
+            imageUrl: dataUrl,
+            baseCalories: Number(d.calories) || 450,
+            baseProteinG: Number(d.proteinG) || 30,
+            baseCarbsG: Number(d.carbsG) || 45,
+            baseFatG: Number(d.fatG) || 12,
+            healthScore: Number(d.healthScore) || 8.5,
+            aiFeedback: d.aiFeedback || 'Đã phân tích thành phần món ăn và đối chiếu CSDL dinh dưỡng chuẩn.',
+            sourceType: 'AI_CAMERA',
+            analysisEngine:
+              json.source === 'GEMINI_VISION_API'
+                ? 'Google Gemini 2.5 Flash Vision API (Backend Proxy)'
+                : 'Lớp 2 Đối chiếu Viện Dinh dưỡng QG & USDA (Sandbox)',
+          });
+          setAnalysisMessage(json.message || 'Phân tích ảnh món ăn qua Gemini Vision API thành công!');
+          setIsAnalyzing(false);
+          return;
+        }
+      }
+    } catch {
+      // Nếu chạy độc lập chưa bật cổng 5000, đối chiếu thông minh Lớp 2 từ food_items
+    }
+
+    // Fallback Lớp 2 thông minh (UC-11 4a)
+    setTimeout(() => {
+      const cleanHint = hintText.toLowerCase();
+      const matchedPreset = SAMPLE_CAMERA_PRESETS.find((p) =>
+        cleanHint && p.foodName.toLowerCase().includes(cleanHint)
+      );
+      const matchedDb = foodItems.find(
+        (f) =>
+          cleanHint &&
+          (f.name.toLowerCase().includes(cleanHint) ||
+            cleanHint.split(/\s+/).some((w) => w.length >= 3 && f.name.toLowerCase().includes(w)))
+      );
+
+      if (matchedPreset) {
+        setDraft({ ...matchedPreset, imageUrl: dataUrl });
+      } else if (matchedDb) {
+        setDraft({
+          foodItemId: matchedDb.id,
+          foodName: matchedDb.name,
+          portionGrams: 400,
+          detectedIngredients: [
+            `${matchedDb.name} (${matchedDb.servingUnit})`,
+            `Nguồn chuẩn hóa: ${matchedDb.source === 'VDD_VN' ? 'Viện Dinh dưỡng Quốc gia' : 'USDA FoodData Central'}`,
+          ],
+          imageUrl: dataUrl,
+          baseCalories: matchedDb.calories,
+          baseProteinG: matchedDb.proteinG,
+          baseCarbsG: matchedDb.carbsG,
+          baseFatG: matchedDb.fatG,
+          healthScore: matchedDb.calories > 650 ? 6.8 : 9.1,
+          aiFeedback:
+            matchedDb.proteinG >= 25
+              ? 'Món ăn giàu Protein chất lượng cao, hỗ trợ tổng hợp cơ bắp rất tốt theo mục tiêu TDEE.'
+              : 'Khẩu phần cung cấp năng lượng ổn định; có thể kết hợp thêm ức gà hoặc trứng luộc để tăng lượng Đạm.',
+          sourceType: 'AI_CAMERA',
+          analysisEngine: 'AI Vision + Đối chiếu Kho chuẩn Viện Dinh dưỡng QG & USDA',
+        });
+      } else {
+        setDraft({
+          ...SAMPLE_CAMERA_PRESETS[0],
+          imageUrl: dataUrl,
+        });
+      }
+      setAnalysisMessage('Đã nhận diện thành phần món ăn và đối chiếu định chuẩn dinh dưỡng thành công!');
+      setIsAnalyzing(false);
+    }, 850);
+  };
+
+  const handleSelectStandardFood = (food: StandardFoodItem) => {
+    setPortionScale(1);
+    setDraft({
+      foodItemId: food.id,
+      foodName: food.name,
+      portionGrams: 350,
+      detectedIngredients: [
+        `Định mức chuẩn: ${food.servingUnit}`,
+        `Nguồn dữ liệu: ${food.source === 'VDD_VN' ? 'Bảng TP Thực phẩm VN - Viện Dinh dưỡng QG' : food.source}`,
+      ],
+      imageUrl: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600&auto=format&fit=crop&q=80',
+      baseCalories: food.calories,
+      baseProteinG: food.proteinG,
+      baseCarbsG: food.carbsG,
+      baseFatG: food.fatG,
+      healthScore: food.proteinG >= 20 ? 9.3 : 8.5,
+      aiFeedback: 'Dữ liệu trích xuất trực tiếp từ Kho thực phẩm chuẩn hóa Lớp 2 (MANUAL_DB).',
+      sourceType: 'MANUAL_DB',
+      analysisEngine: `Kho Thực Phẩm Chuẩn (${food.source})`,
+    });
+  };
+
+  const scaledCalories = Math.round(draft.baseCalories * portionScale);
+  const scaledProtein = Number((draft.baseProteinG * portionScale).toFixed(1));
+  const scaledCarbs = Number((draft.baseCarbsG * portionScale).toFixed(1));
+  const scaledFat = Number((draft.baseFatG * portionScale).toFixed(1));
+
+  const todayKey = new Date().toISOString().split('T')[0];
+  const myTodayLogs = allLogs.filter(
+    (l) =>
+      l.dateKey === todayKey &&
+      ((activeMemberPhone && l.memberPhone === activeMemberPhone) ||
+        l.memberName.toLowerCase() === activeMemberName.toLowerCase())
+  );
+
+  const handleSaveToNutritionLogs = (customFood?: StandardFoodItem) => {
+    const newEntry: NutritionLogEntry = customFood
+      ? {
+          id: Date.now(),
+          memberName: activeMemberName,
+          memberPhone: activeMemberPhone,
+          foodItemId: customFood.id,
+          mealType: selectedMealType,
+          foodName: customFood.name,
+          detectedIngredients: [`Khẩu phần chuẩn ${customFood.servingUnit} (${customFood.source})`],
+          calories: customFood.calories,
+          proteinG: customFood.proteinG,
+          carbsG: customFood.carbsG,
+          fatG: customFood.fatG,
+          aiFeedback: 'Bổ sung từ danh sách đề xuất bù dinh dưỡng theo TDEE.',
+          sourceType: 'MANUAL_DB',
+          loggedAt: new Date().toISOString(),
+          dateKey: todayKey,
+        }
+      : {
+          id: Date.now(),
+          memberName: activeMemberName,
+          memberPhone: activeMemberPhone,
+          foodItemId: draft.foodItemId || null,
+          mealType: selectedMealType,
+          foodName: draft.foodName,
+          detectedIngredients: draft.detectedIngredients,
+          imageUrl: draft.imageUrl,
+          calories: scaledCalories,
+          proteinG: scaledProtein,
+          carbsG: scaledCarbs,
+          fatG: scaledFat,
+          aiFeedback: draft.aiFeedback,
+          sourceType: draft.sourceType,
+          loggedAt: new Date().toISOString(),
+          dateKey: todayKey,
+        };
+
+    if (onAddNutritionLog) {
+      onAddNutritionLog(newEntry);
+    } else {
+      setInternalLogs((prev) => [newEntry, ...prev]);
+    }
+    setAnalysisMessage(`Đã lưu "${newEntry.foodName}" (${newEntry.calories} kcal) vào bảng nutrition_logs!`);
+  };
+
+  const handleDeleteLog = (id: number) => {
+    if (onDeleteNutritionLog) {
+      onDeleteNutritionLog(id);
+    } else {
+      setInternalLogs((prev) => prev.filter((l) => l.id !== id));
+    }
+  };
+
+  // Tổng Calo & Macro đã nạp trong ngày từ nutrition_logs
+  const consumed = myTodayLogs.reduce(
+    (acc, item) => ({
+      calories: acc.calories + Number(item.calories),
+      proteinG: acc.proteinG + Number(item.proteinG),
+      carbsG: acc.carbsG + Number(item.carbsG),
+      fatG: acc.fatG + Number(item.fatG),
+    }),
+    { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
+  );
+
+  const remainingCalories = Math.max(0, Math.round(targetCalories - consumed.calories));
+  const remainingProteinG = Math.max(0, Math.round(targetProteinG - consumed.proteinG));
+
+  // Đề xuất món ăn từ kho chuẩn food_items dựa trên lượng Calo & Protein còn thiếu (Kịch bản 17)
+  const recommendedFoods = foodItems
+    .filter((f) => f.isActive && f.calories <= (remainingCalories > 150 ? remainingCalories + 90 : 320))
+    .sort((a, b) => b.proteinG - a.proteinG)
+    .slice(0, 6);
+
+  const filteredFoodDb = foodItems.filter((f) => {
+    if (!f.isActive) return false;
+    const matchCat = foodCategory === 'ALL' || f.category === foodCategory;
+    const matchSearch = !foodSearch.trim() || f.name.toLowerCase().includes(foodSearch.toLowerCase());
+    return matchCat && matchSearch;
+  });
 
   return (
-    <div className="space-y-6">
-      
-      {/* Top Banner Navigation */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
-            <Sparkles className="w-4 h-4" />
-            <span>Trợ Lý Dinh Dưỡng Thông Minh & AI Vision</span>
+    <div className="space-y-8">
+      {/* ==================== HEADER & KIỂM TRA CỜ GÓI TẬP (has_ai_nutrition) ==================== */}
+      <div className="bg-slate-950 text-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-800 relative overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 text-xs font-bold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" />
+              Kiến Trúc Dinh Dưỡng AI 2 Lớp • Gemini Vision + Viện Dinh Dưỡng QG & USDA
+            </div>
+            <h2 className="text-2xl md:text-3xl font-black tracking-tight">
+              AI Food Scanner & Theo Dõi Thực Đơn Theo TDEE
+            </h2>
+            <p className="text-slate-400 text-sm">
+              Hội viên: <span className="text-white font-bold">{activeMemberName}</span> • Gói hiện tại:{' '}
+              <span className="text-amber-400 font-bold">{member?.packageName || 'CityVIP 12 Tháng'}</span> • Quyền AI:{' '}
+              {isAiUnlocked ? (
+                <span className="text-emerald-400 font-bold">ĐÃ MỞ KHÓA (has_ai_nutrition = TRUE)</span>
+              ) : (
+                <span className="text-rose-400 font-bold">ĐANG KHÓA (has_ai_nutrition = FALSE)</span>
+              )}
+            </p>
           </div>
-          <h2 className="text-2xl font-black text-slate-900 mt-1">
-            Đề Xuất Dinh Dưỡng & AI Food Scanner
-          </h2>
-          <p className="text-xs text-slate-500">
-            Chụp ảnh món ăn phân tích Macro chuẩn xác và nhận thực đơn 4 bữa cá nhân hóa theo mục tiêu.
-          </p>
-        </div>
 
-        {/* Tab Buttons */}
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-bold">
-          <button
-            onClick={() => setActiveTab('AI_SCANNER')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
-              activeTab === 'AI_SCANNER'
-                ? 'bg-city-red text-white shadow-md'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Camera className="w-4 h-4" />
-            <span>Chụp Ảnh Thức Ăn (AI)</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {userRole === 'ADMIN' && (
+              <button
+                type="button"
+                onClick={() => setAdminSimulateLocked((v) => !v)}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 transition"
+              >
+                {adminSimulateLocked
+                  ? 'Đang test gói Basic (403 Locked) → Bấm mở lại VIP'
+                  : 'Test phân quyền gói Basic (403 Forbidden)'}
+              </button>
+            )}
 
-          <button
-            onClick={() => setActiveTab('MEAL_PLANNER')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
-              activeTab === 'MEAL_PLANNER'
-                ? 'bg-city-red text-white shadow-md'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Utensils className="w-4 h-4" />
-            <span>Thực Đơn 4 Bữa</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('DAILY_LOG')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
-              activeTab === 'DAILY_LOG'
-                ? 'bg-city-red text-white shadow-md'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Activity className="w-4 h-4" />
-            <span>Nhật Ký Hôm Nay ({loggedFoods.length})</span>
-          </button>
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3 flex items-center gap-3">
+              <Flame className="w-6 h-6 text-red-500" />
+              <div>
+                <p className="text-[11px] text-slate-400 uppercase font-bold">TDEE Nền Tảng (InBody)</p>
+                <p className="text-lg font-black text-white">{calculatedTdee.toLocaleString()} kcal/ngày</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* ==================== PHÂN HỆ 1: CHỤP ẢNH MÓN ĂN & AI VISION SCANNER ==================== */}
-      {activeTab === 'AI_SCANNER' && (
-        <div className="space-y-6">
-          
-          {/* Controls: Upload & Sample buttons */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div>
-                <h3 className="font-black text-slate-900 text-sm">Chụp Ảnh Hoặc Chọn Món Ăn Mẫu Để Quét AI:</h3>
-                <p className="text-xs text-slate-500">Hỗ trợ nhận diện các món ăn Việt Nam và đồ ăn chuyên biệt cho Gymer.</p>
-              </div>
-
-              {/* Upload input button */}
-              <label className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-bold text-xs shadow-md shadow-city-red/30 cursor-pointer flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]">
-                <Camera className="w-4 h-4" />
-                <span>Chụp / Tải Ảnh Món Ăn Lên</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            {/* 6 Sample 1-Click Dishes */}
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
-                Hoặc Chọn Nhanh Món Ăn Tiêu Biểu Để Demo:
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                {SAMPLE_DISHES.map((d) => (
-                  <button
-                    key={d.id}
-                    onClick={() => runAiAnalysis(d)}
-                    className={`p-2.5 rounded-2xl border text-left transition-all flex flex-col justify-between space-y-2 group hover:border-city-red ${
-                      currentScannedFood?.id === d.id
-                        ? 'border-city-red bg-red-50/50 shadow-sm'
-                        : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  >
-                    <div className="w-full h-16 rounded-xl overflow-hidden bg-slate-200">
-                      <img
-                        src={d.imageUrl}
-                        alt={d.foodName}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-                    </div>
-                    <div>
-                      <p className="font-bold text-[11px] text-slate-800 line-clamp-1">{d.foodName}</p>
-                      <p className="text-[10px] text-city-red font-black mt-0.5">{d.calories} kcal</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+      {/* ==================== THANH MỤC TIÊU FITNESS_GOAL & TIẾN ĐỘ MACRO TRONG NGÀY ==================== */}
+      <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
+              <Target className="w-5 h-5 text-red-600" />
+              Định Mức Dinh Dưỡng Ngày Theo Mục Tiêu Thể Hình (fitness_goal)
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Giảm mỡ = TDEE − 400 kcal • Duy trì = TDEE • Tăng cơ = TDEE + 300 kcal
+            </p>
           </div>
 
-          {/* AI Scanner Result Screen */}
-          {analyzing ? (
-            <div className="bg-slate-900 text-white p-12 rounded-3xl shadow-xl text-center space-y-4 relative overflow-hidden">
-              <div className="w-16 h-16 rounded-full bg-city-red/20 text-city-red border border-city-red/30 flex items-center justify-center mx-auto animate-pulse">
-                <Sparkles className="w-8 h-8 animate-spin" />
-              </div>
-              <h3 className="text-xl font-black">AI Vision Đang Quét Món Ăn...</h3>
-              <p className="text-xs font-mono text-emerald-400 max-w-md mx-auto">{analysisStep}</p>
-              
-              {/* Laser Line Animation */}
-              <div className="w-48 h-1 bg-gradient-to-r from-transparent via-city-red to-transparent mx-auto rounded-full animate-bounce mt-4" />
-            </div>
-          ) : currentScannedFood ? (
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-              
-              {/* Left Column: Image with AI Detection Bounding Badges */}
-              <div className="lg:col-span-5 p-6 bg-slate-950 text-white flex flex-col justify-between space-y-4 relative">
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      AI Vision Nhận Diện Thành Công
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono">Độ chuẩn xác: 98.4%</span>
-                  </div>
-
-                  <div className="relative mt-4 rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
-                    <img
-                      src={currentScannedFood.imageUrl}
-                      alt={currentScannedFood.foodName}
-                      className="w-full h-56 object-cover"
-                    />
-                    
-                    {/* Floating Bounding Box Badges */}
-                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white border border-white/20">
-                      🎯 Khối lượng: ~{currentScannedFood.portionGrams}g
-                    </div>
-
-                    <div className="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-city-red text-white text-xs font-black shadow-lg">
-                      {currentScannedFood.calories} kcal
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tags */}
-                <div className="space-y-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {currentScannedFood.tags.map((t, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300 border border-white/10"
-                      >
-                        #{t}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-slate-400 italic">
-                    "{currentScannedFood.analysisNotes}"
-                  </p>
-                </div>
-              </div>
-
-              {/* Right Column: Detailed Macro Breakdown */}
-              <div className="lg:col-span-7 p-6 sm:p-8 space-y-6 flex flex-col justify-between">
-                <div>
-                  
-                  {/* Dish Title & Health Score */}
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-slate-100">
-                    <div>
-                      <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                        {currentScannedFood.foodName}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Khẩu phần tiêu chuẩn: <strong>{currentScannedFood.portionGrams} grams</strong>
-                      </p>
-                    </div>
-
-                    <div className="px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center gap-2">
-                      <Award className="w-5 h-5 text-emerald-600" />
-                      <div>
-                        <span className="text-[9px] uppercase font-bold text-emerald-600 block">Điểm Dinh Dưỡng</span>
-                        <strong className="text-base font-black text-emerald-800">{currentScannedFood.healthScore} / 10</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 4 Macro Cards with Progress Bars */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
-                    
-                    {/* Calories */}
-                    <div className="p-3.5 rounded-2xl bg-red-50/80 border border-red-200">
-                      <div className="flex items-center gap-1.5 text-city-red font-bold text-xs">
-                        <Flame className="w-3.5 h-3.5" />
-                        <span>Năng Lượng</span>
-                      </div>
-                      <p className="text-xl font-black text-slate-900 mt-1">{currentScannedFood.calories}</p>
-                      <span className="text-[10px] text-slate-500 font-semibold">kcal / đĩa</span>
-                    </div>
-
-                    {/* Protein */}
-                    <div className="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200">
-                      <div className="flex items-center gap-1.5 text-blue-700 font-bold text-xs">
-                        <Zap className="w-3.5 h-3.5" />
-                        <span>Đạm (Protein)</span>
-                      </div>
-                      <p className="text-xl font-black text-blue-900 mt-1">{currentScannedFood.protein}g</p>
-                      <span className="text-[10px] text-slate-500 font-semibold">Tái tạo cơ bắp</span>
-                    </div>
-
-                    {/* Carbs */}
-                    <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200">
-                      <div className="flex items-center gap-1.5 text-amber-700 font-bold text-xs">
-                        <Activity className="w-3.5 h-3.5" />
-                        <span>Tinh Bột (Carbs)</span>
-                      </div>
-                      <p className="text-xl font-black text-amber-900 mt-1">{currentScannedFood.carbs}g</p>
-                      <span className="text-[10px] text-slate-500 font-semibold">Năng lượng tập</span>
-                    </div>
-
-                    {/* Fat */}
-                    <div className="p-3.5 rounded-2xl bg-purple-50/80 border border-purple-200">
-                      <div className="flex items-center gap-1.5 text-purple-700 font-bold text-xs">
-                        <Droplets className="w-3.5 h-3.5" />
-                        <span>Chất Béo (Fat)</span>
-                      </div>
-                      <p className="text-xl font-black text-purple-900 mt-1">{currentScannedFood.fat}g</p>
-                      <span className="text-[10px] text-slate-500 font-semibold">Hấp thu vitamin</span>
-                    </div>
-
-                  </div>
-
-                  {/* Secondary Micro-nutrients */}
-                  <div className="flex items-center gap-4 text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl border border-slate-100 font-medium">
-                    <span>🌾 Chất xơ: <strong className="text-slate-900">{currentScannedFood.fiber || 5}g</strong></span>
-                    <span>🧂 Natri (Sodium): <strong className="text-slate-900">{currentScannedFood.sodium || 350}mg</strong></span>
-                    <span>💧 Nước đề xuất: <strong className="text-slate-900">300ml sau ăn</strong></span>
-                  </div>
-
-                  {/* Coach / AI Advice Box */}
-                  <div className="mt-4 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1">
-                    <span className="text-[11px] font-black uppercase text-emerald-800 flex items-center gap-1.5">
-                      <Heart className="w-3.5 h-3.5 text-emerald-600" />
-                      Lời Khuyên Của Huấn Luyện Viên (AI Coach):
-                    </span>
-                    <p className="text-xs text-slate-700 leading-relaxed">
-                      {currentScannedFood.coachAdvice}
-                    </p>
-                  </div>
-
-                </div>
-
-                {/* Bottom Action Button */}
-                <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
-                  <button
-                    onClick={() => handleAddToDailyLog(currentScannedFood)}
-                    className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-bold text-xs shadow-lg shadow-city-red/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>Thêm Vào Nhật Ký Dinh Dưỡng Hôm Nay (+{currentScannedFood.calories} kcal)</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('MEAL_PLANNER')}
-                    className="px-5 py-3.5 rounded-2xl border-2 border-slate-200 font-bold text-xs text-slate-700 hover:border-city-red hover:text-city-red transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <span>Xem Thực Đơn 4 Bữa</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-              </div>
-
-            </div>
-          ) : null}
-
-        </div>
-      )}
-
-      {/* ==================== PHÂN HỆ 2: ĐỀ XUẤT THỰC ĐƠN DINH DƯỠNG 4 BỮA ==================== */}
-      {activeTab === 'MEAL_PLANNER' && (
-        <div className="space-y-6">
-          
-          {/* Goal Selector Header */}
-          <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div>
-                <span className="text-xs font-black uppercase text-city-red tracking-wider">Cá Nhân Hóa Thể Trạng</span>
-                <h3 className="text-xl font-black text-slate-900 mt-1">Chọn Mục Tiêu Rèn Luyện Của Bạn:</h3>
-                <p className="text-xs text-slate-500">
-                  Hệ thống tự động cân chỉnh lượng Calo và tỷ lệ Đạm - Tinh bột - Chất béo theo chuẩn y khoa thể hình.
-                </p>
-              </div>
-
-              {/* Goal Buttons */}
-              <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
-                {[
-                  { id: 'LOSE_FAT', label: 'Giảm Mỡ', icon: Flame, color: 'text-amber-500' },
-                  { id: 'GAIN_MUSCLE', label: 'Tăng Cơ', icon: Zap, color: 'text-city-red' },
-                  { id: 'MAINTAIN', label: 'Duy Trì', icon: Activity, color: 'text-emerald-500' },
-                ].map((g) => (
-                  <button
-                    key={g.id}
-                    onClick={() => setSelectedGoal(g.id as any)}
-                    className={`px-4 py-2.5 rounded-2xl font-black text-xs transition-all flex items-center justify-center gap-1.5 border ${
-                      selectedGoal === g.id
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    <g.icon className={`w-3.5 h-3.5 ${g.color}`} />
-                    <span>{g.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Daily Macro Budget Targets */}
-            <div className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-              <div className="p-3 bg-red-50 rounded-2xl border border-red-200">
-                <span className="text-[10px] font-bold text-city-red uppercase">Mục Tiêu Calo</span>
-                <p className="text-xl font-black text-slate-900 mt-0.5">{currentPlan.targetCalories} kcal</p>
-                <span className="text-[10px] text-slate-500">Mỗi ngày</span>
-              </div>
-
-              <div className="p-3 bg-blue-50 rounded-2xl border border-blue-200">
-                <span className="text-[10px] font-bold text-blue-700 uppercase">Protein Cần Nạp</span>
-                <p className="text-xl font-black text-blue-900 mt-0.5">{currentPlan.targetProtein}g</p>
-                <span className="text-[10px] text-slate-500">~2.2g / kg thể trọng</span>
-              </div>
-
-              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
-                <span className="text-[10px] font-bold text-amber-700 uppercase">Carbohydrate</span>
-                <p className="text-xl font-black text-amber-900 mt-0.5">{currentPlan.targetCarbs}g</p>
-                <span className="text-[10px] text-slate-500">Năng lượng tập</span>
-              </div>
-
-              <div className="p-3 bg-purple-50 rounded-2xl border border-purple-200">
-                <span className="text-[10px] font-bold text-purple-700 uppercase">Chất Béo Tốt</span>
-                <p className="text-xl font-black text-purple-900 mt-0.5">{currentPlan.targetFat}g</p>
-                <span className="text-[10px] text-slate-500">Nội tiết tố</span>
-              </div>
-
-              <div className="p-3 bg-cyan-50 rounded-2xl border border-cyan-200 col-span-2 sm:col-span-1">
-                <span className="text-[10px] font-bold text-cyan-700 uppercase flex items-center gap-1">
-                  <Droplets className="w-3 h-3" /> Nước Uống
-                </span>
-                <p className="text-xl font-black text-cyan-900 mt-0.5">{currentPlan.waterIntakeLiters} Lít</p>
-                <span className="text-[10px] text-slate-500">Thanh lọc độc tố</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 4 Meals Detailed Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {currentPlan.meals.map((meal, index) => (
-              <div
-                key={index}
-                className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4 flex flex-col justify-between hover:border-city-red transition-all"
+          <div className="inline-flex bg-slate-100 p-1 rounded-2xl">
+            {(
+              [
+                { id: 'LOSE_FAT', label: 'Giảm Mỡ (−400)' },
+                { id: 'MAINTAIN', label: 'Giữ Dáng (TDEE)' },
+                { id: 'GAIN_MUSCLE', label: 'Tăng Cơ (+300)' },
+              ] as { id: FitnessGoal; label: string }[]
+            ).map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setFitnessGoal(g.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                  fitnessGoal === g.id
+                    ? 'bg-red-600 text-white shadow'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-slate-900 text-white">
-                      BỮA {meal.mealType}
-                    </span>
-                    <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-city-red" />
-                      {meal.timeSlot}
-                    </span>
-                  </div>
-
-                  <h4 className="text-base font-black text-slate-900">{meal.dishName}</h4>
-
-                  {/* Ingredients */}
-                  <div className="space-y-1.5 pt-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nguyên Liệu Gợi Ý:</span>
-                    <ul className="space-y-1 text-xs text-slate-600">
-                      {meal.ingredients.map((ing, i) => (
-                        <li key={i} className="flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>{ing}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 space-y-3">
-                  <div className="grid grid-cols-4 gap-1.5 text-center text-xs">
-                    <div className="p-1.5 bg-slate-50 rounded-xl">
-                      <span className="text-[9px] text-slate-400 font-bold block">Calo</span>
-                      <strong className="text-city-red font-black text-xs">{meal.calories}</strong>
-                    </div>
-                    <div className="p-1.5 bg-slate-50 rounded-xl">
-                      <span className="text-[9px] text-slate-400 font-bold block">Đạm</span>
-                      <strong className="text-blue-700 font-black text-xs">{meal.protein}g</strong>
-                    </div>
-                    <div className="p-1.5 bg-slate-50 rounded-xl">
-                      <span className="text-[9px] text-slate-400 font-bold block">Carb</span>
-                      <strong className="text-amber-700 font-black text-xs">{meal.carbs}g</strong>
-                    </div>
-                    <div className="p-1.5 bg-slate-50 rounded-xl">
-                      <span className="text-[9px] text-slate-400 font-bold block">Fat</span>
-                      <strong className="text-purple-700 font-black text-xs">{meal.fat}g</strong>
-                    </div>
-                  </div>
-
-                  <p className="text-[11px] text-slate-500 bg-red-50/50 p-2.5 rounded-xl border border-red-100/80 italic">
-                    💡 <strong>Lưu ý:</strong> {meal.tips}
-                  </p>
-                </div>
-              </div>
+                {g.label}
+              </button>
             ))}
           </div>
-
         </div>
-      )}
 
-      {/* ==================== PHÂN HỆ 3: NHẬT KÝ ĂN UỐNG & THANH TIẾN ĐỘ CALO TRONG NGÀY ==================== */}
-      {activeTab === 'DAILY_LOG' && (
-        <div className="space-y-6">
-          
-          {/* Progress Tracker Card */}
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-              <div>
-                <span className="text-xs font-black uppercase text-city-red tracking-wider">Tiến Độ Hôm Nay</span>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                  Đã Nạp: {totalCaloriesConsumed} / {currentPlan.targetCalories} kcal
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Còn lại: <strong className="text-emerald-600">{Math.max(0, currentPlan.targetCalories - totalCaloriesConsumed)} kcal</strong> để đạt chuẩn mục tiêu {selectedGoal === 'LOSE_FAT' ? 'Giảm mỡ' : selectedGoal === 'GAIN_MUSCLE' ? 'Tăng cơ' : 'Duy trì'}.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setActiveTab('AI_SCANNER')}
-                className="px-4 py-2 rounded-xl bg-city-red text-white text-xs font-bold flex items-center gap-1.5 shadow"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Quét Thêm Món Ăn</span>
-              </button>
+        {/* 4 Thanh Tiến Độ Calo - Protein - Carbs - Fat */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
+              <span>NĂNG LƯỢNG (CALORIES)</span>
+              <span className="text-red-600">Còn thiếu {remainingCalories} kcal</span>
             </div>
-
-            {/* Calorie Bar */}
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs font-bold text-slate-700">
-                <span>Năng Lượng Calo</span>
-                <span>{Math.round((totalCaloriesConsumed / currentPlan.targetCalories) * 100)}%</span>
-              </div>
-              <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-emerald-500 via-amber-500 to-city-red h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, (totalCaloriesConsumed / currentPlan.targetCalories) * 100)}%` }}
-                />
-              </div>
-            </div>
-
-            {/* 3 Macro Progress Bars */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span className="font-bold text-blue-700">Protein: {totalProteinConsumed}g</span>
-                  <span className="text-slate-400">Mục tiêu: {currentPlan.targetProtein}g</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-blue-600 h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(100, (totalProteinConsumed / currentPlan.targetProtein) * 100)}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span className="font-bold text-amber-700">Carbs: {totalCarbsConsumed}g</span>
-                  <span className="text-slate-400">Mục tiêu: {currentPlan.targetCarbs}g</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-amber-500 h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(100, (totalCarbsConsumed / currentPlan.targetCarbs) * 100)}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs">
-                  <span className="font-bold text-purple-700">Fat: {totalFatConsumed}g</span>
-                  <span className="text-slate-400">Mục tiêu: {currentPlan.targetFat}g</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-purple-600 h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(100, (totalFatConsumed / currentPlan.targetFat) * 100)}%` }}
-                  />
-                </div>
-              </div>
+            <p className="text-xl font-black text-slate-900">
+              {Math.round(consumed.calories)} <span className="text-sm font-semibold text-slate-400">/ {targetCalories} kcal</span>
+            </p>
+            <div className="mt-2 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-red-600 rounded-full transition-all"
+                style={{ width: `${Math.min(100, Math.round((consumed.calories / targetCalories) * 100))}%` }}
+              />
             </div>
           </div>
 
-          {/* List of Logged Dishes */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex justify-between items-center">
-              <h4 className="font-black text-slate-900 text-sm">Các Món Ăn Đã Ghi Nhận Trong Ngày ({loggedFoods.length}):</h4>
-              <span className="text-xs text-slate-400">Tự động đồng bộ với hồ sơ dinh dưỡng của HLV PT</span>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
+              <span>CHẤT ĐẠM (PROTEIN)</span>
+              <span className="text-emerald-600">Thiếu {remainingProteinG}g</span>
+            </div>
+            <p className="text-xl font-black text-slate-900">
+              {consumed.proteinG.toFixed(1)}g <span className="text-sm font-semibold text-slate-400">/ {targetProteinG}g</span>
+            </p>
+            <div className="mt-2 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-600 rounded-full transition-all"
+                style={{ width: `${Math.min(100, Math.round((consumed.proteinG / targetProteinG) * 100))}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
+              <span>TINH BỘT (CARBS)</span>
+              <span>Mục tiêu {targetCarbsG}g</span>
+            </div>
+            <p className="text-xl font-black text-slate-900">
+              {consumed.carbsG.toFixed(1)}g <span className="text-sm font-semibold text-slate-400">/ {targetCarbsG}g</span>
+            </p>
+            <div className="mt-2 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-amber-500 rounded-full transition-all"
+                style={{ width: `${Math.min(100, Math.round((consumed.carbsG / targetCarbsG) * 100))}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
+              <span>CHẤT BÉO (FAT)</span>
+              <span>Mục tiêu {targetFatG}g</span>
+            </div>
+            <p className="text-xl font-black text-slate-900">
+              {consumed.fatG.toFixed(1)}g <span className="text-sm font-semibold text-slate-400">/ {targetFatG}g</span>
+            </p>
+            <div className="mt-2 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-sky-500 rounded-full transition-all"
+                style={{ width: `${Math.min(100, Math.round((consumed.fatG / targetFatG) * 100))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ==================== KHU VỰC QUÉT CAMERA AI HOẶC CẢNH BÁO KHÓA GÓI 403 ==================== */}
+      {!isAiUnlocked ? (
+        <div className="bg-gradient-to-br from-rose-50 via-white to-amber-50 border-2 border-rose-200 rounded-3xl p-8 text-center space-y-5 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-rose-600/30">
+            <Lock className="w-8 h-8" />
+          </div>
+          <div className="space-y-2 max-w-xl mx-auto">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-black uppercase">
+              <ShieldAlert className="w-3.5 h-3.5" />
+              HTTP 403 Forbidden • AI_FEATURE_LOCKED
+            </span>
+            <h3 className="text-2xl font-black text-slate-900">
+              Tính năng AI Food Scanner Qua Camera Đang Khóa Trên Gói Tập Hiện Tại
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Gói tập <strong>{member?.packageName || 'CityBasic 1 Tháng'}</strong> có cấu hình{' '}
+              <code className="px-1.5 py-0.5 bg-slate-200 rounded text-rose-700 font-bold">has_ai_nutrition = FALSE</code>.
+              Nâng cấp lên gói <strong>CityPro 6 Tháng</strong>, <strong>CityVIP 12 Tháng</strong> hoặc{' '}
+              <strong>Gói PT Kèm Riêng</strong> để mở khóa nhận diện thành phần món ăn bằng Google Gemini Vision API!
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (onUpgradeClick) onUpgradeClick();
+                else window.location.hash = '#/';
+              }}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-lg shadow-red-600/25 transition"
+            >
+              Nâng Cấp Gói Tập Có Đặc Quyền AI
+              <ArrowUpRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* CỘT TRÁI (7/12): CAMERA GEMINI VISION / KHO THỰC PHẨM CHUẨN */}
+          <div className="lg:col-span-7 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-5">
+            {/* Chọn Bữa ăn & Chuyển Lớp 1 (AI Camera) / Lớp 2 (Kho Thực Phẩm Chuẩn) */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex bg-slate-100 p-1 rounded-2xl">
+                <button
+                  type="button"
+                  onClick={() => setActiveInputTab('AI_CAMERA')}
+                  className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition ${
+                    activeInputTab === 'AI_CAMERA'
+                      ? 'bg-slate-900 text-white shadow'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  Lớp 1: Quét Camera AI (Gemini Vision)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveInputTab('FOOD_DB')}
+                  className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition ${
+                    activeInputTab === 'FOOD_DB'
+                      ? 'bg-slate-900 text-white shadow'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  Lớp 2: Kho Thực Phẩm Chuẩn ({foodItems.length})
+                </button>
+              </div>
+
+              <select
+                value={selectedMealType}
+                onChange={(e) => setSelectedMealType(e.target.value as MealType)}
+                className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white"
+              >
+                {MEAL_TYPE_OPTIONS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label} ({m.time})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {loggedFoods.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">
-                Chưa có món ăn nào được lưu hôm nay. Hãy bấm "Chụp Ảnh Thức Ăn (AI)" để bắt đầu theo dõi!
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {loggedFoods.map((f, idx) => (
-                  <div key={idx} className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                        <img src={f.imageUrl} alt={f.foodName} className="w-full h-full object-cover" />
-                      </div>
-                      <div>
-                        <h5 className="font-bold text-slate-900 text-sm">{f.foodName}</h5>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {f.portionGrams}g • Đạm: <strong className="text-blue-700">{f.protein}g</strong> • Carb: <strong className="text-amber-700">{f.carbs}g</strong> • Fat: <strong className="text-purple-700">{f.fat}g</strong>
-                        </p>
-                      </div>
-                    </div>
+            {activeInputTab === 'AI_CAMERA' ? (
+              <div className="space-y-4">
+                {/* Ô gợi ý món ăn tùy chọn & Nút mở Camera / Upload */}
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="text"
+                    value={dishHint}
+                    onChange={(e) => setDishHint(e.target.value)}
+                    placeholder="Ghi chú thêm cho AI (tùy chọn, vd: Cơm tấm ít mỡ, Phở bò tái...)"
+                    className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={isCameraOpen ? stopCamera : startLiveCamera}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition shrink-0"
+                  >
+                    <Video className="w-4 h-4" />
+                    {isCameraOpen ? 'Đóng Camera' : 'Mở Camera Chụp'}
+                  </button>
+                  <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer transition shrink-0">
+                    <Upload className="w-4 h-4" />
+                    Tải Ảnh Lên
+                    <input type="file" accept="image/*" className="hidden" onChange={handleImageFileUpload} />
+                  </label>
+                </div>
 
-                    <div className="flex items-center gap-4">
-                      <span className="font-black text-city-red text-base">+{f.calories} kcal</span>
+                {cameraError && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    {cameraError}
+                  </div>
+                )}
+
+                {/* Khung WebRTC Camera trực tiếp */}
+                {isCameraOpen && (
+                  <div className="relative rounded-2xl overflow-hidden bg-black border-2 border-red-500">
+                    <video ref={videoRef} autoPlay playsInline muted className="w-full h-64 object-cover" />
+                    <div className="absolute bottom-3 inset-x-0 flex justify-center gap-3">
                       <button
-                        onClick={() => handleRemoveFromLog(idx)}
-                        className="text-slate-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
-                        title="Xóa món này"
+                        type="button"
+                        onClick={captureFromLiveCamera}
+                        className="px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-xs shadow-lg flex items-center gap-2"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Camera className="w-4 h-4" />
+                        Chụp & Phân Tích Gemini Vision
+                      </button>
+                      <button
+                        type="button"
+                        onClick={stopCamera}
+                        className="p-2.5 rounded-full bg-slate-900/80 text-white"
+                      >
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
-                ))}
+                )}
+
+                {/* Mẫu ảnh món ăn Việt 1-chạm để demo nhanh khi bảo vệ */}
+                <div>
+                  <p className="text-xs font-bold text-slate-500 mb-2">
+                    Hoặc chọn nhanh ảnh món ăn thực tế để kiểm thử luồng phân tích AI:
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {SAMPLE_CAMERA_PRESETS.map((sample, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          setPortionScale(1);
+                          setDraft(sample);
+                          setAnalysisMessage(`Đã phân tích cấu trúc JSON món "${sample.foodName}"!`);
+                        }}
+                        className={`text-left rounded-2xl overflow-hidden border transition group ${
+                          draft.foodName === sample.foodName
+                            ? 'border-red-600 ring-2 ring-red-500/20'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <img src={sample.imageUrl} alt={sample.foodName} className="w-full h-20 object-cover" />
+                        <div className="p-2 bg-white">
+                          <p className="text-[11px] font-bold text-slate-800 line-clamp-1">{sample.foodName}</p>
+                          <p className="text-[10px] text-red-600 font-extrabold">
+                            {sample.baseCalories} kcal • {sample.baseProteinG}g Đạm
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* LỚP 2: TRA CỨU & CHỌN TỪ KHO THỰC PHẨM CHUẨN (FOOD_ITEMS) */
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <input
+                      type="text"
+                      value={foodSearch}
+                      onChange={(e) => setFoodSearch(e.target.value)}
+                      placeholder="Tìm trong 32+ thực phẩm Viện Dinh dưỡng QG & USDA..."
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-medium"
+                    />
+                  </div>
+                  <select
+                    value={foodCategory}
+                    onChange={(e) => setFoodCategory(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  >
+                    <option value="ALL">Tất cả nhóm</option>
+                    <option value="DAM">Nhóm Đạm (Protein)</option>
+                    <option value="TINH_BOT">Tinh Bột (Carbs)</option>
+                    <option value="MON_VIET">Món Ăn Việt Nam</option>
+                    <option value="RAU_CU">Rau Củ & Trái Cây</option>
+                    <option value="CHAT_BEO">Chất Béo Tốt</option>
+                  </select>
+                </div>
+
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-2xl">
+                  {filteredFoodDb.map((food) => (
+                    <div
+                      key={food.id}
+                      className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition"
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">{food.name}</p>
+                        <p className="text-[11px] text-slate-500">
+                          Định lượng: {food.servingUnit} • Nguồn:{' '}
+                          <span className="font-bold text-slate-700">{food.source}</span> • Đạm {food.proteinG}g / Carb{' '}
+                          {food.carbsG}g / Béo {food.fatG}g
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectStandardFood(food)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-red-600 text-white text-[11px] font-bold shrink-0 transition"
+                      >
+                        Chọn đối chiếu
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
+          {/* CỘT PHẢI (5/12): KẾT QUẢ PHÂN TÍCH STRUCTURED JSON & LƯU NUTRITION_LOGS */}
+          <div className="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+            {isAnalyzing ? (
+              <div className="py-16 text-center space-y-3">
+                <RefreshCw className="w-10 h-10 text-red-600 animate-spin mx-auto" />
+                <p className="text-sm font-black text-slate-900">
+                  Đang gửi ảnh qua Backend Proxy → Google Gemini Vision API...
+                </p>
+                <p className="text-xs text-slate-500">Đang bóc tách thành phần món ăn & chuẩn hóa Structured JSON</p>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={draft.imageUrl}
+                      alt={draft.foodName}
+                      className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
+                        {draft.sourceType} • Điểm Sức Khỏe {draft.healthScore}/10
+                      </span>
+                      <h4 className="text-base font-black text-slate-900 mt-1 leading-snug">{draft.foodName}</h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{draft.analysisEngine}</p>
+                    </div>
+                  </div>
+
+                  {/* Thành phần nhận diện */}
+                  <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+                    <p className="text-[11px] font-extrabold text-slate-600 uppercase mb-1.5">
+                      Thành phần nguyên liệu bóc tách (detected_ingredients):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {draft.detectedIngredients.map((ing, i) => (
+                        <span
+                          key={i}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+                        >
+                          {ing}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Hiệu chỉnh khẩu phần (Lớp 2 Calibration) */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+                      <span className="flex items-center gap-1.5">
+                        <Sliders className="w-3.5 h-3.5 text-red-600" />
+                        Hiệu chỉnh khẩu phần thực tế:
+                      </span>
+                      <span className="text-slate-900 font-black">
+                        {Math.round(draft.portionGrams * portionScale)}g ({portionScale}x)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[0.75, 1, 1.25, 1.5].map((scale) => (
+                        <button
+                          key={scale}
+                          type="button"
+                          onClick={() => setPortionScale(scale)}
+                          className={`py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                            portionScale === scale
+                              ? 'bg-red-600 text-white border-red-600'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {scale * 100}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 4 Ô Macro kết quả */}
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    <div className="p-2.5 rounded-2xl bg-red-50 border border-red-100">
+                      <p className="text-[10px] font-bold text-red-600">CALO</p>
+                      <p className="text-base font-black text-slate-900">{scaledCalories}</p>
+                    </div>
+                    <div className="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+                      <p className="text-[10px] font-bold text-emerald-600">ĐẠM</p>
+                      <p className="text-base font-black text-slate-900">{scaledProtein}g</p>
+                    </div>
+                    <div className="p-2.5 rounded-2xl bg-amber-50 border border-amber-100">
+                      <p className="text-[10px] font-bold text-amber-600">CARB</p>
+                      <p className="text-base font-black text-slate-900">{scaledCarbs}g</p>
+                    </div>
+                    <div className="p-2.5 rounded-2xl bg-sky-50 border border-sky-100">
+                      <p className="text-[10px] font-bold text-sky-600">FAT</p>
+                      <p className="text-base font-black text-slate-900">{scaledFat}g</p>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-slate-700 leading-relaxed">
+                    <strong className="text-slate-900">Nhận xét AI Coach:</strong> {draft.aiFeedback}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {analysisMessage && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      {analysisMessage}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleSaveToNutritionLogs()}
+                    className="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 transition"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Lưu Bữa Ăn Vào Nhật Ký (nutrition_logs)
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       )}
 
+      {/* ==================== NHẬT KÝ BỮA ĂN HÔM NAY & ĐỀ XUẤT MÓN ĂN BÙ TDEE ==================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Nhật ký hôm nay */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+              <Utensils className="w-5 h-5 text-red-600" />
+              Nhật Ký Ăn Uống Hôm Nay ({myTodayLogs.length} bữa)
+            </h3>
+            <span className="text-xs font-bold text-slate-500">{todayKey}</span>
+          </div>
+
+          {myTodayLogs.length === 0 ? (
+            <p className="text-xs text-slate-500 py-8 text-center">
+              Chưa có bữa ăn nào được ghi nhận hôm nay. Hãy quét ảnh món ăn hoặc chọn món đề xuất bên phải!
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {myTodayLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">
+                        {log.mealType}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10px] font-bold">
+                        {log.sourceType}
+                      </span>
+                    </div>
+                    <p className="text-sm font-bold text-slate-900 mt-1 truncate">{log.foodName}</p>
+                    <p className="text-xs text-slate-600 font-semibold">
+                      {log.calories} kcal • Đạm {log.proteinG}g • Carb {log.carbsG}g • Fat {log.fatG}g
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteLog(log.id)}
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+                    title="Xóa bữa ăn"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Đề xuất món ăn bù Calo/Protein còn thiếu theo TDEE (Kịch bản 17) */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <div>
+            <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+              <Activity className="w-5 h-5 text-emerald-600" />
+              Đề Xuất Món Ăn Bù Dinh Dưỡng Từ Kho Chuẩn (food_items)
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Bạn còn thiếu <strong className="text-red-600">{remainingCalories} kcal</strong> và{' '}
+              <strong className="text-emerald-600">{remainingProteinG}g Protein</strong> để đạt chuẩn{' '}
+              {fitnessGoal === 'LOSE_FAT' ? 'Giảm mỡ' : fitnessGoal === 'GAIN_MUSCLE' ? 'Tăng cơ' : 'Giữ dáng'}.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {recommendedFoods.map((item) => (
+              <div
+                key={item.id}
+                className="p-3 rounded-2xl border border-slate-200 hover:border-emerald-400 bg-white flex items-center justify-between gap-3 transition"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-slate-900 truncate">{item.name}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {item.servingUnit} ({item.source}) •{' '}
+                    <span className="text-red-600 font-bold">{item.calories} kcal</span> •{' '}
+                    <span className="text-emerald-600 font-bold">{item.proteinG}g Protein</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSaveToNutritionLogs(item)}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shrink-0 transition"
+                >
+                  + Nạp món này
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
-

@@ -130,6 +130,21 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
       'AI Food Scanner & Thực đơn'
     ],
   },
+  {
+    id: 7,
+    name: 'Đặng Quốc Bảo',
+    email: 'basic@citygym.vn',
+    phone: '0966555444',
+    username: 'basic',
+    role: 'MEMBER',
+    status: 'ACTIVE',
+    createdAt: '2026-12-01',
+    department: 'Hội Viên Gói Cơ Bản (CityBasic 1 Tháng - Không AI)',
+    permissions: [
+      'Mã QR thẻ tập động 60s',
+      'Xem hồ sơ InBody cá nhân'
+    ],
+  },
 ];
 
 const SAMPLE_AUDIT_LOGS: AuditLog[] = [

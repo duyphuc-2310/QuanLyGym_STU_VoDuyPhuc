@@ -1,0 +1,302 @@
+@startuml
+!theme plain
+hide circle
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #EEF2FF
+  BorderColor #475569
+  ArrowColor #334155
+}
+
+title Hình 3.2.4.1: Sơ đồ cơ sở dữ liệu quan hệ vật lý (Database Diagram - 18 Bảng Chuẩn 3NF - CITYGYM v4)
+
+entity "users" as users {
+  * **id** : INT <<PK>>
+  --
+  * phone : VARCHAR(15) <<UQ>>
+  email : VARCHAR(120) <<UQ>>
+  * password_hash : VARCHAR(255)
+  * full_name : VARCHAR(100)
+  avatar_url : VARCHAR(255)
+  * role : ENUM('ADMIN','STAFF','PT','MEMBER')
+  * status : ENUM('ACTIVE','BLOCKED','PENDING')
+  * created_at : DATETIME
+  * updated_at : DATETIME
+}
+
+entity "member_profiles" as member_profiles {
+  * **user_id** : INT <<PK, FK>>
+  --
+  gender : VARCHAR(10)
+  date_of_birth : DATE
+  address : VARCHAR(255)
+  emergency_contact : VARCHAR(100)
+  * qr_secret : VARCHAR(100) <<UQ>>
+  * fitness_goal : ENUM('LOSE_FAT','GAIN_MUSCLE','MAINTAIN')
+  notes : TEXT
+}
+
+entity "pt_profiles" as pt_profiles {
+  * **user_id** : INT <<PK, FK>>
+  --
+  * specialty : VARCHAR(150)
+  bio : TEXT
+  * experience_years : INT
+  cert_names : VARCHAR(255)
+  * base_salary : DECIMAL(12,2)
+  * commission_rate : DECIMAL(5,2)
+  * rating_avg : DECIMAL(3,2)
+  * is_available : BOOLEAN
+}
+
+entity "leads" as leads {
+  * **id** : INT <<PK>>
+  --
+  * full_name : VARCHAR(100)
+  * phone : VARCHAR(15)
+  email : VARCHAR(120)
+  interest_service : VARCHAR(120)
+  goal : VARCHAR(100)
+  initial_bmi : DECIMAL(5,2)
+  initial_tdee : INT
+  * source : VARCHAR(50)
+  * status : ENUM('NEW','CONTACTED','TRIAL_BOOKED','TRIAL_CHECKED_IN','CONVERTED','LOST')
+  assigned_staff_id : INT <<FK>>
+  * created_at : DATETIME
+}
+
+entity "trial_bookings" as trial_bookings {
+  * **id** : INT <<PK>>
+  --
+  * lead_id : INT <<FK>>
+  * ticket_code : VARCHAR(30) <<UQ>>
+  * scheduled_date : DATE
+  time_slot : VARCHAR(30)
+  * status : ENUM('ISSUED','ATTENDED','EXPIRED','CANCELLED')
+  checked_in_at : DATETIME
+  * created_at : DATETIME
+}
+
+entity "packages" as packages {
+  * **id** : INT <<PK>>
+  --
+  * code : VARCHAR(30) <<UQ>>
+  * name : VARCHAR(120)
+  * package_type : ENUM('TIME_BASED','PT_SESSION','COMBO')
+  * duration_days : INT
+  * pt_sessions : INT
+  * price : DECIMAL(12,2)
+  * max_freeze_days : INT
+  * has_ai_nutrition : BOOLEAN
+  description : TEXT
+  * is_active : BOOLEAN
+}
+
+entity "memberships" as memberships {
+  * **id** : INT <<PK>>
+  --
+  * contract_code : VARCHAR(50) <<UQ>>
+  * member_id : INT <<FK>>
+  * package_id : INT <<FK>>
+  assigned_pt_id : INT <<FK>>
+  * start_date : DATE
+  * end_date : DATE
+  * remaining_sessions : INT
+  * status : ENUM('ACTIVE','FROZEN','EXPIRED','TRANSFERRED','ARCHIVED','CANCELLED')
+  * total_amount : DECIMAL(12,2)
+  * paid_amount : DECIMAL(12,2)
+  * created_by : INT <<FK>>
+}
+
+entity "membership_freezes" as membership_freezes {
+  * **id** : INT <<PK>>
+  --
+  * membership_id : INT <<FK>>
+  * freeze_start : DATE
+  * freeze_end : DATE
+  actual_unfreeze_date : DATE
+  * days_count : INT
+  reason : VARCHAR(255)
+  * approved_by : INT <<FK>>
+  * status : ENUM('ACTIVE','COMPLETED','CANCELLED')
+}
+
+entity "payments" as payments {
+  * **id** : INT <<PK>>
+  --
+  * membership_id : INT <<FK>>
+  * payment_code : VARCHAR(50) <<UQ>>
+  * amount : DECIMAL(12,2)
+  * payment_method : ENUM('CASH','VIETQR','BANK_TRANSFER','VNPAY_SANDBOX')
+  gateway_trans_id : VARCHAR(100)
+  * status : ENUM('PENDING','PAID','FAILED','REFUNDED')
+  paid_at : DATETIME
+  processed_by : INT <<FK>>
+}
+
+entity "check_ins" as check_ins {
+  * **id** : INT <<PK>>
+  --
+  member_id : INT <<FK>>
+  membership_id : INT <<FK>>
+  trial_booking_id : INT <<FK>>
+  * check_type : ENUM('MEMBER','TRIAL_GUEST')
+  * checkin_time : DATETIME
+  * status : ENUM('SUCCESS','DENIED')
+  deny_reason : VARCHAR(255)
+  * staff_id : INT <<FK>>
+}
+
+entity "pt_bookings" as pt_bookings {
+  * **id** : INT <<PK>>
+  --
+  * membership_id : INT <<FK>>
+  * member_id : INT <<FK>>
+  * pt_id : INT <<FK>>
+  * booking_date : DATE
+  * start_time : VARCHAR(10)
+  * end_time : VARCHAR(10)
+  * status : ENUM('PENDING_CONFIRM','CONFIRMED','COMPLETED','CANCELLED_ON_TIME','CANCELLED_LATE')
+  pt_note : TEXT
+  completed_at : DATETIME
+}
+
+entity "group_classes" as group_classes {
+  * **id** : INT <<PK>>
+  --
+  * class_name : VARCHAR(100)
+  * room_name : VARCHAR(50)
+  * pt_id : INT <<FK>>
+  * class_date : DATE
+  * start_time : VARCHAR(10)
+  * end_time : VARCHAR(10)
+  * max_capacity : INT
+  * enrolled_count : INT
+  * status : VARCHAR(30)
+}
+
+entity "body_metrics" as body_metrics {
+  * **id** : INT <<PK>>
+  --
+  * member_id : INT <<FK>>
+  pt_id : INT <<FK>>
+  * weight : DECIMAL(5,2)
+  * height : DECIMAL(5,2)
+  body_fat_pct : DECIMAL(5,2)
+  muscle_mass_kg : DECIMAL(5,2)
+  * bmi : DECIMAL(5,2)
+  * bmr : INT
+  * tdee : INT
+  * measured_at : DATETIME
+  recommendations : TEXT
+}
+
+entity "food_items" as food_items {
+  * **id** : INT <<PK>>
+  --
+  * name : VARCHAR(150)
+  * category : VARCHAR(50)
+  * serving_unit : VARCHAR(50)
+  * calories : DECIMAL(7,2)
+  * protein_g : DECIMAL(6,2)
+  * carbs_g : DECIMAL(6,2)
+  * fat_g : DECIMAL(6,2)
+  meal_tag : VARCHAR(60)
+  * source : VARCHAR(80)
+  * is_active : BOOLEAN
+}
+
+entity "nutrition_logs" as nutrition_logs {
+  * **id** : INT <<PK>>
+  --
+  * member_id : INT <<FK>>
+  food_item_id : INT <<FK>>
+  * meal_type : ENUM('BREAKFAST','LUNCH','DINNER','SNACK')
+  * food_name : VARCHAR(150)
+  detected_ingredients : TEXT
+  image_url : VARCHAR(255)
+  * calories : DECIMAL(7,2)
+  * protein_g : DECIMAL(6,2)
+  * carbs_g : DECIMAL(6,2)
+  * fat_g : DECIMAL(6,2)
+  ai_feedback : TEXT
+  * source_type : ENUM('AI_CAMERA','MANUAL_DB')
+  * logged_at : DATETIME
+}
+
+entity "exercises" as exercises {
+  * **id** : INT <<PK>>
+  --
+  external_id : VARCHAR(100) <<UQ>>
+  * name : VARCHAR(150)
+  * muscle_group : ENUM('CHEST','BACK','LEGS','SHOULDERS','ARMS','CORE_CARDIO')
+  equipment : VARCHAR(80)
+  * difficulty : ENUM('BEGINNER','INTERMEDIATE','ADVANCED')
+  instructions : TEXT
+  image_url : VARCHAR(255)
+  video_url : VARCHAR(255)
+  created_by : INT <<FK>>
+  * is_active : BOOLEAN
+}
+
+entity "workout_plans" as workout_plans {
+  * **id** : INT <<PK>>
+  --
+  * member_id : INT <<FK>>
+  * pt_id : INT <<FK>>
+  * title : VARCHAR(150)
+  goal : VARCHAR(100)
+  * start_date : DATE
+  end_date : DATE
+  * status : ENUM('ACTIVE','COMPLETED','ARCHIVED')
+  notes : TEXT
+  * created_at : DATETIME
+}
+
+entity "workout_plan_items" as workout_plan_items {
+  * **id** : INT <<PK>>
+  --
+  * plan_id : INT <<FK>>
+  * exercise_id : INT <<FK>>
+  * day_of_week : TINYINT
+  * order_index : INT
+  * sets : INT
+  * reps : VARCHAR(30)
+  target_weight_kg : DECIMAL(5,2)
+  * rest_seconds : INT
+  pt_instruction : VARCHAR(255)
+  * is_completed : BOOLEAN
+  completed_at : DATETIME
+}
+
+' Relationships (100% FK -> PK aligned with users(id) & 3NF Physical Schema)
+users ||--o| member_profiles : "1:0..1 hồ sơ HV"
+users ||--o| pt_profiles : "1:0..1 hồ sơ PT"
+users ||--o{ leads : "phụ trách"
+leads ||--o{ trial_bookings : "nhận vé E-Pass"
+
+packages ||--o{ memberships : "áp dụng gói"
+users ||--o{ memberships : "sở hữu / PT kèm"
+memberships ||--o{ membership_freezes : "bảo lưu"
+memberships ||--o{ payments : "thanh toán"
+memberships ||--o{ check_ins : "điểm danh"
+trial_bookings ||--o{ check_ins : "quét vé thử"
+memberships ||--o{ pt_bookings : "cấn trừ buổi"
+users ||--o{ pt_bookings : "HV đặt / PT dạy"
+users ||--o{ group_classes : "PT đứng lớp"
+
+users ||--o{ body_metrics : "đo InBody"
+users ||--o{ nutrition_logs : "ghi nhật ký ăn"
+food_items |o--o{ nutrition_logs : "đối chiếu chuẩn"
+
+users ||--o{ exercises : "thêm bài nội bộ"
+users ||--o{ workout_plans : "PT giao / HV nhận"
+workout_plans ||--o{ workout_plan_items : "gồm chi tiết ngày"
+exercises ||--o{ workout_plan_items : "tham chiếu bài tập"
+
+@enduml

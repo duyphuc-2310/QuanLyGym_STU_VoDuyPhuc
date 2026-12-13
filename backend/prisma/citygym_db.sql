@@ -1,5 +1,6 @@
 -- =========================================================
--- CITYGYM STU - MySQL Database Schema (Importable to phpMyAdmin)
+-- CITYGYM STU v4_CHUAN_DEV - MySQL 8.0 Database Schema (18 Core Tables, 3NF)
+-- Importable directly into phpMyAdmin / MySQL Workbench
 -- =========================================================
 
 CREATE DATABASE IF NOT EXISTS `citygym_db`
@@ -11,6 +12,11 @@ USE `citygym_db`;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `notifications`;
+DROP TABLE IF EXISTS `workout_plan_items`;
+DROP TABLE IF EXISTS `workout_plans`;
+DROP TABLE IF EXISTS `exercises`;
+DROP TABLE IF EXISTS `nutrition_logs`;
+DROP TABLE IF EXISTS `food_items`;
 DROP TABLE IF EXISTS `body_metrics`;
 DROP TABLE IF EXISTS `class_enrollments`;
 DROP TABLE IF EXISTS `group_classes`;
@@ -26,6 +32,7 @@ DROP TABLE IF EXISTS `pt_profiles`;
 DROP TABLE IF EXISTS `member_profiles`;
 DROP TABLE IF EXISTS `users`;
 
+-- 1. USERS
 CREATE TABLE `users` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `email` VARCHAR(120) NULL,
@@ -42,19 +49,22 @@ CREATE TABLE `users` (
   UNIQUE KEY `uq_users_phone` (`phone`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 2. MEMBER_PROFILES
 CREATE TABLE `member_profiles` (
   `user_id` INT NOT NULL,
   `gender` VARCHAR(10) NULL,
-  `dob` DATE NULL,
+  `date_of_birth` DATE NULL,
   `address` VARCHAR(255) NULL,
-  `emergency_contact` VARCHAR(50) NULL,
-  `qr_secret` VARCHAR(64) NOT NULL,
+  `emergency_contact` VARCHAR(100) NULL,
+  `qr_secret` VARCHAR(100) NOT NULL,
+  `fitness_goal` ENUM('LOSE_FAT', 'GAIN_MUSCLE', 'MAINTAIN') NOT NULL DEFAULT 'MAINTAIN',
   `notes` TEXT NULL,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `uq_member_profiles_qr_secret` (`qr_secret`),
   CONSTRAINT `fk_member_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 3. PT_PROFILES
 CREATE TABLE `pt_profiles` (
   `user_id` INT NOT NULL,
   `specialty` VARCHAR(150) NOT NULL,
@@ -62,21 +72,22 @@ CREATE TABLE `pt_profiles` (
   `experience_years` INT NOT NULL DEFAULT 1,
   `cert_names` VARCHAR(255) NULL,
   `base_salary` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  `commission_rate` DECIMAL(4,2) NOT NULL DEFAULT 0.20,
+  `commission_rate` DECIMAL(5,2) NOT NULL DEFAULT 0.20,
   `rating_avg` DECIMAL(3,2) NOT NULL DEFAULT 5.00,
   `is_available` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`user_id`),
   CONSTRAINT `fk_pt_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 4. LEADS
 CREATE TABLE `leads` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `full_name` VARCHAR(100) NOT NULL,
   `phone` VARCHAR(15) NOT NULL,
   `email` VARCHAR(120) NULL,
-  `interest_service` VARCHAR(50) NOT NULL DEFAULT 'gym',
+  `interest_service` VARCHAR(120) NOT NULL DEFAULT 'gym',
   `goal` VARCHAR(100) NULL,
-  `initial_bmi` DECIMAL(4,1) NULL,
+  `initial_bmi` DECIMAL(5,2) NULL,
   `initial_tdee` INT NULL,
   `source` VARCHAR(50) NOT NULL DEFAULT 'LANDING_PAGE',
   `status` ENUM('NEW', 'CONTACTED', 'TRIAL_BOOKED', 'TRIAL_CHECKED_IN', 'CONVERTED', 'LOST') NOT NULL DEFAULT 'NEW',
@@ -87,13 +98,14 @@ CREATE TABLE `leads` (
   CONSTRAINT `fk_leads_staff` FOREIGN KEY (`assigned_staff_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 5. TRIAL_BOOKINGS
 CREATE TABLE `trial_bookings` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `lead_id` INT NOT NULL,
   `ticket_code` VARCHAR(30) NOT NULL,
   `scheduled_date` DATE NOT NULL,
   `time_slot` VARCHAR(30) NOT NULL DEFAULT 'evening',
-  `status` VARCHAR(20) NOT NULL DEFAULT 'VALID',
+  `status` VARCHAR(30) NOT NULL DEFAULT 'ISSUED',
   `checked_in_at` DATETIME NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -101,6 +113,7 @@ CREATE TABLE `trial_bookings` (
   CONSTRAINT `fk_trial_bookings_lead` FOREIGN KEY (`lead_id`) REFERENCES `leads` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 6. PACKAGES
 CREATE TABLE `packages` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `code` VARCHAR(30) NOT NULL,
@@ -110,6 +123,7 @@ CREATE TABLE `packages` (
   `pt_sessions` INT NOT NULL DEFAULT 0,
   `price` DECIMAL(12,2) NOT NULL,
   `max_freeze_days` INT NOT NULL DEFAULT 0,
+  `has_ai_nutrition` TINYINT(1) NOT NULL DEFAULT 0,
   `description` TEXT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -117,6 +131,7 @@ CREATE TABLE `packages` (
   UNIQUE KEY `uq_packages_code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 7. MEMBERSHIPS
 CREATE TABLE `memberships` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `contract_code` VARCHAR(50) NOT NULL,
@@ -126,7 +141,7 @@ CREATE TABLE `memberships` (
   `start_date` DATE NOT NULL,
   `end_date` DATE NOT NULL,
   `remaining_sessions` INT NOT NULL DEFAULT 0,
-  `status` ENUM('ACTIVE', 'FROZEN', 'EXPIRED', 'TRANSFERRED', 'CANCELLED') NOT NULL DEFAULT 'ACTIVE',
+  `status` ENUM('ACTIVE', 'FROZEN', 'EXPIRED', 'TRANSFERRED', 'ARCHIVED', 'CANCELLED') NOT NULL DEFAULT 'ACTIVE',
   `total_amount` DECIMAL(12,2) NOT NULL,
   `paid_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   `created_by` INT NOT NULL,
@@ -142,6 +157,7 @@ CREATE TABLE `memberships` (
   CONSTRAINT `fk_memberships_staff` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 8. MEMBERSHIP_FREEZES
 CREATE TABLE `membership_freezes` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `membership_id` INT NOT NULL,
@@ -158,24 +174,26 @@ CREATE TABLE `membership_freezes` (
   CONSTRAINT `fk_freezes_approver` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 9. PAYMENTS
 CREATE TABLE `payments` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `membership_id` INT NOT NULL,
   `payment_code` VARCHAR(50) NOT NULL,
   `amount` DECIMAL(12,2) NOT NULL,
-  `payment_method` ENUM('CASH', 'VIETQR', 'BANK_TRANSFER', 'VNPAY_SANDBOX') NOT NULL DEFAULT 'CASH',
+  `payment_method` ENUM('CASH', 'VIETQR', 'BANK_TRANSFER', 'VNPAY_SANDBOX') NOT NULL DEFAULT 'VIETQR',
   `gateway_trans_id` VARCHAR(100) NULL,
   `status` ENUM('PENDING', 'PAID', 'FAILED', 'REFUNDED') NOT NULL DEFAULT 'PENDING',
   `paid_at` DATETIME NULL,
   `note` VARCHAR(255) NULL,
-  `processed_by` INT NOT NULL,
+  `processed_by` INT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_payments_payment_code` (`payment_code`),
   CONSTRAINT `fk_payments_membership` FOREIGN KEY (`membership_id`) REFERENCES `memberships` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_payments_processor` FOREIGN KEY (`processed_by`) REFERENCES `users` (`id`)
+  CONSTRAINT `fk_payments_processor` FOREIGN KEY (`processed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 10. CHECK_INS
 CREATE TABLE `check_ins` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `member_id` INT NULL,
@@ -194,6 +212,7 @@ CREATE TABLE `check_ins` (
   CONSTRAINT `fk_checkins_staff` FOREIGN KEY (`staff_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 11. PT_BOOKINGS
 CREATE TABLE `pt_bookings` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `membership_id` INT NOT NULL,
@@ -202,7 +221,7 @@ CREATE TABLE `pt_bookings` (
   `booking_date` DATE NOT NULL,
   `start_time` VARCHAR(10) NOT NULL,
   `end_time` VARCHAR(10) NOT NULL,
-  `status` ENUM('SCHEDULED', 'COMPLETED', 'CANCELLED_ON_TIME', 'CANCELLED_LATE', 'NO_SHOW') NOT NULL DEFAULT 'SCHEDULED',
+  `status` ENUM('PENDING_CONFIRM', 'CONFIRMED', 'SCHEDULED', 'COMPLETED', 'CANCELLED_ON_TIME', 'CANCELLED_LATE', 'NO_SHOW') NOT NULL DEFAULT 'PENDING_CONFIRM',
   `pt_note` TEXT NULL,
   `completed_at` DATETIME NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -213,6 +232,7 @@ CREATE TABLE `pt_bookings` (
   CONSTRAINT `fk_pt_bookings_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 12. GROUP_CLASSES
 CREATE TABLE `group_classes` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `class_name` VARCHAR(100) NOT NULL,
@@ -223,7 +243,7 @@ CREATE TABLE `group_classes` (
   `end_time` VARCHAR(10) NOT NULL,
   `max_capacity` INT NOT NULL DEFAULT 25,
   `enrolled_count` INT NOT NULL DEFAULT 0,
-  `status` VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+  `status` VARCHAR(30) NOT NULL DEFAULT 'OPEN',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_group_classes_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -242,15 +262,16 @@ CREATE TABLE `class_enrollments` (
   CONSTRAINT `fk_enrollments_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 13. BODY_METRICS
 CREATE TABLE `body_metrics` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `member_id` INT NOT NULL,
   `pt_id` INT NULL,
   `weight` DECIMAL(5,2) NOT NULL,
   `height` DECIMAL(5,2) NOT NULL,
-  `body_fat_pct` DECIMAL(4,1) NULL,
+  `body_fat_pct` DECIMAL(5,2) NULL,
   `muscle_mass_kg` DECIMAL(5,2) NULL,
-  `bmi` DECIMAL(4,1) NOT NULL,
+  `bmi` DECIMAL(5,2) NOT NULL,
   `bmr` INT NOT NULL,
   `tdee` INT NOT NULL,
   `recommendations` TEXT NULL,
@@ -259,6 +280,103 @@ CREATE TABLE `body_metrics` (
   KEY `idx_body_metrics_member_date` (`member_id`, `measured_at`),
   CONSTRAINT `fk_body_metrics_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_body_metrics_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. FOOD_ITEMS (Kho thực phẩm & món ăn chuẩn - Viện Dinh dưỡng QG & USDA)
+CREATE TABLE `food_items` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(150) NOT NULL,
+  `category` VARCHAR(50) NOT NULL,
+  `serving_unit` VARCHAR(50) NOT NULL DEFAULT '100g',
+  `calories` DECIMAL(7,2) NOT NULL DEFAULT 0.00,
+  `protein_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `carbs_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `fat_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `meal_tag` VARCHAR(60) NULL,
+  `source` VARCHAR(80) NOT NULL DEFAULT 'VDD_VN',
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `idx_food_items_category` (`category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. NUTRITION_LOGS (Nhật ký dinh dưỡng AI Camera Gemini Vision & Kho chuẩn)
+CREATE TABLE `nutrition_logs` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `member_id` INT NOT NULL,
+  `food_item_id` INT NULL,
+  `meal_type` ENUM('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK') NOT NULL DEFAULT 'LUNCH',
+  `food_name` VARCHAR(150) NOT NULL,
+  `detected_ingredients` TEXT NULL,
+  `image_url` VARCHAR(255) NULL,
+  `calories` DECIMAL(7,2) NOT NULL DEFAULT 0.00,
+  `protein_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `carbs_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `fat_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `ai_feedback` TEXT NULL,
+  `source_type` ENUM('AI_CAMERA', 'MANUAL_DB') NOT NULL DEFAULT 'AI_CAMERA',
+  `logged_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_nutrition_logs_member_date` (`member_id`, `logged_at`),
+  CONSTRAINT `fk_nutrition_logs_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_nutrition_logs_food` FOREIGN KEY (`food_item_id`) REFERENCES `food_items` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. EXERCISES (Kho bài tập chuẩn từ Free Exercise DB GitHub & Nội bộ)
+CREATE TABLE `exercises` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `external_id` VARCHAR(100) NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `muscle_group` ENUM('CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'CORE_CARDIO') NOT NULL DEFAULT 'CHEST',
+  `equipment` VARCHAR(80) NULL,
+  `difficulty` ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED') NOT NULL DEFAULT 'BEGINNER',
+  `instructions` TEXT NULL,
+  `image_url` VARCHAR(255) NULL,
+  `video_url` VARCHAR(255) NULL,
+  `created_by` INT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_exercises_external_id` (`external_id`),
+  KEY `idx_exercises_muscle_group` (`muscle_group`),
+  CONSTRAINT `fk_exercises_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 17. WORKOUT_PLANS (Giáo án luyện tập cá nhân hóa do PT giao)
+CREATE TABLE `workout_plans` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `member_id` INT NOT NULL,
+  `pt_id` INT NOT NULL,
+  `title` VARCHAR(150) NOT NULL,
+  `goal` VARCHAR(100) NULL,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NULL,
+  `status` ENUM('ACTIVE', 'COMPLETED', 'ARCHIVED') NOT NULL DEFAULT 'ACTIVE',
+  `notes` TEXT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_workout_plans_member_status` (`member_id`, `status`),
+  KEY `idx_workout_plans_pt` (`pt_id`),
+  CONSTRAINT `fk_workout_plans_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_workout_plans_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 18. WORKOUT_PLAN_ITEMS (Chi tiết bài tập theo ngày & thông số cá nhân hóa)
+CREATE TABLE `workout_plan_items` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `plan_id` INT NOT NULL,
+  `exercise_id` INT NOT NULL,
+  `day_of_week` TINYINT NOT NULL DEFAULT 2,
+  `order_index` INT NOT NULL DEFAULT 1,
+  `sets` INT NOT NULL DEFAULT 3,
+  `reps` VARCHAR(30) NOT NULL DEFAULT '10-12',
+  `target_weight_kg` DECIMAL(5,2) NULL,
+  `rest_seconds` INT NOT NULL DEFAULT 60,
+  `pt_instruction` VARCHAR(255) NULL,
+  `is_completed` TINYINT(1) NOT NULL DEFAULT 0,
+  `completed_at` DATETIME NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_workout_plan_items_day` (`plan_id`, `day_of_week`),
+  CONSTRAINT `fk_workout_items_plan` FOREIGN KEY (`plan_id`) REFERENCES `workout_plans` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_workout_items_exercise` FOREIGN KEY (`exercise_id`) REFERENCES `exercises` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `notifications` (

@@ -1,6 +1,14 @@
-// CITYGYM - System Type Definitions (TypeScript)
+// CITYGYM - System Type Definitions (TypeScript - Chuẩn v4_CHUAN_DEV 18 Bảng & 9 Enums)
 
 export type UserRole = 'GUEST' | 'RECEPTION' | 'TRAINER' | 'MEMBER' | 'ADMIN';
+
+export type FitnessGoal = 'LOSE_FAT' | 'GAIN_MUSCLE' | 'MAINTAIN';
+export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK';
+export type NutritionSourceType = 'AI_CAMERA' | 'MANUAL_DB';
+export type MuscleGroup = 'CHEST' | 'BACK' | 'LEGS' | 'SHOULDERS' | 'ARMS' | 'CORE_CARDIO';
+export type ExerciseDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+export type WorkoutPlanStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
+export type PackageTypeEnum = 'TIME_BASED' | 'PT_SESSION' | 'COMBO';
 
 export interface User {
   id: number;
@@ -12,16 +20,19 @@ export interface User {
   department?: string;
   age?: number;
   username?: string;
+  fitnessGoal?: FitnessGoal;
 }
 
-export type PortalType = 
-  | 'landing' 
-  | 'checkin' 
-  | 'memberships' 
-  | 'leads' 
-  | 'member_portal' 
+export type PortalType =
+  | 'landing'
+  | 'checkin'
+  | 'memberships'
+  | 'leads'
+  | 'member_portal'
+  | 'workouts'
   | 'nutrition'
-  | 'pt_portal' 
+  | 'pt_portal'
+  | 'catalog'
   | 'analytics'
   | 'users';
 
@@ -37,9 +48,10 @@ export interface SystemAccount {
   permissions: string[];
   age?: number;
   username?: string;
+  password?: string;
 }
 
-export type MembershipStatus = 'ACTIVE' | 'FROZEN' | 'EXPIRED' | 'ARCHIVED' | 'CANCELLED';
+export type MembershipStatus = 'ACTIVE' | 'FROZEN' | 'EXPIRED' | 'TRANSFERRED' | 'ARCHIVED' | 'CANCELLED';
 
 export interface Membership {
   id: number;
@@ -47,6 +59,7 @@ export interface Membership {
   memberName: string;
   memberPhone: string;
   memberEmail?: string;
+  packageCode?: string;
   packageName: string;
   packagePrice: number;
   startDate: string;
@@ -56,6 +69,8 @@ export interface Membership {
   status: MembershipStatus;
   maxFreezeDays: number;
   frozenDaysUsed: number;
+  hasAiNutrition?: boolean;
+  fitnessGoal?: FitnessGoal;
   assignedPtName?: string;
   archivedAt?: string;
   archiveReason?: string;
@@ -73,7 +88,13 @@ export interface RenewalNotice {
   sentAt: string;
 }
 
-export type LeadStatus = 'NEW' | 'CONTACTED' | 'TRIAL_CHECKED_IN' | 'PAID_PENDING_APPROVAL' | 'CONVERTED' | 'CANCELLED';
+export type LeadStatus =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'TRIAL_CHECKED_IN'
+  | 'PAID_PENDING_APPROVAL'
+  | 'CONVERTED'
+  | 'CANCELLED';
 
 export interface Lead {
   id: number;
@@ -106,7 +127,15 @@ export interface CheckInLog {
   contractCode?: string;
 }
 
-export type BookingStatus = 'PENDING_CONFIRM' | 'CONFIRMED' | 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type BookingStatus =
+  | 'PENDING_CONFIRM'
+  | 'CONFIRMED'
+  | 'SCHEDULED'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'CANCELLED_ON_TIME'
+  | 'CANCELLED_LATE'
+  | 'NO_SHOW';
 
 export interface PtBooking {
   id: number;
@@ -131,6 +160,8 @@ export interface CoachNote {
 
 export interface InBodyMetric {
   id: number;
+  memberName?: string;
+  memberPhone?: string;
   date: string;
   weight: number; // kg
   height: number; // cm
@@ -138,34 +169,129 @@ export interface InBodyMetric {
   muscleMass: number; // kg
   visceralFat: number; // level 1-12
   bmr: number; // kcal
+  tdee?: number; // kcal
   bmi: number;
+  recommendations?: string;
 }
 
 export interface GymPackage {
   id: number;
+  code: string;
   name: string;
+  packageType: PackageTypeEnum;
   price: number;
+  durationDays: number;
   durationMonths: number;
   ptSessions: number;
   maxFreezeDays: number;
+  hasAiNutrition: boolean;
+  isActive: boolean;
+  description?: string;
   features: string[];
   isPopular?: boolean;
 }
 
-// ==================== SMART NUTRITION & AI FOOD SCANNER TYPES ====================
+// ==================== BẢNG 14 & 15: FOOD_ITEMS & NUTRITION_LOGS ====================
+
+export interface StandardFoodItem {
+  id: number;
+  name: string;
+  category: 'TINH_BOT' | 'DAM' | 'CHAT_BEO' | 'RAU_CU' | 'MON_VIET';
+  servingUnit: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  mealTag: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'POST_WORKOUT';
+  source: 'VDD_VN' | 'USDA' | 'ADMIN';
+  isActive: boolean;
+}
+
+export interface NutritionLogEntry {
+  id: number;
+  memberName: string;
+  memberPhone: string;
+  foodItemId?: number | null;
+  mealType: MealType;
+  foodName: string;
+  detectedIngredients: string[];
+  imageUrl?: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  aiFeedback?: string;
+  sourceType: NutritionSourceType;
+  loggedAt: string; // ISO string
+  dateKey: string;  // YYYY-MM-DD
+}
+
+// ==================== BẢNG 16, 17, 18: EXERCISES, WORKOUT_PLANS, WORKOUT_PLAN_ITEMS ====================
+
+export interface ExerciseItem {
+  id: number;
+  externalId?: string | null;
+  name: string;
+  muscleGroup: MuscleGroup;
+  equipment: string;
+  difficulty: ExerciseDifficulty;
+  instructions: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  createdBy?: string;
+  isActive: boolean;
+}
+
+export interface WorkoutPlanItemEntry {
+  id: number;
+  planId: number;
+  exerciseId: number;
+  exerciseName: string;
+  muscleGroup: MuscleGroup;
+  equipment: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  instructions?: string;
+  dayOfWeek: number; // 2 = Thứ 2 ... 7 = Thứ 7, 8 = Chủ Nhật
+  orderIndex: number;
+  sets: number;
+  reps: string;
+  targetWeightKg?: number | null;
+  restSeconds: number;
+  ptInstruction?: string;
+  isCompleted: boolean;
+  completedAt?: string | null;
+}
+
+export interface WorkoutPlanEntry {
+  id: number;
+  memberName: string;
+  memberPhone: string;
+  ptName: string;
+  title: string;
+  goal: string;
+  startDate: string;
+  endDate?: string;
+  status: WorkoutPlanStatus;
+  notes?: string;
+  createdAt: string;
+  items: WorkoutPlanItemEntry[];
+}
+
+// ==================== LEGACY & HELPER UI TYPES ====================
 
 export interface FoodNutritionItem {
   id: string;
   foodName: string;
   portionGrams: number;
-  calories: number; // kcal
-  protein: number; // grams
-  carbs: number; // grams
-  fat: number; // grams
-  fiber?: number; // grams
-  sodium?: number; // mg
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number;
+  sodium?: number;
   imageUrl: string;
-  healthScore: number; // 1 - 10
+  healthScore: number;
   tags: string[];
   analysisNotes: string;
   coachAdvice: string;
@@ -185,7 +311,7 @@ export interface MealRecommendation {
 }
 
 export interface DailyMealPlan {
-  goal: 'LOSE_FAT' | 'GAIN_MUSCLE' | 'MAINTAIN';
+  goal: FitnessGoal;
   targetCalories: number;
   targetProtein: number;
   targetCarbs: number;
@@ -194,12 +320,16 @@ export interface DailyMealPlan {
   meals: MealRecommendation[];
 }
 
-// ==================== ZALO ZNS & NOTIFICATION TYPES ====================
 export interface ZaloZnsMessage {
   id: string;
   recipientName: string;
   recipientPhone: string;
-  templateType: 'TRIAL_EPASS' | 'CONTRACT_ACTIVATED' | 'PT_REMINDER' | 'ACCOUNT_CREDENTIALS' | 'RENEWAL_REMINDER';
+  templateType:
+    | 'TRIAL_EPASS'
+    | 'CONTRACT_ACTIVATED'
+    | 'PT_REMINDER'
+    | 'ACCOUNT_CREDENTIALS'
+    | 'RENEWAL_REMINDER';
   ticketCode?: string;
   contractCode?: string;
   branchName?: string;
@@ -211,7 +341,6 @@ export interface ZaloZnsMessage {
   customData?: Record<string, string>;
 }
 
-// ==================== SYSTEM AUDIT LOG TYPES ====================
 export interface AuditLog {
   id: number;
   timestamp: string;
@@ -223,7 +352,6 @@ export interface AuditLog {
   severity: 'INFO' | 'SUCCESS' | 'WARNING' | 'DANGER';
 }
 
-// ==================== INBODY PROGRESSION RECORD ====================
 export interface InBodyHistoricalRecord {
   date: string;
   monthLabel: string;

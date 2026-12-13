@@ -8,7 +8,7 @@ datasource db {
 }
 
 // ---------------------------------------------------------
-// ENUMS
+// ENUMS (09 Bộ Hằng Số Trạng Thái Chuẩn v4_CHUAN_DEV)
 // ---------------------------------------------------------
 
 enum Role {
@@ -24,6 +24,12 @@ enum UserStatus {
   PENDING
 }
 
+enum FitnessGoal {
+  LOSE_FAT
+  GAIN_MUSCLE
+  MAINTAIN
+}
+
 enum PackageType {
   TIME_BASED
   PT_SESSION
@@ -35,6 +41,7 @@ enum MembershipStatus {
   FROZEN
   EXPIRED
   TRANSFERRED
+  ARCHIVED
   CANCELLED
 }
 
@@ -69,6 +76,8 @@ enum CheckinStatus {
 }
 
 enum BookingStatus {
+  PENDING_CONFIRM
+  CONFIRMED
   SCHEDULED
   COMPLETED
   CANCELLED_ON_TIME
@@ -85,21 +94,55 @@ enum LeadStatus {
   LOST
 }
 
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum NutritionSourceType {
+  AI_CAMERA
+  MANUAL_DB
+}
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  LEGS
+  SHOULDERS
+  ARMS
+  CORE_CARDIO
+}
+
+enum ExerciseDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum WorkoutPlanStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
 // ---------------------------------------------------------
-// MODELS
+// MODELS (18 Bảng Nghiệp Vụ Chuẩn 3NF + Bảng Tiện Ích)
 // ---------------------------------------------------------
 
+// 1. USERS
 model User {
-  id            Int         @id @default(autoincrement())
-  email         String?     @unique @db.VarChar(120)
-  phone         String      @unique @db.VarChar(15)
-  passwordHash  String      @map("password_hash") @db.VarChar(255)
-  fullName      String      @map("full_name") @db.VarChar(100)
-  avatarUrl     String?     @map("avatar_url") @db.VarChar(255)
-  role          Role        @default(MEMBER)
-  status        UserStatus  @default(ACTIVE)
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
+  id           Int        @id @default(autoincrement())
+  email        String?    @unique @db.VarChar(120)
+  phone        String     @unique @db.VarChar(15)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  fullName     String     @map("full_name") @db.VarChar(100)
+  avatarUrl    String?    @map("avatar_url") @db.VarChar(255)
+  role         Role       @default(MEMBER)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
 
   // Relationships
   memberProfile      MemberProfile?
@@ -118,49 +161,57 @@ model User {
   studentMetrics     BodyMetric[]       @relation("StudentMetrics")
   measuredMetrics    BodyMetric[]       @relation("TrainerMetrics")
   assignedLeads      Lead[]             @relation("AssignedStaffLeads")
+  nutritionLogs      NutritionLog[]     @relation("MemberNutritionLogs")
+  createdExercises   Exercise[]         @relation("CreatorExercises")
+  memberWorkoutPlans WorkoutPlan[]      @relation("MemberWorkoutPlans")
+  ptWorkoutPlans     WorkoutPlan[]      @relation("PTWorkoutPlans")
   notifications      Notification[]
 
   @@map("users")
 }
 
+// 2. MEMBER_PROFILES
 model MemberProfile {
-  userId           Int      @id @map("user_id")
-  gender           String?  @db.VarChar(10) // 'male', 'female', 'other'
-  dob              DateTime? @db.Date
-  address          String?  @db.VarChar(255)
-  emergencyContact String?  @map("emergency_contact") @db.VarChar(50)
-  qrSecret         String   @unique @default(uuid()) @map("qr_secret") @db.VarChar(64)
-  notes            String?  @db.Text
+  userId           Int         @id @map("user_id")
+  gender           String?     @db.VarChar(10)
+  dob              DateTime?   @map("date_of_birth") @db.Date
+  address          String?     @db.VarChar(255)
+  emergencyContact String?     @map("emergency_contact") @db.VarChar(100)
+  qrSecret         String      @unique @default(uuid()) @map("qr_secret") @db.VarChar(100)
+  fitnessGoal      FitnessGoal @default(MAINTAIN) @map("fitness_goal")
+  notes            String?     @db.Text
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("member_profiles")
 }
 
+// 3. PT_PROFILES
 model PTProfile {
-  userId          Int      @id @map("user_id")
-  specialty       String   @db.VarChar(150)
-  bio             String?  @db.Text
-  experienceYears Int      @default(1) @map("experience_years")
-  certNames       String?  @map("cert_names") @db.VarChar(255) // NASM-CPT, ACE, etc.
-  baseSalary      Decimal  @default(0.00) @map("base_salary") @db.Decimal(12, 2)
-  commissionRate  Decimal  @default(0.20) @map("commission_rate") @db.Decimal(4, 2) // 20%
-  ratingAvg       Decimal  @default(5.0) @map("rating_avg") @db.Decimal(3, 2)
-  isAvailable     Boolean  @default(true) @map("is_available")
+  userId          Int     @id @map("user_id")
+  specialty       String  @db.VarChar(150)
+  bio             String? @db.Text
+  experienceYears Int     @default(1) @map("experience_years")
+  certNames       String? @map("cert_names") @db.VarChar(255)
+  baseSalary      Decimal @default(0.00) @map("base_salary") @db.Decimal(12, 2)
+  commissionRate  Decimal @default(0.20) @map("commission_rate") @db.Decimal(5, 2)
+  ratingAvg       Decimal @default(5.0) @map("rating_avg") @db.Decimal(3, 2)
+  isAvailable     Boolean @default(true) @map("is_available")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("pt_profiles")
 }
 
+// 4. LEADS
 model Lead {
   id              Int        @id @default(autoincrement())
   fullName        String     @map("full_name") @db.VarChar(100)
   phone           String     @db.VarChar(15)
   email           String?    @db.VarChar(120)
-  interestService String     @default("gym") @map("interest_service") @db.VarChar(50)
+  interestService String     @default("gym") @map("interest_service") @db.VarChar(120)
   goal            String?    @db.VarChar(100)
-  initialBmi      Decimal?   @map("initial_bmi") @db.Decimal(4, 1)
+  initialBmi      Decimal?   @map("initial_bmi") @db.Decimal(5, 2)
   initialTdee     Int?       @map("initial_tdee")
   source          String     @default("LANDING_PAGE") @db.VarChar(50)
   status          LeadStatus @default(NEW)
@@ -174,13 +225,14 @@ model Lead {
   @@map("leads")
 }
 
+// 5. TRIAL_BOOKINGS
 model TrialBooking {
   id            Int       @id @default(autoincrement())
   leadId        Int       @map("lead_id")
   ticketCode    String    @unique @map("ticket_code") @db.VarChar(30)
   scheduledDate DateTime  @map("scheduled_date") @db.Date
   timeSlot      String    @default("evening") @map("time_slot") @db.VarChar(30)
-  status        String    @default("VALID") @db.VarChar(20) // VALID, CHECKED_IN, EXPIRED
+  status        String    @default("ISSUED") @db.VarChar(30) // ISSUED, ATTENDED, EXPIRED, CANCELLED
   checkedInAt   DateTime? @map("checked_in_at")
   createdAt     DateTime  @default(now()) @map("created_at")
 
@@ -190,24 +242,27 @@ model TrialBooking {
   @@map("trial_bookings")
 }
 
+// 6. PACKAGES
 model Package {
-  id            Int         @id @default(autoincrement())
-  code          String      @unique @db.VarChar(30)
-  name          String      @db.VarChar(120)
-  packageType   PackageType @default(TIME_BASED) @map("package_type")
-  durationDays  Int         @default(30) @map("duration_days")
-  ptSessions    Int         @default(0) @map("pt_sessions")
-  price         Decimal     @db.Decimal(12, 2)
-  maxFreezeDays Int         @default(0) @map("max_freeze_days")
-  description   String?     @db.Text
-  isActive      Boolean     @default(true) @map("is_active")
-  createdAt     DateTime    @default(now()) @map("created_at")
+  id             Int         @id @default(autoincrement())
+  code           String      @unique @db.VarChar(30)
+  name           String      @db.VarChar(120)
+  packageType    PackageType @default(TIME_BASED) @map("package_type")
+  durationDays   Int         @default(30) @map("duration_days")
+  ptSessions     Int         @default(0) @map("pt_sessions")
+  price          Decimal     @db.Decimal(12, 2)
+  maxFreezeDays  Int         @default(0) @map("max_freeze_days")
+  hasAiNutrition Boolean     @default(false) @map("has_ai_nutrition")
+  description    String?     @db.Text
+  isActive       Boolean     @default(true) @map("is_active")
+  createdAt      DateTime    @default(now()) @map("created_at")
 
   memberships Membership[]
 
   @@map("packages")
 }
 
+// 7. MEMBERSHIPS
 model Membership {
   id                Int              @id @default(autoincrement())
   contractCode      String           @unique @map("contract_code") @db.VarChar(50)
@@ -239,6 +294,7 @@ model Membership {
   @@map("memberships")
 }
 
+// 8. MEMBERSHIP_FREEZES
 model MembershipFreeze {
   id                 Int          @id @default(autoincrement())
   membershipId       Int          @map("membership_id")
@@ -257,25 +313,27 @@ model MembershipFreeze {
   @@map("membership_freezes")
 }
 
+// 9. PAYMENTS
 model Payment {
   id             Int           @id @default(autoincrement())
   membershipId   Int           @map("membership_id")
   paymentCode    String        @unique @map("payment_code") @db.VarChar(50)
   amount         Decimal       @db.Decimal(12, 2)
-  paymentMethod  PaymentMethod @default(CASH) @map("payment_method")
+  paymentMethod  PaymentMethod @default(VIETQR) @map("payment_method")
   gatewayTransId String?       @map("gateway_trans_id") @db.VarChar(100)
   status         PaymentStatus @default(PENDING)
   paidAt         DateTime?     @map("paid_at")
   note           String?       @db.VarChar(255)
-  processedBy    Int           @map("processed_by")
+  processedBy    Int?          @map("processed_by")
   createdAt      DateTime      @default(now()) @map("created_at")
 
   membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
-  processor  User       @relation("StaffPayments", fields: [processedBy], references: [id])
+  processor  User?      @relation("StaffPayments", fields: [processedBy], references: [id])
 
   @@map("payments")
 }
 
+// 10. CHECK_INS
 model CheckIn {
   id             Int           @id @default(autoincrement())
   memberId       Int?          @map("member_id")
@@ -296,15 +354,16 @@ model CheckIn {
   @@map("check_ins")
 }
 
+// 11. PT_BOOKINGS
 model PTBooking {
   id           Int           @id @default(autoincrement())
   membershipId Int           @map("membership_id")
   memberId     Int           @map("member_id")
   ptId         Int           @map("pt_id")
   bookingDate  DateTime      @map("booking_date") @db.Date
-  startTime    String        @map("start_time") @db.VarChar(10) // '18:00'
-  endTime      String        @map("end_time") @db.VarChar(10)   // '19:00'
-  status       BookingStatus @default(SCHEDULED)
+  startTime    String        @map("start_time") @db.VarChar(10)
+  endTime      String        @map("end_time") @db.VarChar(10)
+  status       BookingStatus @default(PENDING_CONFIRM)
   ptNote       String?       @map("pt_note") @db.Text
   completedAt  DateTime?     @map("completed_at")
   createdAt    DateTime      @default(now()) @map("created_at")
@@ -317,6 +376,7 @@ model PTBooking {
   @@map("pt_bookings")
 }
 
+// 12. GROUP_CLASSES
 model GroupClass {
   id            Int      @id @default(autoincrement())
   className     String   @map("class_name") @db.VarChar(100)
@@ -327,7 +387,7 @@ model GroupClass {
   endTime       String   @map("end_time") @db.VarChar(10)
   maxCapacity   Int      @default(25) @map("max_capacity")
   enrolledCount Int      @default(0) @map("enrolled_count")
-  status        String   @default("OPEN") @db.VarChar(20)
+  status        String   @default("OPEN") @db.VarChar(30)
 
   trainer     User              @relation("TrainerGroupClasses", fields: [ptId], references: [id])
   enrollments ClassEnrollment[]
@@ -351,15 +411,16 @@ model ClassEnrollment {
   @@map("class_enrollments")
 }
 
+// 13. BODY_METRICS
 model BodyMetric {
   id              Int      @id @default(autoincrement())
   memberId        Int      @map("member_id")
   ptId            Int?     @map("pt_id")
-  weight          Decimal  @db.Decimal(5, 2) // kg
-  height          Decimal  @db.Decimal(5, 2) // cm
-  bodyFatPct      Decimal? @map("body_fat_pct") @db.Decimal(4, 1) // %
-  muscleMassKg    Decimal? @map("muscle_mass_kg") @db.Decimal(5, 2) // kg
-  bmi             Decimal  @db.Decimal(4, 1)
+  weight          Decimal  @db.Decimal(5, 2)
+  height          Decimal  @db.Decimal(5, 2)
+  bodyFatPct      Decimal? @map("body_fat_pct") @db.Decimal(5, 2)
+  muscleMassKg    Decimal? @map("muscle_mass_kg") @db.Decimal(5, 2)
+  bmi             Decimal  @db.Decimal(5, 2)
   bmr             Int
   tdee            Int
   recommendations String?  @db.Text
@@ -370,6 +431,115 @@ model BodyMetric {
 
   @@index([memberId, measuredAt])
   @@map("body_metrics")
+}
+
+// 14. FOOD_ITEMS (Kho thực phẩm & món ăn chuẩn - Viện Dinh dưỡng Quốc gia & USDA)
+model FoodItem {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(150)
+  category    String   @db.VarChar(50) // TINH_BOT, DAM, CHAT_BEO, RAU_CU, MON_VIET
+  servingUnit String   @default("100g") @map("serving_unit") @db.VarChar(50)
+  calories    Decimal  @default(0.00) @db.Decimal(7, 2)
+  proteinG    Decimal  @default(0.00) @map("protein_g") @db.Decimal(6, 2)
+  carbsG      Decimal  @default(0.00) @map("carbs_g") @db.Decimal(6, 2)
+  fatG        Decimal  @default(0.00) @map("fat_g") @db.Decimal(6, 2)
+  mealTag     String?  @map("meal_tag") @db.VarChar(60) // BREAKFAST, LUNCH, DINNER, SNACK, POST_WORKOUT
+  source      String   @default("VDD_VN") @db.VarChar(80) // VDD_VN, USDA, ADMIN
+  isActive    Boolean  @default(true) @map("is_active")
+
+  nutritionLogs NutritionLog[]
+
+  @@index([category])
+  @@map("food_items")
+}
+
+// 15. NUTRITION_LOGS (Nhật ký dinh dưỡng AI Camera Gemini Vision & Kho chuẩn)
+model NutritionLog {
+  id                  Int                 @id @default(autoincrement())
+  memberId            Int                 @map("member_id")
+  foodItemId          Int?                @map("food_item_id")
+  mealType            MealType            @default(LUNCH) @map("meal_type")
+  foodName            String              @map("food_name") @db.VarChar(150)
+  detectedIngredients String?             @map("detected_ingredients") @db.Text
+  imageUrl            String?             @map("image_url") @db.VarChar(255)
+  calories            Decimal             @default(0.00) @db.Decimal(7, 2)
+  proteinG            Decimal             @default(0.00) @map("protein_g") @db.Decimal(6, 2)
+  carbsG              Decimal             @default(0.00) @map("carbs_g") @db.Decimal(6, 2)
+  fatG                Decimal             @default(0.00) @map("fat_g") @db.Decimal(6, 2)
+  aiFeedback          String?             @map("ai_feedback") @db.Text
+  sourceType          NutritionSourceType @default(AI_CAMERA) @map("source_type")
+  loggedAt            DateTime            @default(now()) @map("logged_at")
+
+  member   User      @relation("MemberNutritionLogs", fields: [memberId], references: [id], onDelete: Cascade)
+  foodItem FoodItem? @relation(fields: [foodItemId], references: [id], onDelete: SetNull)
+
+  @@index([memberId, loggedAt])
+  @@map("nutrition_logs")
+}
+
+// 16. EXERCISES (Kho bài tập chuẩn từ Free Exercise DB GitHub & Nội bộ)
+model Exercise {
+  id           Int                @id @default(autoincrement())
+  externalId   String?            @unique @map("external_id") @db.VarChar(100)
+  name         String             @db.VarChar(150)
+  muscleGroup  MuscleGroup        @default(CHEST) @map("muscle_group")
+  equipment    String?            @db.VarChar(80)
+  difficulty   ExerciseDifficulty @default(BEGINNER)
+  instructions String?            @db.Text
+  imageUrl     String?            @map("image_url") @db.VarChar(255)
+  videoUrl     String?            @map("video_url") @db.VarChar(255)
+  createdBy    Int?               @map("created_by")
+  isActive     Boolean            @default(true) @map("is_active")
+
+  creator          User?             @relation("CreatorExercises", fields: [createdBy], references: [id], onDelete: SetNull)
+  workoutPlanItems WorkoutPlanItem[]
+
+  @@index([muscleGroup])
+  @@map("exercises")
+}
+
+// 17. WORKOUT_PLANS (Giáo án luyện tập cá nhân hóa do PT giao cho từng học viên)
+model WorkoutPlan {
+  id        Int               @id @default(autoincrement())
+  memberId  Int               @map("member_id")
+  ptId      Int               @map("pt_id")
+  title     String            @db.VarChar(150)
+  goal      String?           @db.VarChar(100)
+  startDate DateTime          @map("start_date") @db.Date
+  endDate   DateTime?         @map("end_date") @db.Date
+  status    WorkoutPlanStatus @default(ACTIVE)
+  notes     String?           @db.Text
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  member User              @relation("MemberWorkoutPlans", fields: [memberId], references: [id], onDelete: Cascade)
+  pt     User              @relation("PTWorkoutPlans", fields: [ptId], references: [id])
+  items  WorkoutPlanItem[]
+
+  @@index([memberId, status])
+  @@index([ptId])
+  @@map("workout_plans")
+}
+
+// 18. WORKOUT_PLAN_ITEMS (Chi tiết bài tập theo ngày & thông số cá nhân hóa)
+model WorkoutPlanItem {
+  id             Int       @id @default(autoincrement())
+  planId         Int       @map("plan_id")
+  exerciseId     Int       @map("exercise_id")
+  dayOfWeek      Int       @default(2) @map("day_of_week") @db.TinyInt // 2=Thứ 2 ... 8=Chủ Nhật
+  orderIndex     Int       @default(1) @map("order_index")
+  sets           Int       @default(3)
+  reps           String    @default("10-12") @db.VarChar(30)
+  targetWeightKg Decimal?  @map("target_weight_kg") @db.Decimal(5, 2)
+  restSeconds    Int       @default(60) @map("rest_seconds")
+  ptInstruction  String?   @map("pt_instruction") @db.VarChar(255)
+  isCompleted    Boolean   @default(false) @map("is_completed")
+  completedAt    DateTime? @map("completed_at")
+
+  plan     WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  exercise Exercise    @relation(fields: [exerciseId], references: [id])
+
+  @@index([planId, dayOfWeek])
+  @@map("workout_plan_items")
 }
 
 model Notification {
@@ -384,4 +554,3 @@ model Notification {
 
   @@map("notifications")
 }
-

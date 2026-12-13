@@ -17,6 +17,9 @@ import bookingsRoutes from './modules/bookings/bookings.routes.js';
 import metricsRoutes from './modules/metrics/metrics.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
 import paymentsRoutes from './modules/payments/payments.routes.js';
+import nutritionRoutes from './modules/nutrition/nutrition.routes.js';
+import exercisesRoutes from './modules/exercises/exercises.routes.js';
+import workoutsRoutes from './modules/workouts/workouts.routes.js';
 
 dotenv.config();
 
@@ -28,19 +31,19 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 // Khởi tạo Socket.io
 initSocket(server, FRONTEND_URL);
 
-// Middlewares
+// Middlewares (Hỗ trợ payload 15MB cho ảnh chụp món ăn từ Camera)
 app.use(cors({
-  origin: [FRONTEND_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin: [FRONTEND_URL, 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000'],
   credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 // Health Check API
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'online',
-    system: 'CITYGYM Management API',
+    system: 'CITYGYM Management API v4 (18 Tables + Gemini Vision + Free Exercise DB)',
     time: new Date().toISOString(),
   });
 });
@@ -55,13 +58,15 @@ app.use('/api/bookings', bookingsRoutes);
 app.use('/api/metrics', metricsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/payments', paymentsRoutes);
+app.use('/api/nutrition', nutritionRoutes);
+app.use('/api/exercises', exercisesRoutes);
+app.use('/api/workouts', workoutsRoutes);
 
 // Error Middleware
 app.use(errorHandler);
 
 // Khởi động máy chủ & Cron Jobs
 server.listen(PORT, () => {
-  console.log(`🚀 [CITYGYM Backend API] Server đang chạy tại: http://localhost:${PORT}`);
+  console.log(`🚀 [CITYGYM Backend API v4] Server đang chạy tại: http://localhost:${PORT}`);
   startCronJobs();
 });
-
