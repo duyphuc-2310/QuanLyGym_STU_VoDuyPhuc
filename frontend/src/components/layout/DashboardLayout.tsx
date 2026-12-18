@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   QrCode, CreditCard, Users, Dumbbell, ShieldCheck, 
   BarChart3, LogOut, Home, ChevronRight, Sparkles, KeyRound,
-  Menu, X, PanelLeftClose, PanelLeftOpen, Database, ClipboardList
+  Menu, X, PanelLeftClose, PanelLeftOpen, Database, ClipboardList, Briefcase
 } from 'lucide-react';
 import { PortalType, User as UserType } from '../../types';
 
@@ -46,6 +46,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       icon: KeyRound,
       allowedRoles: ['ADMIN'],
       badge: 'Admin',
+    },
+    {
+      id: 'pt_hr',
+      label: 'Nhân Sự PT & Bảng Lương',
+      icon: Briefcase,
+      allowedRoles: ['ADMIN'],
+      badge: 'HR',
     },
     {
       id: 'catalog',

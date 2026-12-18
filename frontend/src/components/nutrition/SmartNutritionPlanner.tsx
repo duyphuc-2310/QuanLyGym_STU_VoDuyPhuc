@@ -991,30 +991,62 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
               {myTodayLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">
-                        {log.mealType}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10px] font-bold">
-                        {log.sourceType}
-                      </span>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-bold">
+                          {log.mealType}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10px] font-bold">
+                          {log.sourceType}
+                        </span>
+                        {log.ptFeedback && (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                            ✓ Đã Có Góp Ý PT
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-bold text-slate-900 mt-1 truncate">{log.foodName}</p>
+                      <p className="text-xs text-slate-600 font-semibold">
+                        {log.calories} kcal • Đạm {log.proteinG}g • Carb {log.carbsG}g • Fat {log.fatG}g
+                      </p>
                     </div>
-                    <p className="text-sm font-bold text-slate-900 mt-1 truncate">{log.foodName}</p>
-                    <p className="text-xs text-slate-600 font-semibold">
-                      {log.calories} kcal • Đạm {log.proteinG}g • Carb {log.carbsG}g • Fat {log.fatG}g
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLog(log.id)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+                      title="Xóa bữa ăn"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteLog(log.id)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
-                    title="Xóa bữa ăn"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+
+                  {log.aiFeedback && (
+                    <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-slate-700">
+                      <strong className="text-amber-900">🤖 Nhận xét AI Gemini:</strong> {log.aiFeedback}
+                    </div>
+                  )}
+
+                  {log.ptFeedback && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950">
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <strong className="text-emerald-800">
+                          💪 Góp ý khẩu phần từ {log.reviewedByPtName || 'HLV PT phụ trách'}:
+                        </strong>
+                        {log.reviewedAt && (
+                          <span className="text-[10px] text-emerald-700">
+                            {new Date(log.reviewedAt).toLocaleTimeString('vi-VN', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="leading-relaxed font-medium">{log.ptFeedback}</p>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

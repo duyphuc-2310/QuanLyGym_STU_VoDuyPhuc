@@ -9,6 +9,9 @@ export type MuscleGroup = 'CHEST' | 'BACK' | 'LEGS' | 'SHOULDERS' | 'ARMS' | 'CO
 export type ExerciseDifficulty = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type WorkoutPlanStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 export type PackageTypeEnum = 'TIME_BASED' | 'PT_SESSION' | 'COMBO';
+export type ScheduleType = 'WORK_SHIFT' | 'BUSY_BLOCK' | 'LEAVE_REQUEST';
+export type ScheduleStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type PayrollStatus = 'DRAFT' | 'APPROVED' | 'PAID';
 
 export interface User {
   id: number;
@@ -32,6 +35,7 @@ export type PortalType =
   | 'workouts'
   | 'nutrition'
   | 'pt_portal'
+  | 'pt_hr'
   | 'catalog'
   | 'analytics'
   | 'users';
@@ -221,9 +225,70 @@ export interface NutritionLogEntry {
   carbsG: number;
   fatG: number;
   aiFeedback?: string;
+  reviewedByPtName?: string | null;
+  ptFeedback?: string | null;
+  reviewedAt?: string | null;
   sourceType: NutritionSourceType;
   loggedAt: string; // ISO string
   dateKey: string;  // YYYY-MM-DD
+}
+
+// ==================== BẢNG 19, 20, 21: PT_SCHEDULES, PT_REVIEWS, PT_PAYROLLS ====================
+
+export interface PtProfileConfig {
+  ptName: string;
+  ptEmail: string;
+  ptPhone: string;
+  specialty: string;
+  certNames: string;
+  baseSalary: number;
+  commissionPerSession: number;
+  ratingAvg: number;
+  totalReviews: number;
+  isAvailable: boolean;
+}
+
+export interface PtScheduleEntry {
+  id: number;
+  ptName: string;
+  scheduleType: ScheduleType;
+  dayOfWeek?: number | null;     // 2..8 cho WORK_SHIFT
+  specificDate?: string | null;  // YYYY-MM-DD cho BUSY_BLOCK / LEAVE_REQUEST
+  startTime: string;             // '08:00'
+  endTime: string;               // '17:00'
+  reason?: string;
+  status: ScheduleStatus;
+  approvedBy?: string | null;
+  createdAt: string;
+}
+
+export interface PtReviewEntry {
+  id: number;
+  bookingId: number;
+  memberName: string;
+  memberPhone: string;
+  ptName: string;
+  rating: number; // 1..5
+  comment: string;
+  createdAt: string;
+}
+
+export interface PtPayrollEntry {
+  id: number;
+  ptName: string;
+  monthYear: string; // 'YYYY-MM'
+  completedSessions: number;
+  baseSalary: number;
+  commissionRate: number;
+  commissionAmount: number;
+  bonusAmount: number;
+  deductionAmount: number;
+  totalPay: number;
+  ratingAvgSnapshot: number;
+  status: PayrollStatus;
+  approvedBy?: string | null;
+  paidAt?: string | null;
+  createdAt: string;
 }
 
 // ==================== BẢNG 16, 17, 18: EXERCISES, WORKOUT_PLANS, WORKOUT_PLAN_ITEMS ====================

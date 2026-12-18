@@ -37,9 +37,14 @@ export type SyncEventType =
   | 'FOOD_UPSERT'
   | 'NUTRITION_LOG_UPSERT'
   | 'NUTRITION_LOG_DELETE'
+  | 'NUTRITION_PT_FEEDBACK'
   | 'EXERCISE_UPSERT'
   | 'WORKOUT_PLAN_UPSERT'
-  | 'WORKOUT_ITEM_TOGGLE';
+  | 'WORKOUT_ITEM_TOGGLE'
+  | 'PT_PROFILE_UPSERT'
+  | 'PT_SCHEDULE_UPSERT'
+  | 'PT_REVIEW_ADD'
+  | 'PT_PAYROLL_UPSERT';
 
 export interface SyncMessage {
   senderId: string;
@@ -63,7 +68,7 @@ export const publishSyncEvent = (type: SyncEventType, payload: any) => {
       bc.postMessage(msg);
       bc.close();
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // 2. Cross-device internet real-time sync (Phone <-> Laptop)
   try {
@@ -71,8 +76,8 @@ export const publishSyncEvent = (type: SyncEventType, payload: any) => {
       method: 'POST',
       body: JSON.stringify(msg),
       keepalive: true,
-    }).catch(() => {});
-  } catch (e) {}
+    }).catch(() => { });
+  } catch (e) { }
 };
 
 export const subscribeSyncEvents = (
@@ -103,7 +108,7 @@ export const subscribeSyncEvents = (
         if (ev.data) handleIncoming(ev.data as SyncMessage);
       };
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // 2. SSE Cross-Device listener
   try {
@@ -120,7 +125,7 @@ export const subscribeSyncEvents = (
         if (envelope.event !== 'message' || !envelope.message) return;
         const parsed = JSON.parse(envelope.message) as SyncMessage;
         handleIncoming(parsed);
-      } catch (e) {}
+      } catch (e) { }
     };
   } catch (e) {
     if (onStatusChange) onStatusChange(false);

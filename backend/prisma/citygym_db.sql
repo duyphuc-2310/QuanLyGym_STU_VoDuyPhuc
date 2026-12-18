@@ -1,5 +1,5 @@
 -- =========================================================
--- CITYGYM STU v4_CHUAN_DEV - MySQL 8.0 Database Schema (18 Core Tables, 3NF)
+-- CITYGYM STU Hoan_Chinh-v3 - MySQL 8.0 Database Schema (21 Core Tables, 3NF)
 -- Importable directly into phpMyAdmin / MySQL Workbench
 -- =========================================================
 
@@ -12,6 +12,9 @@ USE `citygym_db`;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS `notifications`;
+DROP TABLE IF EXISTS `pt_payrolls`;
+DROP TABLE IF EXISTS `pt_reviews`;
+DROP TABLE IF EXISTS `pt_schedules`;
 DROP TABLE IF EXISTS `workout_plan_items`;
 DROP TABLE IF EXISTS `workout_plans`;
 DROP TABLE IF EXISTS `exercises`;
@@ -71,9 +74,10 @@ CREATE TABLE `pt_profiles` (
   `bio` TEXT NULL,
   `experience_years` INT NOT NULL DEFAULT 1,
   `cert_names` VARCHAR(255) NULL,
-  `base_salary` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  `commission_rate` DECIMAL(5,2) NOT NULL DEFAULT 0.20,
+  `base_salary` DECIMAL(12,2) NOT NULL DEFAULT 6000000.00,
+  `commission_rate` DECIMAL(12,2) NOT NULL DEFAULT 150000.00,
   `rating_avg` DECIMAL(3,2) NOT NULL DEFAULT 5.00,
+  `total_reviews` INT NOT NULL DEFAULT 0,
   `is_available` TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`user_id`),
   CONSTRAINT `fk_pt_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
@@ -313,11 +317,15 @@ CREATE TABLE `nutrition_logs` (
   `carbs_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `fat_g` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `ai_feedback` TEXT NULL,
+  `reviewed_by_pt_id` INT NULL,
+  `pt_feedback` TEXT NULL,
+  `reviewed_at` DATETIME NULL,
   `source_type` ENUM('AI_CAMERA', 'MANUAL_DB') NOT NULL DEFAULT 'AI_CAMERA',
   `logged_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_nutrition_logs_member_date` (`member_id`, `logged_at`),
   CONSTRAINT `fk_nutrition_logs_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_nutrition_logs_pt` FOREIGN KEY (`reviewed_by_pt_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_nutrition_logs_food` FOREIGN KEY (`food_item_id`) REFERENCES `food_items` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -377,6 +385,65 @@ CREATE TABLE `workout_plan_items` (
   KEY `idx_workout_plan_items_day` (`plan_id`, `day_of_week`),
   CONSTRAINT `fk_workout_items_plan` FOREIGN KEY (`plan_id`) REFERENCES `workout_plans` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_workout_items_exercise` FOREIGN KEY (`exercise_id`) REFERENCES `exercises` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 19. PT_SCHEDULES (Ca làm việc tuần, Báo bận & Đơn xin nghỉ phép PT - UC-13)
+CREATE TABLE `pt_schedules` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `pt_id` INT NOT NULL,
+  `schedule_type` ENUM('WORK_SHIFT', 'BUSY_BLOCK', 'LEAVE_REQUEST') NOT NULL DEFAULT 'WORK_SHIFT',
+  `day_of_week` TINYINT NULL,
+  `specific_date` DATE NULL,
+  `start_time` VARCHAR(10) NOT NULL,
+  `end_time` VARCHAR(10) NOT NULL,
+  `reason` VARCHAR(255) NULL,
+  `status` ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
+  `approved_by` INT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_pt_schedules_pt_type_status` (`pt_id`, `schedule_type`, `status`),
+  KEY `idx_pt_schedules_pt_date` (`pt_id`, `specific_date`),
+  CONSTRAINT `fk_pt_schedules_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pt_schedules_approver` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 20. PT_REVIEWS (Đánh giá chất lượng PT 1-5 sao sau buổi tập COMPLETED - UC-14)
+CREATE TABLE `pt_reviews` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `booking_id` INT NOT NULL,
+  `member_id` INT NOT NULL,
+  `pt_id` INT NOT NULL,
+  `rating` TINYINT NOT NULL DEFAULT 5 CHECK (`rating` BETWEEN 1 AND 5),
+  `comment` TEXT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pt_reviews_booking_id` (`booking_id`),
+  KEY `idx_pt_reviews_pt_created` (`pt_id`, `created_at`),
+  CONSTRAINT `fk_pt_reviews_booking` FOREIGN KEY (`booking_id`) REFERENCES `pt_bookings` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pt_reviews_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pt_reviews_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 21. PT_PAYROLLS (Tổng hợp công dạy, Hoa hồng & Chốt bảng lương tháng PT - UC-15)
+CREATE TABLE `pt_payrolls` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `pt_id` INT NOT NULL,
+  `month_year` VARCHAR(7) NOT NULL,
+  `completed_sessions` INT NOT NULL DEFAULT 0,
+  `base_salary` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `commission_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `bonus_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `deduction_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `total_pay` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `status` ENUM('DRAFT', 'APPROVED', 'PAID') NOT NULL DEFAULT 'DRAFT',
+  `approved_by` INT NULL,
+  `paid_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pt_payrolls_pt_month` (`pt_id`, `month_year`),
+  KEY `idx_pt_payrolls_month_status` (`month_year`, `status`),
+  CONSTRAINT `fk_pt_payrolls_pt` FOREIGN KEY (`pt_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pt_payrolls_approver` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `notifications` (

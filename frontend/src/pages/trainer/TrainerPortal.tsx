@@ -2,12 +2,30 @@ import React, { useState } from 'react';
 import { 
   UserCheck, Calendar, Clock, CheckCircle2, Award, 
   Activity, Dumbbell, DollarSign, User, ChevronRight, ChevronLeft, Sparkles,
-  Phone, PlusCircle, Shield, MessageSquare, Send, X, ClipboardList
+  Phone, PlusCircle, Shield, MessageSquare, Send, X, ClipboardList, Utensils, Star, CalendarOff
 } from 'lucide-react';
-import { PtBooking, InBodyMetric, Membership, CoachNote, ExerciseItem, WorkoutPlanEntry } from '../../types';
+import {
+  PtBooking, InBodyMetric, Membership, CoachNote, ExerciseItem, WorkoutPlanEntry,
+  NutritionLogEntry, PtProfileConfig, PtScheduleEntry, PtReviewEntry, PtPayrollEntry
+} from '../../types';
 import { InBodyModal } from '../../components/modals/InBodyModal';
 import { TrainerWorkoutBuilder } from '../../components/trainer/TrainerWorkoutBuilder';
-import { INITIAL_EXERCISES, INITIAL_WORKOUT_PLANS } from '../../data/v4SeedData';
+import {
+  TrainerScheduleLeaveView,
+  TrainerNutritionFeedbackView,
+  TrainerPayrollAndReviewsView,
+} from '../../components/trainer/TrainerHrAndNutritionTabs';
+import {
+  INITIAL_EXERCISES,
+  INITIAL_WORKOUT_PLANS,
+  INITIAL_NUTRITION_LOGS,
+  INITIAL_PT_PROFILES,
+  INITIAL_PT_SCHEDULES,
+  INITIAL_PT_REVIEWS,
+  INITIAL_PT_PAYROLLS,
+} from '../../data/v4SeedData';
+
+type TrainerSubTab = 'SCHEDULE' | 'WORKOUT_BUILDER' | 'LEAVE_REQUESTS' | 'NUTRITION_FEEDBACK' | 'PAYROLL_REVIEWS';
 
 interface TrainerPortalProps {
   currentTrainerName?: string;
@@ -25,7 +43,14 @@ interface TrainerPortalProps {
   workoutPlans?: WorkoutPlanEntry[];
   onSaveWorkoutPlan?: (plan: WorkoutPlanEntry) => void;
   onAddCustomExercise?: (exercise: ExerciseItem) => void;
-  initialSubTab?: 'SCHEDULE' | 'WORKOUT_BUILDER';
+  nutritionLogs?: NutritionLogEntry[];
+  onSubmitPtNutritionFeedback?: (logId: number, ptName: string, feedback: string) => void;
+  ptProfiles?: PtProfileConfig[];
+  ptSchedules?: PtScheduleEntry[];
+  onSubmitScheduleRequest?: (req: PtScheduleEntry) => void;
+  ptReviews?: PtReviewEntry[];
+  ptPayrolls?: PtPayrollEntry[];
+  initialSubTab?: TrainerSubTab;
 }
 
 export const TrainerPortal: React.FC<TrainerPortalProps> = ({
@@ -44,9 +69,16 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   workoutPlans = INITIAL_WORKOUT_PLANS,
   onSaveWorkoutPlan,
   onAddCustomExercise,
+  nutritionLogs = INITIAL_NUTRITION_LOGS,
+  onSubmitPtNutritionFeedback,
+  ptProfiles = INITIAL_PT_PROFILES,
+  ptSchedules = INITIAL_PT_SCHEDULES,
+  onSubmitScheduleRequest,
+  ptReviews = INITIAL_PT_REVIEWS,
+  ptPayrolls = INITIAL_PT_PAYROLLS,
   initialSubTab = 'SCHEDULE',
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'SCHEDULE' | 'WORKOUT_BUILDER'>(initialSubTab);
+  const [activeSubTab, setActiveSubTab] = useState<TrainerSubTab>(initialSubTab);
   const [builderMemberPhone, setBuilderMemberPhone] = useState<string | undefined>(undefined);
   const [isInBodyModalOpen, setIsInBodyModalOpen] = useState(false);
   const [selectedMemberName, setSelectedMemberName] = useState('');
@@ -199,11 +231,11 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
 
         {/* Realtime Commission Card & Sub-tab Switcher */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex bg-slate-100 p-1.5 rounded-2xl">
+          <div className="inline-flex flex-wrap bg-slate-100 p-1.5 rounded-2xl gap-1">
             <button
               type="button"
               onClick={() => setActiveSubTab('SCHEDULE')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
                 activeSubTab === 'SCHEDULE' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -213,14 +245,50 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
             <button
               type="button"
               onClick={() => setActiveSubTab('WORKOUT_BUILDER')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
                 activeSubTab === 'WORKOUT_BUILDER'
                   ? 'bg-city-red text-white shadow'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <ClipboardList className="w-3.5 h-3.5" />
-              Giáo Án Học Viên (GitHub DB)
+              Giáo Án (GitHub)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('LEAVE_REQUESTS')}
+              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+                activeSubTab === 'LEAVE_REQUESTS'
+                  ? 'bg-slate-900 text-white shadow'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CalendarOff className="w-3.5 h-3.5" />
+              Ca Làm & Nghỉ Phép
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('NUTRITION_FEEDBACK')}
+              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+                activeSubTab === 'NUTRITION_FEEDBACK'
+                  ? 'bg-emerald-600 text-white shadow'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Utensils className="w-3.5 h-3.5" />
+              Dinh Dưỡng Học Viên
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('PAYROLL_REVIEWS')}
+              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
+                activeSubTab === 'PAYROLL_REVIEWS'
+                  ? 'bg-amber-600 text-white shadow'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Star className="w-3.5 h-3.5" />
+              Sao & Phiếu Lương
             </button>
           </div>
 
@@ -252,6 +320,33 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
           onAddCustomExercise={(ex) => {
             if (onAddCustomExercise) onAddCustomExercise(ex);
           }}
+        />
+      ) : activeSubTab === 'LEAVE_REQUESTS' ? (
+        <TrainerScheduleLeaveView
+          trainerName={`${cleanTrainerName} (PT)`}
+          isAdminView={currentTrainerRole === 'ADMIN'}
+          ptSchedules={ptSchedules}
+          trainerBookings={trainerBookings}
+          onSubmitScheduleRequest={(req) => {
+            if (onSubmitScheduleRequest) onSubmitScheduleRequest(req);
+          }}
+        />
+      ) : activeSubTab === 'NUTRITION_FEEDBACK' ? (
+        <TrainerNutritionFeedbackView
+          trainerName={`${cleanTrainerName} (PT)`}
+          assignedMembers={assignedMembers}
+          nutritionLogs={nutritionLogs}
+          onSubmitPtNutritionFeedback={(logId, ptName, fb) => {
+            if (onSubmitPtNutritionFeedback) onSubmitPtNutritionFeedback(logId, ptName, fb);
+          }}
+        />
+      ) : activeSubTab === 'PAYROLL_REVIEWS' ? (
+        <TrainerPayrollAndReviewsView
+          trainerName={`${cleanTrainerName} (PT)`}
+          isAdminView={currentTrainerRole === 'ADMIN'}
+          ptProfiles={ptProfiles}
+          ptReviews={ptReviews}
+          ptPayrolls={ptPayrolls}
         />
       ) : (
         <>

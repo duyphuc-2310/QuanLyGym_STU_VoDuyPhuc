@@ -20,6 +20,9 @@ import paymentsRoutes from './modules/payments/payments.routes.js';
 import nutritionRoutes from './modules/nutrition/nutrition.routes.js';
 import exercisesRoutes from './modules/exercises/exercises.routes.js';
 import workoutsRoutes from './modules/workouts/workouts.routes.js';
+import ptSchedulesRoutes from './modules/pt-schedules/ptSchedules.routes.js';
+import ptReviewsRoutes from './modules/pt-reviews/ptReviews.routes.js';
+import ptPayrollsRoutes from './modules/pt-payrolls/ptPayrolls.routes.js';
 
 dotenv.config();
 
@@ -43,7 +46,7 @@ app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'online',
-    system: 'CITYGYM Management API v4 (18 Tables + Gemini Vision + Free Exercise DB)',
+    system: 'CITYGYM Management API Hoan_Chinh-v3 (21 Tables + 11 Enums + Gemini Vision + PT HR & Payroll)',
     time: new Date().toISOString(),
   });
 });
@@ -61,6 +64,9 @@ app.use('/api/payments', paymentsRoutes);
 app.use('/api/nutrition', nutritionRoutes);
 app.use('/api/exercises', exercisesRoutes);
 app.use('/api/workouts', workoutsRoutes);
+app.use('/api/pt-schedules', ptSchedulesRoutes);
+app.use('/api/pt-reviews', ptReviewsRoutes);
+app.use('/api/pt-payrolls', ptPayrollsRoutes);
 
 // Error Middleware
 app.use(errorHandler);

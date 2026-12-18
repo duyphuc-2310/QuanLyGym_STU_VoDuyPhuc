@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { 
   User, UserRole, PortalType, Membership, Lead, 
   CheckInLog, PtBooking, InBodyMetric, SystemAccount, ZaloZnsMessage, CoachNote, RenewalNotice,
-  GymPackage, StandardFoodItem, NutritionLogEntry, ExerciseItem, WorkoutPlanEntry
+  GymPackage, StandardFoodItem, NutritionLogEntry, ExerciseItem, WorkoutPlanEntry,
+  PtProfileConfig, PtScheduleEntry, PtReviewEntry, PtPayrollEntry
 } from './types';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { LandingPage } from './pages/public/LandingPage';
@@ -14,6 +15,7 @@ import { TrainerPortal } from './pages/trainer/TrainerPortal';
 import { AnalyticsDashboard } from './pages/admin/AnalyticsDashboard';
 import { AccountManagement, INITIAL_ACCOUNTS } from './pages/admin/AccountManagement';
 import { AdminCatalogManager } from './pages/admin/AdminCatalogManager';
+import { AdminPtHrPayroll } from './pages/admin/AdminPtHrPayroll';
 import { SmartNutritionPlanner } from './components/nutrition/SmartNutritionPlanner';
 import { MemberWorkoutView } from './components/member/MemberWorkoutView';
 import { CityAICoachModal } from './components/ai/CityAICoachModal';
@@ -27,6 +29,11 @@ import {
   INITIAL_NUTRITION_LOGS,
   INITIAL_EXERCISES,
   INITIAL_WORKOUT_PLANS,
+  INITIAL_PT_PROFILES,
+  INITIAL_PT_SCHEDULES,
+  INITIAL_PT_REVIEWS,
+  INITIAL_PT_PAYROLLS,
+  normalizePtCleanName,
 } from './data/v4SeedData';
 
 // Dữ liệu ban đầu mặc định cho hệ thống (Khi chưa có cache trong localStorage)
@@ -358,6 +365,39 @@ export default function App() {
     return INITIAL_WORKOUT_PLANS;
   });
 
+  // ==================== 3 BẢNG QUẢN TRỊ NHÂN SỰ PT (BẢNG 19, 20, 21 - Hoan_Chinh-v3) ====================
+  const [ptProfiles, setPtProfiles] = useState<PtProfileConfig[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_pt_profiles_v3');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_PT_PROFILES;
+  });
+
+  const [ptSchedules, setPtSchedules] = useState<PtScheduleEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_pt_schedules_v3');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_PT_SCHEDULES;
+  });
+
+  const [ptReviews, setPtReviews] = useState<PtReviewEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_pt_reviews_v3');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_PT_REVIEWS;
+  });
+
+  const [ptPayrolls, setPtPayrolls] = useState<PtPayrollEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem('citygym_pt_payrolls_v3');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return INITIAL_PT_PAYROLLS;
+  });
+
   // TỰ ĐỘNG LƯU VÀO LOCALSTORAGE
   useEffect(() => {
     try {
@@ -430,6 +470,30 @@ export default function App() {
       localStorage.setItem('citygym_workout_plans_v4', JSON.stringify(workoutPlans));
     } catch (e) {}
   }, [workoutPlans]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_pt_profiles_v3', JSON.stringify(ptProfiles));
+    } catch (e) {}
+  }, [ptProfiles]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_pt_schedules_v3', JSON.stringify(ptSchedules));
+    } catch (e) {}
+  }, [ptSchedules]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_pt_reviews_v3', JSON.stringify(ptReviews));
+    } catch (e) {}
+  }, [ptReviews]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('citygym_pt_payrolls_v3', JSON.stringify(ptPayrolls));
+    } catch (e) {}
+  }, [ptPayrolls]);
 
   useEffect(() => {
     try {
@@ -696,6 +760,65 @@ export default function App() {
           if (logId) {
             setNutritionLogs((prev) => prev.filter((l) => l.id !== logId));
           }
+          break;
+        }
+        case 'NUTRITION_PT_FEEDBACK': {
+          const { logId, ptName, feedback, reviewedAt } = msg.payload || {};
+          if (logId) {
+            setNutritionLogs((prev) =>
+              prev.map((l) =>
+                l.id === logId
+                  ? { ...l, reviewedByPtName: ptName, ptFeedback: feedback, reviewedAt }
+                  : l
+              )
+            );
+          }
+          break;
+        }
+        case 'PT_PROFILE_UPSERT': {
+          const prof = msg.payload as PtProfileConfig;
+          setPtProfiles((prev) => {
+            const idx = prev.findIndex(
+              (p) => normalizePtCleanName(p.ptName) === normalizePtCleanName(prof.ptName)
+            );
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = prof;
+              return copy;
+            }
+            return [...prev, prof];
+          });
+          break;
+        }
+        case 'PT_SCHEDULE_UPSERT': {
+          const sched = msg.payload as PtScheduleEntry;
+          setPtSchedules((prev) => {
+            const idx = prev.findIndex((s) => s.id === sched.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = sched;
+              return copy;
+            }
+            return [sched, ...prev];
+          });
+          break;
+        }
+        case 'PT_REVIEW_ADD': {
+          const rev = msg.payload as PtReviewEntry;
+          setPtReviews((prev) => (prev.some((r) => r.bookingId === rev.bookingId) ? prev : [rev, ...prev]));
+          break;
+        }
+        case 'PT_PAYROLL_UPSERT': {
+          const pay = msg.payload as PtPayrollEntry;
+          setPtPayrolls((prev) => {
+            const idx = prev.findIndex((p) => p.id === pay.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = pay;
+              return copy;
+            }
+            return [pay, ...prev];
+          });
           break;
         }
         case 'EXERCISE_UPSERT': {
@@ -1565,6 +1688,93 @@ export default function App() {
     publishSyncEvent('NUTRITION_LOG_DELETE', { logId });
   };
 
+  // UC-11 Bước 8 & Kịch bản 21: PT góp ý dinh dưỡng trên nutrition_logs
+  const handlePtNutritionFeedback = (logId: number, ptName: string, feedback: string) => {
+    const reviewedAt = new Date().toISOString();
+    setNutritionLogs((prev) =>
+      prev.map((l) =>
+        l.id === logId ? { ...l, reviewedByPtName: ptName, ptFeedback: feedback, reviewedAt } : l
+      )
+    );
+    publishSyncEvent('NUTRITION_PT_FEEDBACK', { logId, ptName, feedback, reviewedAt });
+    showToast('Đã lưu góp ý khẩu phần dinh dưỡng đồng bộ sang Cổng Hội Viên!', '💪 Góp Ý Dinh Dưỡng PT', 'success');
+  };
+
+  // UC-13, UC-14, UC-15: Handlers Quản trị Nhân sự PT (pt_profiles, pt_schedules, pt_reviews, pt_payrolls)
+  const handleSavePtProfile = (profile: PtProfileConfig) => {
+    setPtProfiles((prev) => {
+      const idx = prev.findIndex(
+        (p) => normalizePtCleanName(p.ptName) === normalizePtCleanName(profile.ptName)
+      );
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = profile;
+        return copy;
+      }
+      return [...prev, profile];
+    });
+    publishSyncEvent('PT_PROFILE_UPSERT', profile);
+  };
+
+  const handleSavePtSchedule = (schedule: PtScheduleEntry) => {
+    setPtSchedules((prev) => {
+      const idx = prev.findIndex((s) => s.id === schedule.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = schedule;
+        return copy;
+      }
+      return [schedule, ...prev];
+    });
+    publishSyncEvent('PT_SCHEDULE_UPSERT', schedule);
+  };
+
+  const handleSubmitPtReview = (review: PtReviewEntry) => {
+    if (ptReviews.some((r) => r.bookingId === review.bookingId)) {
+      showToast('Buổi tập này đã được đánh giá trước đó (409 Conflict)!', 'Chặn Đánh Giá Trùng', 'warning');
+      return;
+    }
+    const nextReviews = [review, ...ptReviews];
+    setPtReviews(nextReviews);
+    publishSyncEvent('PT_REVIEW_ADD', review);
+
+    // Tự động tính lại rating_avg và total_reviews trên pt_profiles (UC-14 & Kịch bản 22)
+    const cleanPt = normalizePtCleanName(review.ptName);
+    const ptAllReviews = nextReviews.filter((r) => normalizePtCleanName(r.ptName) === cleanPt);
+    const avg =
+      ptAllReviews.length > 0
+        ? Number((ptAllReviews.reduce((s, r) => s + r.rating, 0) / ptAllReviews.length).toFixed(2))
+        : 5.0;
+
+    setPtProfiles((prev) =>
+      prev.map((p) => {
+        if (normalizePtCleanName(p.ptName) !== cleanPt) return p;
+        const updatedProfile = { ...p, ratingAvg: avg, totalReviews: ptAllReviews.length };
+        publishSyncEvent('PT_PROFILE_UPSERT', updatedProfile);
+        return updatedProfile;
+      })
+    );
+
+    showToast(
+      `Cảm ơn đánh giá ${review.rating}★! Điểm trung bình của ${review.ptName} đã cập nhật thành ${avg}/5.`,
+      '⭐ Đã Lưu Đánh Giá PT',
+      'success'
+    );
+  };
+
+  const handleSavePtPayroll = (payroll: PtPayrollEntry) => {
+    setPtPayrolls((prev) => {
+      const idx = prev.findIndex((p) => p.id === payroll.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = payroll;
+        return copy;
+      }
+      return [payroll, ...prev];
+    });
+    publishSyncEvent('PT_PAYROLL_UPSERT', payroll);
+  };
+
   const handleSaveExercise = (ex: ExerciseItem) => {
     setExercises((prev) => {
       const idx = prev.findIndex((item) => item.id === ex.id);
@@ -1730,6 +1940,10 @@ export default function App() {
                     onDeleteNutritionLog={handleDeleteNutritionLog}
                     workoutPlans={workoutPlans}
                     onToggleWorkoutItem={handleToggleWorkoutItem}
+                    ptSchedules={ptSchedules}
+                    ptReviews={ptReviews}
+                    ptProfiles={ptProfiles}
+                    onSubmitPtReview={handleSubmitPtReview}
                   />
                 )}
                 {currentTab === 'workouts' && (
@@ -1894,6 +2108,13 @@ export default function App() {
                     workoutPlans={workoutPlans}
                     onSaveWorkoutPlan={handleSaveWorkoutPlan}
                     onAddCustomExercise={handleSaveExercise}
+                    nutritionLogs={nutritionLogs}
+                    onSubmitPtNutritionFeedback={handlePtNutritionFeedback}
+                    ptProfiles={ptProfiles}
+                    ptSchedules={ptSchedules}
+                    onSubmitScheduleRequest={handleSavePtSchedule}
+                    ptReviews={ptReviews}
+                    ptPayrolls={ptPayrolls}
                     initialSubTab={currentTab === 'workouts' ? 'WORKOUT_BUILDER' : 'SCHEDULE'}
                   />
                 )}
@@ -1978,6 +2199,19 @@ export default function App() {
                     onAccountCreated={handleAccountCreated}
                   />
                 )}
+                {currentTab === 'pt_hr' && (
+                  <AdminPtHrPayroll
+                    adminName={authorizedUser.name}
+                    ptProfiles={ptProfiles}
+                    ptSchedules={ptSchedules}
+                    ptReviews={ptReviews}
+                    ptPayrolls={ptPayrolls}
+                    ptBookings={ptBookings}
+                    onSavePtProfile={handleSavePtProfile}
+                    onSavePtSchedule={handleSavePtSchedule}
+                    onSavePtPayroll={handleSavePtPayroll}
+                  />
+                )}
                 {currentTab === 'catalog' && (
                   <AdminCatalogManager
                     packages={gymPackages}
@@ -2033,6 +2267,13 @@ export default function App() {
                     workoutPlans={workoutPlans}
                     onSaveWorkoutPlan={handleSaveWorkoutPlan}
                     onAddCustomExercise={handleSaveExercise}
+                    nutritionLogs={nutritionLogs}
+                    onSubmitPtNutritionFeedback={handlePtNutritionFeedback}
+                    ptProfiles={ptProfiles}
+                    ptSchedules={ptSchedules}
+                    onSubmitScheduleRequest={handleSavePtSchedule}
+                    ptReviews={ptReviews}
+                    ptPayrolls={ptPayrolls}
                   />
                 )}
                 {currentTab === 'member_portal' && (
@@ -2051,6 +2292,10 @@ export default function App() {
                     onDeleteNutritionLog={handleDeleteNutritionLog}
                     workoutPlans={workoutPlans}
                     onToggleWorkoutItem={handleToggleWorkoutItem}
+                    ptSchedules={ptSchedules}
+                    ptReviews={ptReviews}
+                    ptProfiles={ptProfiles}
+                    onSubmitPtReview={handleSubmitPtReview}
                   />
                 )}
                 {currentTab === 'workouts' && (

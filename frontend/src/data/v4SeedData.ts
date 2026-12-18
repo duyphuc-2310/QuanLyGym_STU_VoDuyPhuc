@@ -6,6 +6,10 @@ import {
   WorkoutPlanEntry,
   Membership,
   MuscleGroup,
+  PtProfileConfig,
+  PtScheduleEntry,
+  PtReviewEntry,
+  PtPayrollEntry,
 } from '../types';
 
 const ghImg = (id: string) =>
@@ -272,6 +276,9 @@ export const INITIAL_NUTRITION_LOGS: NutritionLogEntry[] = [
     carbsG: 50.0,
     fatG: 7.4,
     aiFeedback: 'Tỷ lệ Macro chuẩn mực cho mục tiêu Tăng cơ (Protein cao, Carb hấp thu chậm Low-GI).',
+    reviewedByPtName: 'Nguyễn Minh Tuấn (PT)',
+    ptFeedback: 'Khẩu phần trưa rất chuẩn! Chiều nay có lịch tập chân nặng nên nhớ nạp thêm 1 quả chuối trước tập 45 phút nhé.',
+    reviewedAt: new Date(Date.now() - 30 * 60000).toISOString(),
     sourceType: 'AI_CAMERA',
     loggedAt: new Date(Date.now() - 1 * 3600000).toISOString(),
     dateKey: todayKey,
@@ -548,3 +555,231 @@ export const INITIAL_WORKOUT_PLANS: WorkoutPlanEntry[] = [
     ],
   },
 ];
+
+// ==================== 6. DỮ LIỆU MẪU QUẢN TRỊ NHÂN SỰ PT (BẢNG 19, 20, 21 - Hoan_Chinh-v3) ====================
+
+export const normalizePtCleanName = (name: string): string =>
+  (name || '').replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim().toLowerCase();
+
+export const INITIAL_PT_PROFILES: PtProfileConfig[] = [
+  {
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    ptEmail: 'pt.tuan@citygym.vn',
+    ptPhone: '0911223344',
+    specialty: 'Tăng cơ Hypertrophy, Phục hồi vận động',
+    certNames: 'NASM-CPT, Precision Nutrition',
+    baseSalary: 6000000,
+    commissionPerSession: 150000,
+    ratingAvg: 4.8,
+    totalReviews: 4,
+    isAvailable: true,
+  },
+  {
+    ptName: 'Trần Hoàng Yến (PT)',
+    ptEmail: 'pt.yen@citygym.vn',
+    ptPhone: '0933445566',
+    specialty: 'Siết mỡ nữ, Yoga Vinyasa, Thể lực đa năng',
+    certNames: 'ACE-CPT, Yoga Alliance 200h',
+    baseSalary: 5500000,
+    commissionPerSession: 150000,
+    ratingAvg: 5.0,
+    totalReviews: 2,
+    isAvailable: true,
+  },
+  {
+    ptName: 'Lê Văn Hùng (PT)',
+    ptEmail: 'pt.hung@citygym.vn',
+    ptPhone: '0944556677',
+    specialty: 'Functional Training & Phục hồi chấn thương',
+    certNames: 'ISSA-CPT, Rehab Specialist',
+    baseSalary: 5500000,
+    commissionPerSession: 150000,
+    ratingAvg: 4.7,
+    totalReviews: 1,
+    isAvailable: true,
+  },
+];
+
+const tomorrowKey = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+const twoDaysLaterKey = new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0];
+
+export const INITIAL_PT_SCHEDULES: PtScheduleEntry[] = [
+  // Ca làm việc tuần cố định (WORK_SHIFT) cho Nguyễn Minh Tuấn (Thứ 2 -> Thứ 7: 07:00 - 21:30)
+  ...[2, 3, 4, 5, 6, 7].map((day, idx) => ({
+    id: 7001 + idx,
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    scheduleType: 'WORK_SHIFT' as const,
+    dayOfWeek: day,
+    specificDate: null,
+    startTime: '07:00',
+    endTime: '21:30',
+    reason: 'Ca làm việc cố định tuần do Admin phân công',
+    status: 'APPROVED' as const,
+    approvedBy: 'Admin CITYGYM',
+    createdAt: new Date(Date.now() - 10 * 86400000).toISOString(),
+  })),
+  // Ca làm việc tuần cố định cho Trần Hoàng Yến (Thứ 2 -> Chủ Nhật: 07:00 - 20:30)
+  ...[2, 3, 4, 5, 6, 7, 8].map((day, idx) => ({
+    id: 7020 + idx,
+    ptName: 'Trần Hoàng Yến (PT)',
+    scheduleType: 'WORK_SHIFT' as const,
+    dayOfWeek: day,
+    specificDate: null,
+    startTime: '07:00',
+    endTime: '20:30',
+    reason: 'Ca làm việc cố định tuần do Admin phân công',
+    status: 'APPROVED' as const,
+    approvedBy: 'Admin CITYGYM',
+    createdAt: new Date(Date.now() - 10 * 86400000).toISOString(),
+  })),
+  // Ca nghỉ phép ĐÃ DUYỆT mẫu (APPROVED) sáng ngày mai để kiểm thử khóa slot ngay lập tức (Kịch bản 20)
+  {
+    id: 7101,
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    scheduleType: 'LEAVE_REQUEST',
+    dayOfWeek: null,
+    specificDate: tomorrowKey,
+    startTime: '07:00',
+    endTime: '12:00',
+    reason: 'Nghỉ phép buổi sáng đi khám sức khỏe định kỳ (Đã duyệt — Tự khóa slot sáng)',
+    status: 'APPROVED',
+    approvedBy: 'Admin CITYGYM',
+    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+  },
+  // Đơn xin nghỉ phép ĐANG CHỜ ADMIN DUYỆT (PENDING) để demo quy trình phê duyệt
+  {
+    id: 7102,
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    scheduleType: 'BUSY_BLOCK',
+    dayOfWeek: null,
+    specificDate: twoDaysLaterKey,
+    startTime: '15:00',
+    endTime: '17:00',
+    reason: 'Tham gia đào tạo nội bộ kỹ thuật phục hồi chấn thương vai',
+    status: 'PENDING',
+    approvedBy: null,
+    createdAt: new Date(Date.now() - 3600000).toISOString(),
+  },
+];
+
+export const INITIAL_PT_REVIEWS: PtReviewEntry[] = [
+  {
+    id: 8001,
+    bookingId: 2,
+    memberName: 'Nguyễn Thị Bích',
+    memberPhone: '0912333444',
+    ptName: 'Trần Hoàng Yến (PT)',
+    rating: 5,
+    comment: 'HLV Yến hướng dẫn cực kỳ tận tâm, chỉnh kỹ thuật Squat và tư vấn dinh dưỡng giảm mỡ rất hiệu quả!',
+    createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+  },
+  {
+    id: 8002,
+    bookingId: 9901,
+    memberName: 'Trần Minh Khôi',
+    memberPhone: '0933888999',
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    rating: 5,
+    comment: 'Buổi tập Hypertrophy rất chất lượng, PT theo sát từng hiệp và góp ý bữa ăn rất chi tiết.',
+    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+  },
+  {
+    id: 8003,
+    bookingId: 9902,
+    memberName: 'Võ Duy Phúc',
+    memberPhone: '0901234567',
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    rating: 5,
+    comment: 'Tăng mức tạ Bench Press từ 45kg lên 60kg sau 1 tháng theo giáo án cá nhân hóa của thầy Tuấn!',
+    createdAt: new Date(Date.now() - 3 * 86400000).toISOString(),
+  },
+];
+
+export const INITIAL_PT_PAYROLLS: PtPayrollEntry[] = [
+  {
+    id: 9001,
+    ptName: 'Nguyễn Minh Tuấn (PT)',
+    monthYear: '2026-11',
+    completedSessions: 24,
+    baseSalary: 6000000,
+    commissionRate: 150000,
+    commissionAmount: 3600000,
+    bonusAmount: 500000,
+    deductionAmount: 0,
+    totalPay: 10100000,
+    ratingAvgSnapshot: 4.9,
+    status: 'PAID',
+    approvedBy: 'ThS. Bùi Nhật Bằng & Võ Duy Phúc',
+    paidAt: '2026-12-01 10:15',
+    createdAt: '2026-11-30T18:00:00.000Z',
+  },
+  {
+    id: 9002,
+    ptName: 'Trần Hoàng Yến (PT)',
+    monthYear: '2026-11',
+    completedSessions: 18,
+    baseSalary: 5500000,
+    commissionRate: 150000,
+    commissionAmount: 2700000,
+    bonusAmount: 300000,
+    deductionAmount: 0,
+    totalPay: 8500000,
+    ratingAvgSnapshot: 5.0,
+    status: 'PAID',
+    approvedBy: 'ThS. Bùi Nhật Bằng & Võ Duy Phúc',
+    paidAt: '2026-12-01 10:18',
+    createdAt: '2026-11-30T18:00:00.000Z',
+  },
+];
+
+// Kiểm tra khung giờ (vd '09:00 - 10:00') của PT trên ngày YYYY-MM-DD có bị khóa bởi pt_schedules hay không
+export const checkPtSlotScheduleBlock = (
+  ptName: string,
+  dateIso: string,
+  slotStr: string,
+  schedules: PtScheduleEntry[]
+): { blocked: boolean; reason?: string } => {
+  const cleanPt = normalizePtCleanName(ptName);
+  const [slotStart, slotEnd] = slotStr.split('-').map((s) => s.trim());
+  if (!slotStart || !slotEnd) return { blocked: false };
+
+  const ptSchedules = schedules.filter(
+    (s) => s.status === 'APPROVED' && normalizePtCleanName(s.ptName) === cleanPt
+  );
+
+  // 1. Kiểm tra LEAVE_REQUEST hoặc BUSY_BLOCK đã APPROVED trên ngày cụ thể
+  const leaveHit = ptSchedules.find(
+    (s) =>
+      (s.scheduleType === 'LEAVE_REQUEST' || s.scheduleType === 'BUSY_BLOCK') &&
+      s.specificDate === dateIso &&
+      slotStart < s.endTime &&
+      slotEnd > s.startTime
+  );
+  if (leaveHit) {
+    return {
+      blocked: true,
+      reason:
+        leaveHit.scheduleType === 'LEAVE_REQUEST'
+          ? `PT Nghỉ Phép (${leaveHit.startTime}-${leaveHit.endTime})`
+          : `PT Báo Bận (${leaveHit.startTime}-${leaveHit.endTime})`,
+    };
+  }
+
+  // 2. Kiểm tra có nằm trong ca làm việc cố định WORK_SHIFT không (nếu PT đã được Admin phân ca)
+  const workShifts = ptSchedules.filter((s) => s.scheduleType === 'WORK_SHIFT');
+  if (workShifts.length > 0) {
+    const dObj = new Date(`${dateIso}T00:00:00`);
+    const jsDay = dObj.getDay(); // 0=CN, 1=T2..6=T7
+    const dayOfWeek = jsDay === 0 ? 8 : jsDay + 1;
+    const dayShifts = workShifts.filter((s) => s.dayOfWeek === dayOfWeek);
+    if (dayShifts.length === 0) {
+      return { blocked: true, reason: 'PT Không Có Ca Làm Việc Ngày Này' };
+    }
+    const insideShift = dayShifts.some((s) => slotStart >= s.startTime && slotEnd <= s.endTime);
+    if (!insideShift) {
+      return { blocked: true, reason: 'Ngoài Ca Làm Việc Của PT' };
+    }
+  }
+
+  return { blocked: false };
+};

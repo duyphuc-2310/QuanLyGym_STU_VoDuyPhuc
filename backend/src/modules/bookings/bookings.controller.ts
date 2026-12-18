@@ -1,7 +1,8 @@
 import { Response } from 'express';
 import prisma from '../../config/db.js';
 import { AuthRequest } from '../../middlewares/auth.middleware.js';
-import { BookingStatus } from '@prisma/client';
+import { BookingStatus, ScheduleStatus, ScheduleType } from '@prisma/client';
+import { isTimeOverlap } from '../pt-schedules/ptSchedules.controller.js';
 
 class ConflictError extends Error {
   statusCode = 409;
@@ -46,6 +47,49 @@ export const createPTBooking = async (req: AuthRequest, res: Response) => {
 
       if (!membership || membership.remainingSessions < 1) {
         throw new ValidationError('Gói tập không tồn tại hoặc đã hết số buổi tập kèm PT (remaining_sessions = 0).');
+      }
+
+      // 1b. UC-05 & Kịch bản 20: Kiểm tra khung giờ có trùng ca nghỉ phép / báo bận đã duyệt (pt_schedules) hay ngoài ca WORK_SHIFT
+      const reqStart = String(startTime);
+      const reqEnd = String(endTime || '19:00');
+      const jsDay = dateObj.getDay(); // 0=CN, 1=T2..6=T7
+      const dayOfWeek = jsDay === 0 ? 8 : jsDay + 1; // 2=T2..8=CN
+
+      const approvedLeaveOrBusy = await tx.ptSchedule.findMany({
+        where: {
+          ptId: parseInt(String(ptId)),
+          specificDate: dateObj,
+          scheduleType: { in: [ScheduleType.LEAVE_REQUEST, ScheduleType.BUSY_BLOCK] },
+          status: ScheduleStatus.APPROVED,
+        },
+      });
+
+      const isBlockedByLeave = approvedLeaveOrBusy.some((s) =>
+        isTimeOverlap(reqStart, reqEnd, s.startTime, s.endTime)
+      );
+
+      if (isBlockedByLeave) {
+        throw new ConflictError(
+          'Huấn luyện viên đã có lịch nghỉ phép hoặc báo bận đã được Admin phê duyệt trong khung giờ này!'
+        );
+      }
+
+      const ptWorkShifts = await tx.ptSchedule.findMany({
+        where: {
+          ptId: parseInt(String(ptId)),
+          scheduleType: ScheduleType.WORK_SHIFT,
+          status: ScheduleStatus.APPROVED,
+        },
+      });
+
+      if (ptWorkShifts.length > 0) {
+        const dayShifts = ptWorkShifts.filter((s) => s.dayOfWeek === dayOfWeek);
+        const insideShift = dayShifts.some((s) => reqStart >= s.startTime && reqEnd <= s.endTime);
+        if (!insideShift) {
+          throw new ConflictError(
+            'Khung giờ đặt lịch nằm ngoài ca làm việc tuần (WORK_SHIFT) của Huấn luyện viên!'
+          );
+        }
       }
 
       // 2. Kiểm tra xung đột khung giờ của Huấn luyện viên (PENDING_CONFIRM / CONFIRMED)

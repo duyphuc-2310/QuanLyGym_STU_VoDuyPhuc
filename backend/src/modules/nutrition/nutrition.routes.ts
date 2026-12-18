@@ -7,6 +7,7 @@ import {
   getNutritionLogs,
   createNutritionLog,
   deleteNutritionLog,
+  addPtNutritionFeedback,
   getMealRecommendations,
 } from './nutrition.controller.js';
 import { requireAiNutritionAccess } from './nutrition.middleware.js';
@@ -26,6 +27,7 @@ router.post('/analyze-image', authenticateJWT, requireAiNutritionAccess, analyze
 // Nhật ký bữa ăn & Đề xuất thực đơn bù TDEE
 router.get('/logs', authenticateJWT, getNutritionLogs);
 router.post('/logs', authenticateJWT, createNutritionLog);
+router.patch('/logs/:id/pt-feedback', authenticateJWT, requireRoles(Role.PT, Role.ADMIN), addPtNutritionFeedback);
 router.delete('/logs/:id', authenticateJWT, deleteNutritionLog);
 router.get('/recommendations', authenticateJWT, getMealRecommendations);
 

@@ -338,7 +338,10 @@ export const getNutritionLogs = async (req: AuthRequest, res: Response) => {
           lte: endOfDay,
         },
       },
-      include: { foodItem: true },
+      include: {
+        foodItem: true,
+        reviewedByPt: { select: { id: true, fullName: true } },
+      },
       orderBy: { loggedAt: 'desc' },
     });
 
@@ -423,6 +426,44 @@ export const deleteNutritionLog = async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     await prisma.nutritionLog.delete({ where: { id: parseInt(id) } });
     return res.json({ success: true, message: 'Đã xóa bản ghi nhật ký bữa ăn.' });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * UC-11 Bước 8 & Kịch bản 21: PT xem nhật ký ăn uống AI Camera và gửi góp ý khẩu phần chuyên môn
+ * Cập nhật pt_feedback, reviewed_by_pt_id và reviewed_at trong nutrition_logs
+ */
+export const addPtNutritionFeedback = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { ptFeedback } = req.body;
+
+    if (!ptFeedback || !String(ptFeedback).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vui lòng nhập nội dung nhận xét / góp ý dinh dưỡng (ptFeedback).',
+      });
+    }
+
+    const updated = await prisma.nutritionLog.update({
+      where: { id: parseInt(id) },
+      data: {
+        reviewedByPtId: req.user!.id,
+        ptFeedback: String(ptFeedback).trim(),
+        reviewedAt: new Date(),
+      },
+      include: {
+        reviewedByPt: { select: { id: true, fullName: true } },
+      },
+    });
+
+    return res.json({
+      success: true,
+      message: 'Đã gửi góp ý dinh dưỡng chuyên môn đồng bộ sang Cổng Hội Viên!',
+      data: updated,
+    });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });
   }

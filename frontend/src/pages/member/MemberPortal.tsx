@@ -2,16 +2,24 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, RefreshCw, Calendar, Clock, User,
   ShieldCheck, Activity, Award, Flame, CheckCircle2, ChevronRight,
-  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle, ClipboardList, XCircle
+  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle, ClipboardList, XCircle, Star, X
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount,
-  RenewalNotice, GymPackage, StandardFoodItem, NutritionLogEntry, WorkoutPlanEntry
+  RenewalNotice, GymPackage, StandardFoodItem, NutritionLogEntry, WorkoutPlanEntry,
+  PtScheduleEntry, PtReviewEntry, PtProfileConfig
 } from '../../types';
 import { SmartNutritionPlanner } from '../../components/nutrition/SmartNutritionPlanner';
 import { InBodyProgression } from '../../components/member/InBodyProgression';
 import { MemberWorkoutView } from '../../components/member/MemberWorkoutView';
+import {
+  checkPtSlotScheduleBlock,
+  INITIAL_PT_PROFILES,
+  INITIAL_PT_REVIEWS,
+  INITIAL_PT_SCHEDULES,
+  normalizePtCleanName,
+} from '../../data/v4SeedData';
 
 interface MemberPortalProps {
   member: Membership;
@@ -28,6 +36,10 @@ interface MemberPortalProps {
   onDeleteNutritionLog?: (logId: number) => void;
   workoutPlans?: WorkoutPlanEntry[];
   onToggleWorkoutItem?: (planId: number, itemId: number) => void;
+  ptSchedules?: PtScheduleEntry[];
+  ptReviews?: PtReviewEntry[];
+  ptProfiles?: PtProfileConfig[];
+  onSubmitPtReview?: (review: PtReviewEntry) => void;
 }
 
 export const MemberPortal: React.FC<MemberPortalProps> = ({
@@ -45,9 +57,18 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   onDeleteNutritionLog,
   workoutPlans = [],
   onToggleWorkoutItem,
+  ptSchedules = INITIAL_PT_SCHEDULES,
+  ptReviews = INITIAL_PT_REVIEWS,
+  ptProfiles = INITIAL_PT_PROFILES,
+  onSubmitPtReview,
 }) => {
   // Main view navigation: 'CARD_AND_PT' | 'WORKOUT_PLAN' | 'NUTRITION_AI'
   const [activeMainView, setActiveMainView] = useState<'CARD_AND_PT' | 'WORKOUT_PLAN' | 'NUTRITION_AI'>('CARD_AND_PT');
+
+  // Modal Đánh giá sao PT (UC-14 & Kịch bản 22)
+  const [reviewBooking, setReviewBooking] = useState<PtBooking | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>('');
 
   // 60-second dynamic QR code rotation state
   const [countdown, setCountdown] = useState(60);
@@ -161,6 +182,15 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
       return;
     }
 
+    // Kiểm tra ràng buộc ca làm việc / nghỉ phép đã duyệt của PT (UC-05 & Kịch bản 20)
+    const scheduleBlock = checkPtSlotScheduleBlock(selectedTrainer, bookingDate, bookingTime, ptSchedules);
+    if (scheduleBlock.blocked) {
+      alert(
+        `409 Conflict — Không thể đặt lịch!\n${scheduleBlock.reason} vào ngày ${bookingDate} (${bookingTime}).\nVui lòng chọn khung giờ trống thuộc ca làm việc của HLV.`
+      );
+      return;
+    }
+
     // Check conflict
     const hasConflict = ptBookings.some(
       (b) =>
@@ -189,6 +219,32 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
     };
 
     onBookPtSession(newBooking);
+  };
+
+  const handleSubmitReviewForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewBooking) return;
+    if (ptReviews.some((r) => r.bookingId === reviewBooking.id)) {
+      alert('409 Conflict: Buổi tập này đã được đánh giá trước đó! Mỗi buổi tập chỉ được đánh giá 01 lần.');
+      setReviewBooking(null);
+      return;
+    }
+    const newReview: PtReviewEntry = {
+      id: Date.now(),
+      bookingId: reviewBooking.id,
+      memberName: member.memberName,
+      memberPhone: member.memberPhone,
+      ptName: reviewBooking.trainerName,
+      rating: reviewRating,
+      comment: reviewComment.trim() || 'Buổi tập chất lượng, HLV hướng dẫn tận tâm!',
+      createdAt: new Date().toISOString(),
+    };
+    if (onSubmitPtReview) {
+      onSubmitPtReview(newReview);
+    }
+    setReviewComment('');
+    setReviewRating(5);
+    setReviewBooking(null);
   };
 
   return (
@@ -384,11 +440,19 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                         onChange={(e) => setSelectedTrainer(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
                       >
-                        {trainerOptions.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
+                        {trainerOptions.map((opt) => {
+                          const profile = ptProfiles.find(
+                            (p) => normalizePtCleanName(p.ptName) === normalizePtCleanName(opt.value)
+                          );
+                          const starLabel = profile
+                            ? ` • ★ ${profile.ratingAvg.toFixed(1)} (${profile.totalReviews})`
+                            : '';
+                          return (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}{starLabel}
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
 
@@ -423,9 +487,16 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                       >
                         {timeSlots.map((slot) => {
                           const busy = isSlotBusy(slot);
+                          const schedBlock = checkPtSlotScheduleBlock(selectedTrainer, bookingDate, slot, ptSchedules);
+                          const isDisabled = busy || schedBlock.blocked;
+                          const labelSuffix = busy
+                            ? '(Đã kín lịch)'
+                            : schedBlock.blocked
+                            ? `(${schedBlock.reason})`
+                            : '(Còn trống)';
                           return (
-                            <option key={slot} value={slot} disabled={busy}>
-                              {slot} {busy ? '(Đã kín lịch)' : '(Còn trống)'}
+                            <option key={slot} value={slot} disabled={isDisabled}>
+                              {slot} {labelSuffix}
                             </option>
                           );
                         })}
@@ -468,11 +539,35 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                                 ✅ PT Đã Xác Nhận
                               </span>
                             )}
-                            {b.status === 'COMPLETED' && (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-200 text-slate-700">
-                                🏁 Hoàn Thành (-1 buổi)
-                              </span>
-                            )}
+                            {b.status === 'COMPLETED' && (() => {
+                              const existingReview = ptReviews.find((r) => r.bookingId === b.id);
+                              return (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-200 text-slate-700">
+                                    🏁 Hoàn Thành (-1 buổi)
+                                  </span>
+                                  {existingReview ? (
+                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
+                                      <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                                      Đã đánh giá {existingReview.rating}/5
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReviewBooking(b);
+                                        setReviewRating(5);
+                                        setReviewComment('');
+                                      }}
+                                      className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500 hover:bg-amber-600 text-white flex items-center gap-1 shadow-sm transition"
+                                    >
+                                      <Star className="w-3 h-3 fill-white" />
+                                      Đánh Giá PT
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             {b.status === 'CANCELLED_ON_TIME' && (
                               <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-500">
                                 Đã hủy đúng hạn (0Đ)
@@ -628,6 +723,88 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
           onAddNutritionLog={onAddNutritionLog}
           onDeleteNutritionLog={onDeleteNutritionLog}
         />
+      )}
+
+      {/* ==================== MODAL ĐÁNH GIÁ SAO PT SAU BUỔI TẬP (UC-14 & KỊCH BẢN 22) ==================== */}
+      {reviewBooking && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmitReviewForm}
+            className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200"
+          >
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+                <div>
+                  <h4 className="font-black text-sm">Đánh Giá Chất Lượng Buổi Tập PT</h4>
+                  <p className="text-[11px] text-slate-400">
+                    {reviewBooking.trainerName} • {reviewBooking.date} ({reviewBooking.time})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewBooking(null)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="text-center space-y-2">
+                <p className="text-xs font-bold text-slate-600 uppercase">Chấm điểm hài lòng (1 – 5 sao):</p>
+                <div className="flex justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className="p-1 transition hover:scale-110"
+                    >
+                      <Star
+                        className={`w-8 h-8 ${
+                          star <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs font-black text-amber-600">{reviewRating} / 5 Sao</p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Nhận xét về chuyên môn & thái độ hướng dẫn của HLV:
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="VD: HLV hướng dẫn kỹ thuật rất sát, nhiệt tình điều chỉnh bài tập và góp ý dinh dưỡng..."
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setReviewBooking(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow"
+                >
+                  Gửi Đánh Giá & Cập Nhật Rating PT
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
       )}
 
     </div>

@@ -10,6 +10,10 @@ import {
   MealType,
   NutritionSourceType,
   WorkoutPlanStatus,
+  BookingStatus,
+  ScheduleType,
+  ScheduleStatus,
+  PayrollStatus,
 } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { FREE_EXERCISE_DB_VI, STANDARD_FOOD_ITEMS_VI } from '../src/data/v4SeedCatalog.js';
@@ -20,6 +24,9 @@ async function main() {
   console.log('🌱 Đang khởi tạo dữ liệu mẫu chuẩn v4_CHUAN_DEV (18 bảng) cho CITYGYM...');
 
   // 1. Xóa dữ liệu cũ theo đúng thứ tự khóa ngoại
+  await prisma.ptPayroll.deleteMany();
+  await prisma.ptReview.deleteMany();
+  await prisma.ptSchedule.deleteMany();
   await prisma.workoutPlanItem.deleteMany();
   await prisma.workoutPlan.deleteMany();
   await prisma.exercise.deleteMany();
@@ -79,8 +86,10 @@ async function main() {
           specialty: 'Tăng cơ Hypertrophy, Phục hồi vận động',
           experienceYears: 6,
           certNames: 'NASM-CPT, Precision Nutrition',
+          baseSalary: 6000000,
+          commissionRate: 150000,
           ratingAvg: 4.9,
-          commissionRate: 0.25,
+          totalReviews: 1,
         },
       },
     },
@@ -98,8 +107,10 @@ async function main() {
           specialty: 'Siết mỡ nữ, Yoga Vinyasa, Thể lực đa năng',
           experienceYears: 5,
           certNames: 'ACE-CPT, Yoga Alliance 200h',
+          baseSalary: 5500000,
+          commissionRate: 150000,
           ratingAvg: 5.0,
-          commissionRate: 0.25,
+          totalReviews: 0,
         },
       },
     },
@@ -354,6 +365,9 @@ async function main() {
       carbsG: 50.0,
       fatG: 7.4,
       aiFeedback: 'Tỷ lệ Macro chuẩn mực cho mục tiêu Tăng cơ (Protein cao, Carb hấp thu chậm Low-GI).',
+      reviewedByPtId: pt1.id,
+      ptFeedback: 'Khẩu phần trưa rất chuẩn! Buổi tập tối nay nặng chân nên bổ sung thêm 1 quả chuối trước tập 45 phút nhé.',
+      reviewedAt: today,
       sourceType: NutritionSourceType.AI_CAMERA,
     },
   });
@@ -489,7 +503,79 @@ async function main() {
     },
   });
 
-  console.log('✅ Khởi tạo CSDL 18 bảng hoàn tất!');
+  // 15. Tạo Ca làm việc tuần (WORK_SHIFT) & Đơn xin nghỉ phép mẫu (pt_schedules - UC-13)
+  for (const day of [2, 3, 4, 5, 6, 7]) {
+    await prisma.ptSchedule.create({
+      data: {
+        ptId: pt1.id,
+        scheduleType: ScheduleType.WORK_SHIFT,
+        dayOfWeek: day,
+        startTime: '07:00',
+        endTime: '21:30',
+        reason: 'Ca làm việc tiêu chuẩn toàn thời gian',
+        status: ScheduleStatus.APPROVED,
+        approvedBy: admin.id,
+      },
+    });
+  }
+
+  const nextWednesday = new Date(today);
+  nextWednesday.setDate(today.getDate() + 2);
+  await prisma.ptSchedule.create({
+    data: {
+      ptId: pt1.id,
+      scheduleType: ScheduleType.LEAVE_REQUEST,
+      specificDate: nextWednesday,
+      startTime: '07:00',
+      endTime: '12:00',
+      reason: 'Tham gia hội thảo cập nhật chứng chỉ NASM buổi sáng',
+      status: ScheduleStatus.PENDING,
+    },
+  });
+
+  // 16. Tạo buổi tập PT COMPLETED & Lượt đánh giá sao (pt_reviews - UC-14)
+  const completedBooking = await prisma.pTBooking.create({
+    data: {
+      membershipId: membership.id,
+      memberId: member.id,
+      ptId: pt1.id,
+      bookingDate: today,
+      startTime: '17:00',
+      endTime: '18:00',
+      status: BookingStatus.COMPLETED,
+      ptNote: 'Hoàn thành tốt giáo án Push Day, mức tạ Bench Press đạt 60kg x 8 reps.',
+      completedAt: today,
+    },
+  });
+
+  await prisma.ptReview.create({
+    data: {
+      bookingId: completedBooking.id,
+      memberId: member.id,
+      ptId: pt1.id,
+      rating: 5,
+      comment: 'HLV Tuấn chỉnh form rất kỹ, nhiệt tình và bám sát giáo án dinh dưỡng.',
+    },
+  });
+
+  // 17. Tạo Lịch sử Bảng lương Hoa hồng PT (pt_payrolls - UC-15)
+  await prisma.ptPayroll.create({
+    data: {
+      ptId: pt1.id,
+      monthYear: '2026-11',
+      completedSessions: 24,
+      baseSalary: 6000000,
+      commissionAmount: 3600000,
+      bonusAmount: 500000,
+      deductionAmount: 0,
+      totalPay: 10100000,
+      status: PayrollStatus.PAID,
+      approvedBy: admin.id,
+      paidAt: today,
+    },
+  });
+
+  console.log('✅ Khởi tạo CSDL 21 bảng hoàn tất!');
   console.log('----------------------------------------------------');
   console.log('Tài khoản Admin:        phone: 0900000001 / pass: 123456');
   console.log('Tài khoản Lễ tân:       phone: 0900000002 / pass: 123456');
