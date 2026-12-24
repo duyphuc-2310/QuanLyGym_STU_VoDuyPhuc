@@ -1,5 +1,5 @@
 // Real-time Cross-Device Sync Utility (Phone <-> Laptop <-> Tablet)
-// Uses ntfy.sh HTTPS SSE pub/sub + BroadcastChannel for <300ms cross-device synchronization
+// Uses ntfy.sh HTTPS JSON poll + SSE pub/sub + BroadcastChannel for reliable mobile & desktop sync
 
 const SYNC_TOPIC = 'citygym-stu-vdp-2026-rt-v1';
 const NTFY_BASE = 'https://ntfy.sh';
@@ -68,7 +68,7 @@ export const publishSyncEvent = (type: SyncEventType, payload: any) => {
       bc.postMessage(msg);
       bc.close();
     }
-  } catch (e) { }
+  } catch (e) {}
 
   // 2. Cross-device internet real-time sync (Phone <-> Laptop)
   try {
@@ -76,8 +76,39 @@ export const publishSyncEvent = (type: SyncEventType, payload: any) => {
       method: 'POST',
       body: JSON.stringify(msg),
       keepalive: true,
-    }).catch(() => { });
-  } catch (e) { }
+    }).catch(() => {});
+  } catch (e) {}
+};
+
+// Fast HTTPS JSON Poll — reliable on iOS Safari, Android Chrome, Brave Mobile & Zalo in-app browser
+export const fetchLatestSyncEvents = async (since = 'all'): Promise<SyncMessage[]> => {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch(`${NTFY_BASE}/${SYNC_TOPIC}/json?poll=1&since=${since}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const text = await res.text();
+    const messages: SyncMessage[] = [];
+    for (const line of text.split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      try {
+        const envelope = JSON.parse(trimmed);
+        if (envelope.event !== 'message' || !envelope.message) continue;
+        const parsed = JSON.parse(envelope.message) as SyncMessage;
+        if (parsed && parsed.type) {
+          messages.push(parsed);
+        }
+      } catch (e) {}
+    }
+    return messages;
+  } catch (e) {
+    return [];
+  }
 };
 
 export const subscribeSyncEvents = (
@@ -93,7 +124,7 @@ export const subscribeSyncEvents = (
     const dedupKey = `${msg.senderId}-${msg.type}-${msg.ts}`;
     if (seenKeys.has(dedupKey)) return;
     seenKeys.add(dedupKey);
-    if (seenKeys.size > 500) {
+    if (seenKeys.size > 800) {
       const first = seenKeys.values().next().value;
       if (first) seenKeys.delete(first);
     }
@@ -108,11 +139,28 @@ export const subscribeSyncEvents = (
         if (ev.data) handleIncoming(ev.data as SyncMessage);
       };
     }
-  } catch (e) { }
+  } catch (e) {}
 
-  // 2. SSE Cross-Device listener
+  // 2. Immediate HTTP poll on mount (guarantees mobile gets latest accounts/memberships even if SSE lags)
+  fetchLatestSyncEvents('all').then((msgs) => {
+    msgs.forEach((m) => handleIncoming(m));
+  });
+
+  // 3. Re-poll when mobile user returns from Zalo / background app
+  const handleVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      fetchLatestSyncEvents('24h').then((msgs) => {
+        msgs.forEach((m) => handleIncoming(m));
+      });
+    }
+  };
   try {
-    es = new EventSource(`${NTFY_BASE}/${SYNC_TOPIC}/sse?since=12h`);
+    document.addEventListener('visibilitychange', handleVisibility);
+  } catch (e) {}
+
+  // 4. SSE Cross-Device listener
+  try {
+    es = new EventSource(`${NTFY_BASE}/${SYNC_TOPIC}/sse?since=all`);
     es.onopen = () => {
       if (onStatusChange) onStatusChange(true);
     };
@@ -125,7 +173,7 @@ export const subscribeSyncEvents = (
         if (envelope.event !== 'message' || !envelope.message) return;
         const parsed = JSON.parse(envelope.message) as SyncMessage;
         handleIncoming(parsed);
-      } catch (e) { }
+      } catch (e) {}
     };
   } catch (e) {
     if (onStatusChange) onStatusChange(false);
@@ -134,5 +182,8 @@ export const subscribeSyncEvents = (
   return () => {
     if (es) es.close();
     if (bc) bc.close();
+    try {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    } catch (e) {}
   };
 };

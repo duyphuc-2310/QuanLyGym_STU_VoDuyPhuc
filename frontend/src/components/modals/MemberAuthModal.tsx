@@ -92,18 +92,26 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
     }
 
     // 1. Kiểm tra trong danh sách tài khoản hệ thống (systemAccounts)
-    const cleanAcc = loginAccount.trim().toLowerCase();
+    const rawTrimmed = loginAccount.trim();
+    const cleanAcc = rawTrimmed.replace(/\s+/g, '').replace(/^@+/, '').toLowerCase();
+    const cleanPhone = cleanAcc.replace(/^\+?84/, '0');
+    const cleanPass = loginPassword.trim();
+
     if (accounts && accounts.length > 0) {
-      const found = accounts.find(
-        (a: any) =>
-          (a.email && a.email.toLowerCase() === cleanAcc) ||
-          a.phone === loginAccount.trim() ||
-          (a.username && a.username.toLowerCase() === cleanAcc)
-      );
+      const found = accounts.find((a: any) => {
+        const emailNorm = (a.email || '').replace(/\s+/g, '').toLowerCase();
+        const phoneNorm = (a.phone || '').replace(/[\s\-().]/g, '').replace(/^\+?84/, '0');
+        const userNorm = (a.username || '').replace(/\s+/g, '').replace(/^@+/, '').toLowerCase();
+        return emailNorm === cleanAcc || phoneNorm === cleanPhone || userNorm === cleanAcc;
+      });
 
       if (found) {
         if (found.status === 'LOCKED') {
           setLoginError('Tài khoản này đang ở trạng thái CHỜ ADMIN DUYỆT THANH TOÁN hoặc ĐÃ BỊ KHÓA!');
+          return;
+        }
+        if (found.password && found.password.trim() !== cleanPass) {
+          setLoginError('Mật khẩu không chính xác. Vui lòng kiểm tra lại (lưu ý chữ hoa/thường trên điện thoại)!');
           return;
         }
 
@@ -352,6 +360,10 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
                 <input
                   type="text"
                   required
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="username"
+                  spellCheck={false}
                   placeholder="namnguyen22 hoặc 0901234567"
                   value={loginAccount}
                   onChange={(e) => setLoginAccount(e.target.value)}
@@ -369,6 +381,10 @@ export const MemberAuthModal: React.FC<MemberAuthModalProps> = ({
                 <input
                   type="password"
                   required
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="current-password"
+                  spellCheck={false}
                   placeholder="••••••••"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}

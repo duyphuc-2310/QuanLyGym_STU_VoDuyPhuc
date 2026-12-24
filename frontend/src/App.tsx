@@ -22,7 +22,7 @@ import { CityAICoachModal } from './components/ai/CityAICoachModal';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { ToastNotification } from './components/common/ToastNotification';
 import { ZaloNotificationModal } from './components/modals/ZaloNotificationModal';
-import { publishSyncEvent, subscribeSyncEvents } from './utils/realtimeSync';
+import { publishSyncEvent, subscribeSyncEvents, fetchLatestSyncEvents } from './utils/realtimeSync';
 import {
   INITIAL_PACKAGES,
   INITIAL_FOOD_ITEMS,
@@ -234,11 +234,31 @@ export default function App() {
     return null;
   });
 
-  // Hệ Thống Quản Lý Tài Khoản Toàn Cục RBAC (Lưu localStorage)
+  // Hệ Thống Quản Lý Tài Khoản Toàn Cục RBAC (Lưu localStorage & tự sửa dữ liệu cũ)
   const [systemAccounts, setSystemAccounts] = useState<SystemAccount[]>(() => {
     try {
       const saved = localStorage.getItem('citygym_system_accounts');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed: SystemAccount[] = JSON.parse(saved);
+        // Tự sửa lỗi trùng SĐT admin cũ (0901234567 -> 0900000001) & bổ sung username còn thiếu
+        const healed = parsed.map((a) => {
+          if (a.role === 'ADMIN' && a.email === 'admin@citygym.vn' && a.phone === '0901234567') {
+            return { ...a, phone: '0900000001', username: a.username || 'admin' };
+          }
+          const seedMatch = INITIAL_ACCOUNTS.find((s) => s.email === a.email);
+          if (seedMatch && !a.username && seedMatch.username) {
+            return { ...a, username: seedMatch.username };
+          }
+          return a;
+        });
+        // Đảm bảo không thiếu tài khoản mẫu mới (vd: basic, pt.hung)
+        for (const seed of INITIAL_ACCOUNTS) {
+          if (!healed.some((a) => a.email === seed.email)) {
+            healed.push(seed);
+          }
+        }
+        return healed;
+      }
     } catch (e) {}
     return INITIAL_ACCOUNTS;
   });
@@ -883,7 +903,61 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Xử lý Đăng Nhập Thành Công: Tự động điều hướng đến URL riêng của từng vai trò
+  // Kéo đồng bộ tài khoản & hợp đồng mới nhất từ Cloud Sync (ntfy.sh) dành cho điện thoại lúc đăng nhập
+  const handleForceSyncAccounts = async (): Promise<SystemAccount[]> => {
+    const msgs = await fetchLatestSyncEvents('all');
+    if (!msgs.length) return systemAccounts;
+
+    let mergedAccounts = [...systemAccounts];
+    let mergedMemberships = [...memberships];
+    let accChanged = false;
+    let memChanged = false;
+
+    for (const msg of msgs) {
+      if (msg.type === 'ACCOUNT_UPSERT' && msg.payload) {
+        const incomingA = msg.payload as SystemAccount;
+        const idx = mergedAccounts.findIndex(
+          (a) =>
+            a.id === incomingA.id ||
+            (a.phone === incomingA.phone &&
+              (a.name || '').trim().toLowerCase() === (incomingA.name || '').trim().toLowerCase()) ||
+            (incomingA.username && a.username && a.username.toLowerCase() === incomingA.username.toLowerCase())
+        );
+        if (idx >= 0) {
+          mergedAccounts[idx] = { ...mergedAccounts[idx], ...incomingA };
+        } else {
+          mergedAccounts = [incomingA, ...mergedAccounts];
+        }
+        accChanged = true;
+      } else if (msg.type === 'ACCOUNT_TOGGLE' && msg.payload?.accountId) {
+        mergedAccounts = mergedAccounts.map((a) =>
+          a.id === msg.payload.accountId ? { ...a, status: msg.payload.status } : a
+        );
+        accChanged = true;
+      } else if (msg.type === 'MEMBERSHIP_UPSERT' && msg.payload) {
+        const incomingM = msg.payload as Membership;
+        const idx = mergedMemberships.findIndex(
+          (m) => m.contractCode === incomingM.contractCode || m.id === incomingM.id
+        );
+        if (idx >= 0) {
+          mergedMemberships[idx] = { ...mergedMemberships[idx], ...incomingM };
+        } else {
+          mergedMemberships = [incomingM, ...mergedMemberships];
+        }
+        memChanged = true;
+      }
+    }
+
+    if (accChanged) {
+      setSystemAccounts(mergedAccounts);
+    }
+    if (memChanged) {
+      setMemberships(mergedMemberships);
+    }
+    return mergedAccounts;
+  };
+
+  // Xử lý Đăng Nhập Thành Công: Tự động điều hướng tức thì đến URL riêng của từng vai trò
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
     try {
@@ -894,15 +968,19 @@ export default function App() {
 
     if (user.role === 'ADMIN') {
       setCurrentTab('analytics');
+      setCurrentRoute('#admin-dashboard');
       window.location.hash = '#admin-dashboard';
     } else if (user.role === 'RECEPTION') {
       setCurrentTab('checkin');
+      setCurrentRoute('#reception');
       window.location.hash = '#reception';
     } else if (user.role === 'TRAINER') {
       setCurrentTab('pt_schedule');
+      setCurrentRoute('#trainer');
       window.location.hash = '#trainer';
     } else if (user.role === 'MEMBER') {
       setCurrentTab('member_portal');
+      setCurrentRoute('#member');
       window.location.hash = '#member';
     }
   };
@@ -914,6 +992,7 @@ export default function App() {
       localStorage.removeItem('citygym_current_user');
     } catch (e) {}
     showToast('Bạn đã đăng xuất khỏi hệ thống an toàn.', 'Đăng Xuất', 'info');
+    setCurrentRoute('#/');
     window.location.hash = '#/';
   };
 
@@ -945,7 +1024,7 @@ export default function App() {
   }, [currentRoute, currentTab]);
 
   // Xử lý khi khách vãng lai Đăng Ký / Tạo Tài Khoản thành công từ Landing Page
-  const handleMemberAuthSuccess = (newUser: User, _rawPassword?: string) => {
+  const handleMemberAuthSuccess = (newUser: User, rawPassword?: string) => {
     setPendingMemberUser(newUser);
 
     // 1. Thêm vào danh sách tài khoản hệ thống (LOCKED - Chờ Admin kích hoạt sau khi mua gói)
@@ -959,13 +1038,14 @@ export default function App() {
       createdAt: new Date().toISOString().split('T')[0],
       department: `Đăng ký từ Web (${newUser.age ? newUser.age + ' tuổi' : 'Hội viên mới'})`,
       permissions: [
-        'Mã QR thẻ tập động 60s',
-        'Đặt lịch tập 1-1 với PT',
-        'Xem hồ sơ InBody cá nhân',
-        'AI Food Scanner & Thực đơn',
+        'Thẻ QR động 60s & Hồ sơ InBody',
+        'Đặt lịch PT 1-1 & Đánh giá sao',
+        'Xem & tick hoàn thành Giáo án',
+        'AI Food Scanner & Góp ý từ PT',
       ],
       age: newUser.age,
       username: newUser.username,
+      password: rawPassword || undefined,
     };
 
     setSystemAccounts((prev) => {
@@ -973,6 +1053,7 @@ export default function App() {
       if (exists) return prev;
       return [newAccount, ...prev];
     });
+    publishSyncEvent('ACCOUNT_UPSERT', newAccount);
 
     // 2. Thêm vào Lead CRM để bộ phận tư vấn & Admin nhìn thấy khách hàng vừa đăng ký
     setLeads((prev) => {
@@ -1886,8 +1967,9 @@ export default function App() {
         <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
           <AdminLoginPage
             onLoginSuccess={handleLoginSuccess}
-            onGoHome={() => { window.location.hash = '#/'; }}
+            onGoHome={() => { setCurrentRoute('#/'); window.location.hash = '#/'; }}
             accounts={systemAccounts}
+            onForceSyncAccounts={handleForceSyncAccounts}
           />
           <CityAICoachModal
             memberName={currentUser ? currentUser.name : 'Quản Trị Viên'}
@@ -1925,8 +2007,9 @@ export default function App() {
               <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
                 <AdminLoginPage
                   onLoginSuccess={handleLoginSuccess}
-                  onGoHome={() => { window.location.hash = '#/'; }}
+                  onGoHome={() => { setCurrentRoute('#/'); window.location.hash = '#/'; }}
                   accounts={systemAccounts}
+                  onForceSyncAccounts={handleForceSyncAccounts}
                 />
               </div>
             );
@@ -2023,8 +2106,9 @@ export default function App() {
               <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
                 <AdminLoginPage
                   onLoginSuccess={handleLoginSuccess}
-                  onGoHome={() => { window.location.hash = '#/'; }}
+                  onGoHome={() => { setCurrentRoute('#/'); window.location.hash = '#/'; }}
                   accounts={systemAccounts}
+                  onForceSyncAccounts={handleForceSyncAccounts}
                 />
               </div>
             );
@@ -2100,8 +2184,9 @@ export default function App() {
               <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
                 <AdminLoginPage
                   onLoginSuccess={handleLoginSuccess}
-                  onGoHome={() => { window.location.hash = '#/'; }}
+                  onGoHome={() => { setCurrentRoute('#/'); window.location.hash = '#/'; }}
                   accounts={systemAccounts}
+                  onForceSyncAccounts={handleForceSyncAccounts}
                 />
               </div>
             );
@@ -2192,8 +2277,9 @@ export default function App() {
               <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
                 <AdminLoginPage
                   onLoginSuccess={handleLoginSuccess}
-                  onGoHome={() => { window.location.hash = '#/'; }}
+                  onGoHome={() => { setCurrentRoute('#/'); window.location.hash = '#/'; }}
                   accounts={systemAccounts}
+                  onForceSyncAccounts={handleForceSyncAccounts}
                 />
               </div>
             );

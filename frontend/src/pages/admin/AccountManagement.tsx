@@ -18,22 +18,25 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
   {
     id: 1,
     name: 'ThS. Bùi Nhật Bằng & Võ Duy Phúc',
+    username: 'admin',
     email: 'admin@citygym.vn',
-    phone: '0901234567',
+    phone: '0900000001',
     role: 'ADMIN',
     status: 'ACTIVE',
     createdAt: '2026-01-01',
     department: 'Ban Quản Trị Cấp Cao (Toàn Quyền)',
     permissions: [
-      'Toàn quyền hệ thống',
-      'Cấp & phân quyền tài khoản',
-      'Xem BI Doanh thu',
-      'Quản lý nhân sự & hợp đồng'
+      'Dashboard BI & Doanh thu',
+      'Cấp & phân quyền tài khoản RBAC',
+      'Phân ca, duyệt nghỉ & chốt lương PT',
+      'Cấu hình Gói AI & Kho dữ liệu',
+      'Giám sát vận hành quầy & Hợp đồng'
     ],
   },
   {
     id: 2,
     name: 'Nguyễn Minh Tuấn',
+    username: 'pt.tuan',
     email: 'pt.tuan@citygym.vn',
     phone: '0911223344',
     role: 'TRAINER',
@@ -51,6 +54,7 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
   {
     id: 3,
     name: 'Trần Hoàng Yến',
+    username: 'pt.yen',
     email: 'pt.yen@citygym.vn',
     phone: '0933445566',
     role: 'TRAINER',
@@ -68,6 +72,7 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
   {
     id: 301,
     name: 'Lê Văn Hùng',
+    username: 'pt.hung',
     email: 'pt.hung@citygym.vn',
     phone: '0944556677',
     role: 'TRAINER',
@@ -85,6 +90,7 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
   {
     id: 4,
     name: 'Nguyễn Thị Thu',
+    username: 'letan',
     email: 'letan@citygym.vn',
     phone: '0977889900',
     role: 'RECEPTION',
@@ -92,15 +98,16 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     createdAt: '2026-01-15',
     department: 'Quầy Tiếp Đón & Quản Lý Cửa Khẩu',
     permissions: [
-      'Quét Check-in QR cửa xoay',
-      'Lập hợp đồng hội viên mới',
-      'Bảo lưu thẻ & gia hạn',
-      'CRM phễu khách tập thử'
+      'Quét Check-in QR Realtime',
+      'Lập hợp đồng & In STU Form 01',
+      'Bảo lưu cộng bù ngày & Gia hạn',
+      'CRM Lead & Chuyển đổi 1-chạm'
     ],
   },
   {
     id: 5,
     name: 'Võ Duy Phúc',
+    username: 'duyphuc',
     email: 'phuc.vo@stu.edu.vn',
     phone: '0901234567',
     role: 'MEMBER',
@@ -108,15 +115,16 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     createdAt: '2026-01-10',
     department: 'Hội Viên Thẻ VIP (CityVIP 12 Tháng)',
     permissions: [
-      'Mã QR thẻ tập động 60s',
-      'Đặt lịch tập 1-1 với PT',
-      'Xem hồ sơ InBody cá nhân',
-      'AI Food Scanner & Thực đơn'
+      'Thẻ QR động 60s & Hồ sơ InBody',
+      'Đặt lịch PT 1-1 & Đánh giá sao',
+      'Xem & tick hoàn thành Giáo án',
+      'AI Food Scanner & Góp ý từ PT'
     ],
   },
   {
     id: 6,
     name: 'Lê Thùy Dung',
+    username: 'thuydung',
     email: 'dung.le@gmail.com',
     phone: '0909112233',
     role: 'MEMBER',
@@ -124,25 +132,24 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     createdAt: '2026-11-20',
     department: 'Hội Viên Mới Kích Hoạt (CityVIP 12 Tháng)',
     permissions: [
-      'Mã QR thẻ tập động 60s',
-      'Đặt lịch tập 1-1 với PT',
-      'Xem hồ sơ InBody cá nhân',
-      'AI Food Scanner & Thực đơn'
+      'Thẻ QR động 60s & Hồ sơ InBody',
+      'Đặt lịch PT 1-1 & Đánh giá sao',
+      'Xem & tick hoàn thành Giáo án',
+      'AI Food Scanner & Góp ý từ PT'
     ],
   },
   {
     id: 7,
     name: 'Đặng Quốc Bảo',
+    username: 'basic',
     email: 'basic@citygym.vn',
     phone: '0966555444',
-    username: 'basic',
     role: 'MEMBER',
     status: 'ACTIVE',
     createdAt: '2026-12-01',
     department: 'Hội Viên Gói Cơ Bản (CityBasic 1 Tháng - Không AI)',
     permissions: [
-      'Mã QR thẻ tập động 60s',
-      'Xem hồ sơ InBody cá nhân'
+      'Thẻ QR động 60s & Hồ sơ InBody'
     ],
   },
 ];
