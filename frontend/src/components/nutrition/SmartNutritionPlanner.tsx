@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Camera, Upload, Sparkles, Utensils, CheckCircle2, AlertCircle,
   Flame, Activity, Target, Lock, RefreshCw, PlusCircle, Trash2,
-  Database, Search, ShieldAlert, ArrowUpRight, Video, X, Sliders
+  Database, Search, ShieldAlert, ArrowUpRight, Video, X, Sliders, KeyRound
 } from 'lucide-react';
 import {
   FitnessGoal,
@@ -122,6 +122,75 @@ const MEAL_TYPE_OPTIONS: { value: MealType; label: string; time: string }[] = [
   { value: 'DINNER', label: 'Bữa Tối', time: '18:30 - 20:30' },
 ];
 
+// Bỏ dấu tiếng Việt để so khớp từ khóa món ăn (vd: "uc ga" -> "ức gà")
+const stripViAccents = (str: string): string =>
+  (str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+
+const EN_TO_VI_FOOD_KEYWORDS: Record<string, string> = {
+  chicken: 'uc ga',
+  breast: 'uc ga',
+  egg: 'trung',
+  salmon: 'ca hoi',
+  beef: 'bo',
+  steak: 'bo',
+  rice: 'com',
+  pho: 'pho',
+  noodle: 'bun',
+  salad: 'salad',
+  banana: 'chuoi',
+  potato: 'khoai lang',
+  oats: 'yen mach',
+  whey: 'whey',
+  pork: 'suon',
+  shrimp: 'tom',
+  broccoli: 'bong cai',
+};
+
+const isGenericCameraFilename = (name: string): boolean => {
+  const clean = stripViAccents(name);
+  if (!clean || clean.length < 3) return true;
+  return /^(img|image|photo|pxl|dsc|screenshot|z\d+|media|file|capture|camera|whatsapp|messenger|download|untitled)[\s_\-\d]*$/i.test(
+    clean
+  );
+};
+
+// Nén ảnh điện thoại (5-12MB -> ~80KB) giúp gửi nhanh trên 5G & không vượt giới hạn Vercel
+const compressImageDataUrl = (dataUrl: string, maxDim = 800, quality = 0.78): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+};
+
 export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
   memberWeight = 68.2,
   memberBmr = 1675,
@@ -174,9 +243,21 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
   const [dishHint, setDishHint] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState<string | null>(null);
+  const [analysisWarning, setAnalysisWarning] = useState<string | null>(null);
+  const [lastUploadedImage, setLastUploadedImage] = useState<string | null>(null);
   const [draft, setDraft] = useState<AnalyzedDishDraft>(SAMPLE_CAMERA_PRESETS[1]);
   const [portionScale, setPortionScale] = useState<number>(1);
   const [activeInputTab, setActiveInputTab] = useState<'AI_CAMERA' | 'FOOD_DB'>('AI_CAMERA');
+
+  // Tùy chọn nhập nhanh Gemini API Key (lưu localStorage) khi test/bảo vệ mà chưa set env trên Vercel
+  const [showKeyConfig, setShowKeyConfig] = useState(false);
+  const [customGeminiKey, setCustomGeminiKey] = useState<string>(() => {
+    try {
+      return localStorage.getItem('citygym_gemini_key') || '';
+    } catch {
+      return '';
+    }
+  });
 
   // WebRTC live camera
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -238,132 +319,266 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
   const handleImageFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const fileNameHint = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+    const rawFileHint = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ').trim();
+    const usableFileHint = isGenericCameraFilename(rawFileHint) ? '' : rawFileHint;
     const reader = new FileReader();
-    reader.onload = () => {
-      const base64Url = String(reader.result || '');
-      runGeminiVisionAnalysis(base64Url, file.type || 'image/jpeg', dishHint || fileNameHint);
+    reader.onload = async () => {
+      const rawBase64 = String(reader.result || '');
+      const compressed = await compressImageDataUrl(rawBase64, 800, 0.78);
+      runGeminiVisionAnalysis(compressed, 'image/jpeg', dishHint.trim() || usableFileHint);
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
-  const runGeminiVisionAnalysis = async (dataUrl: string, mimeType: string, hintText: string) => {
+  const applyAiJsonResult = (d: any, imageUrl: string, engineLabel: string, msg?: string) => {
+    setDraft({
+      foodName: d.foodName,
+      portionGrams: Number(d.portionGrams) || 300,
+      detectedIngredients: Array.isArray(d.detectedIngredients) ? d.detectedIngredients : [],
+      imageUrl,
+      baseCalories: Number(d.calories) || 350,
+      baseProteinG: Number(d.proteinG) || 25,
+      baseCarbsG: Number(d.carbsG) || 20,
+      baseFatG: Number(d.fatG) || 10,
+      healthScore: Number(d.healthScore) || 8.5,
+      aiFeedback: d.aiFeedback || 'Đã phân tích thành phần món ăn và đối chiếu CSDL dinh dưỡng chuẩn.',
+      sourceType: 'AI_CAMERA',
+      analysisEngine: engineLabel,
+    });
+    setAnalysisWarning(null);
+    setAnalysisMessage(msg || `AI đã nhận diện "${d.foodName}" thành công!`);
+  };
+
+  const matchFoodByHint = (hintText: string): { preset?: AnalyzedDishDraft; food?: StandardFoodItem } => {
+    const rawNorm = stripViAccents(hintText);
+    if (!rawNorm) return {};
+
+    // Dịch từ khóa tiếng Anh phổ biến trong tên file sang tiếng Việt không dấu
+    let expandedNorm = rawNorm;
+    Object.entries(EN_TO_VI_FOOD_KEYWORDS).forEach(([en, vi]) => {
+      if (rawNorm.includes(en)) expandedNorm += ' ' + vi;
+    });
+
+    const words = expandedNorm.split(/\s+/).filter((w) => w.length >= 2);
+
+    // Ưu tiên khớp Kho thực phẩm chuẩn trước (vì có đầy đủ Ức gà, Trứng, Phở, Cá hồi, Bò, Cơm...)
+    let bestFood: StandardFoodItem | undefined;
+    let bestScore = 0;
+    for (const f of foodItems) {
+      const fNorm = stripViAccents(f.name);
+      if (fNorm.includes(rawNorm) || rawNorm.includes(fNorm)) {
+        return { food: f };
+      }
+      const score = words.reduce((acc, w) => (fNorm.includes(w) ? acc + w.length : acc), 0);
+      if (score > bestScore && score >= 4) {
+        bestScore = score;
+        bestFood = f;
+      }
+    }
+    if (bestFood) return { food: bestFood };
+
+    const matchedPreset = SAMPLE_CAMERA_PRESETS.find((p) => {
+      const pNorm = stripViAccents(p.foodName);
+      return words.some((w) => w.length >= 3 && pNorm.includes(w));
+    });
+    return { preset: matchedPreset };
+  };
+
+  const runGeminiVisionAnalysis = async (
+    dataUrl: string,
+    mimeType: string,
+    hintText: string,
+    overrideKey?: string
+  ) => {
     if (!isAiUnlocked) return;
     setIsAnalyzing(true);
     setAnalysisMessage(null);
+    setAnalysisWarning(null);
+    setLastUploadedImage(dataUrl);
     setPortionScale(1);
 
+    const activeKey = (overrideKey ?? customGeminiKey).trim();
+    const token = localStorage.getItem('citygym_jwt_token');
+    const payload = JSON.stringify({
+      imageBase64: dataUrl,
+      mimeType,
+      mealType: selectedMealType,
+      dishHint: hintText,
+    });
+
+    let serverErrorReason: string | null = null;
+
+    // 1. Gọi Vercel Serverless Proxy (/api/analyze-meal) — chạy được trên mọi điện thoại & HTTPS
     try {
-      const token = localStorage.getItem('citygym_jwt_token');
-      const res = await fetch('http://localhost:5000/api/nutrition/analyze-image', {
+      const res = await fetch('/api/analyze-meal', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(activeKey ? { 'x-gemini-key': activeKey } : {}),
         },
-        body: JSON.stringify({
-          imageBase64: dataUrl,
-          mimeType,
-          mealType: selectedMealType,
-          dishHint: hintText,
-        }),
+        body: payload,
       });
 
-      if (res.status === 403) {
-        setAnalysisMessage('403 Forbidden (AI_FEATURE_LOCKED): Gói tập chưa mở khóa đặc quyền AI Camera.');
-        setIsAnalyzing(false);
-        return;
-      }
-
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
         const json = await res.json();
-        if (json?.data) {
-          const d = json.data;
-          setDraft({
-            foodName: d.foodName,
-            portionGrams: d.portionGrams || 400,
-            detectedIngredients: Array.isArray(d.detectedIngredients) ? d.detectedIngredients : [],
-            imageUrl: dataUrl,
-            baseCalories: Number(d.calories) || 450,
-            baseProteinG: Number(d.proteinG) || 30,
-            baseCarbsG: Number(d.carbsG) || 45,
-            baseFatG: Number(d.fatG) || 12,
-            healthScore: Number(d.healthScore) || 8.5,
-            aiFeedback: d.aiFeedback || 'Đã phân tích thành phần món ăn và đối chiếu CSDL dinh dưỡng chuẩn.',
-            sourceType: 'AI_CAMERA',
-            analysisEngine:
-              json.source === 'GEMINI_VISION_API'
-                ? 'Google Gemini 2.5 Flash Vision API (Backend Proxy)'
-                : 'Lớp 2 Đối chiếu Viện Dinh dưỡng QG & USDA (Sandbox)',
-          });
-          setAnalysisMessage(json.message || 'Phân tích ảnh món ăn qua Gemini Vision API thành công!');
+        if (res.ok && json?.data) {
+          applyAiJsonResult(
+            json.data,
+            dataUrl,
+            json.engine || 'Google Gemini 2.5 Flash Vision (Live AI)',
+            json.message
+          );
           setIsAnalyzing(false);
           return;
         }
+        if (res.status === 422 && json?.code === 'NOT_FOOD_IMAGE') {
+          setAnalysisWarning(json.message);
+          setIsAnalyzing(false);
+          return;
+        }
+        if (json?.message) {
+          serverErrorReason = json.message;
+        }
       }
     } catch {
-      // Nếu chạy độc lập chưa bật cổng 5000, đối chiếu thông minh Lớp 2 từ food_items
+      // Thử tiếp Backend cục bộ nếu đang chạy localhost
     }
 
-    // Fallback Lớp 2 thông minh (UC-11 4a)
-    setTimeout(() => {
-      const cleanHint = hintText.toLowerCase();
-      const matchedPreset = SAMPLE_CAMERA_PRESETS.find((p) =>
-        cleanHint && p.foodName.toLowerCase().includes(cleanHint)
-      );
-      const matchedDb = foodItems.find(
-        (f) =>
-          cleanHint &&
-          (f.name.toLowerCase().includes(cleanHint) ||
-            cleanHint.split(/\s+/).some((w) => w.length >= 3 && f.name.toLowerCase().includes(w)))
-      );
+    // 2. Nếu chạy local dev, thử gọi Express Backend cổng 5000
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      try {
+        const res = await fetch('http://localhost:5000/api/nutrition/analyze-image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: payload,
+        });
 
-      if (matchedPreset) {
-        setDraft({ ...matchedPreset, imageUrl: dataUrl });
-      } else if (matchedDb) {
-        setDraft({
-          foodItemId: matchedDb.id,
-          foodName: matchedDb.name,
-          portionGrams: 400,
-          detectedIngredients: [
-            `${matchedDb.name} (${matchedDb.servingUnit})`,
-            `Nguồn chuẩn hóa: ${matchedDb.source === 'VDD_VN' ? 'Viện Dinh dưỡng Quốc gia' : 'USDA FoodData Central'}`,
-          ],
-          imageUrl: dataUrl,
-          baseCalories: matchedDb.calories,
-          baseProteinG: matchedDb.proteinG,
-          baseCarbsG: matchedDb.carbsG,
-          baseFatG: matchedDb.fatG,
-          healthScore: matchedDb.calories > 650 ? 6.8 : 9.1,
-          aiFeedback:
-            matchedDb.proteinG >= 25
-              ? 'Món ăn giàu Protein chất lượng cao, hỗ trợ tổng hợp cơ bắp rất tốt theo mục tiêu TDEE.'
-              : 'Khẩu phần cung cấp năng lượng ổn định; có thể kết hợp thêm ức gà hoặc trứng luộc để tăng lượng Đạm.',
-          sourceType: 'AI_CAMERA',
-          analysisEngine: 'AI Vision + Đối chiếu Kho chuẩn Viện Dinh dưỡng QG & USDA',
-        });
-      } else {
-        setDraft({
-          ...SAMPLE_CAMERA_PRESETS[0],
-          imageUrl: dataUrl,
-        });
+        if (res.status === 403) {
+          setAnalysisWarning('403 Forbidden (AI_FEATURE_LOCKED): Gói tập chưa mở khóa đặc quyền AI Camera.');
+          setIsAnalyzing(false);
+          return;
+        }
+
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.data && json.source === 'GEMINI_VISION_API') {
+            applyAiJsonResult(
+              json.data,
+              dataUrl,
+              'Google Gemini 2.5 Flash Vision API (Backend Proxy)',
+              json.message
+            );
+            setIsAnalyzing(false);
+            return;
+          }
+        }
+      } catch {
+        // Fallback below
       }
-      setAnalysisMessage('Đã nhận diện thành phần món ăn và đối chiếu định chuẩn dinh dưỡng thành công!');
-      setIsAnalyzing(false);
-    }, 850);
+    }
+
+    // 3. Nếu người dùng đã nhập Gemini API Key trực tiếp (khi chạy dev chưa có Vercel Serverless)
+    if (activeKey) {
+      try {
+        const cleanBase64 = dataUrl.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+        const directRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    {
+                      text: `Bạn là chuyên gia dinh dưỡng thể hình Việt Nam. Phân tích ảnh món ăn này (bữa: ${selectedMealType}${hintText ? `, gợi ý: ${hintText}` : ''}). Trả về JSON gồm: isFood (boolean), foodName (string tiếng Việt chính xác đúng món trong ảnh), portionGrams (number), detectedIngredients (string[]), calories (number), proteinG (number), carbsG (number), fatG (number), healthScore (number 1-10), aiFeedback (string 2 câu tiếng Việt).`,
+                    },
+                    { inlineData: { mimeType, data: cleanBase64 } },
+                  ],
+                },
+              ],
+              generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+            }),
+          }
+        );
+
+        if (directRes.ok) {
+          const raw = await directRes.json();
+          const txt = raw?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) {
+            const parsed = JSON.parse(txt);
+            if (parsed.isFood === false) {
+              setAnalysisWarning('AI không nhận diện được món ăn rõ ràng trong ảnh này. Hãy chụp gần hơn hoặc chọn từ Kho thực phẩm chuẩn.');
+              setIsAnalyzing(false);
+              return;
+            }
+            applyAiJsonResult(parsed, dataUrl, 'Google Gemini 2.5 Flash Vision (Live AI)');
+            setIsAnalyzing(false);
+            return;
+          }
+        }
+      } catch {
+        // Continue to honest fallback
+      }
+    }
+
+    // 4. Fallback Lớp 2 TRUNG THỰC (UC-11 4a / TC-21): Khớp theo gợi ý có thật — KHÔNG BAO GIỜ đoán bừa sang Cơm tấm!
+    const { preset, food } = matchFoodByHint(hintText);
+    if (food) {
+      setDraft({
+        foodItemId: food.id,
+        foodName: food.name,
+        portionGrams: 300,
+        detectedIngredients: [
+          `${food.name} (${food.servingUnit})`,
+          `Đối chiếu Kho chuẩn: ${food.source === 'VDD_VN' ? 'Viện Dinh dưỡng Quốc gia' : 'USDA FoodData Central'}`,
+        ],
+        imageUrl: dataUrl,
+        baseCalories: food.calories,
+        baseProteinG: food.proteinG,
+        baseCarbsG: food.carbsG,
+        baseFatG: food.fatG,
+        healthScore: food.proteinG >= 22 ? 9.4 : 8.2,
+        aiFeedback:
+          food.proteinG >= 25
+            ? 'Món ăn giàu Protein chất lượng cao, tối ưu phục hồi cơ bắp và kiểm soát mỡ thừa theo TDEE.'
+            : 'Khẩu phần cung cấp năng lượng ổn định; có thể kết hợp thêm ức gà hoặc trứng luộc để bổ sung Đạm.',
+        sourceType: 'MANUAL_DB',
+        analysisEngine: `Đối chiếu Kho Thực Phẩm Chuẩn (${food.source})`,
+      });
+      setAnalysisMessage(`Đã đối chiếu đúng món "${food.name}" từ Kho thực phẩm chuẩn theo gợi ý!`);
+    } else if (preset) {
+      setDraft({ ...preset, imageUrl: dataUrl });
+      setAnalysisMessage(`Đã đối chiếu món "${preset.foodName}" theo gợi ý!`);
+    } else {
+      // Giữ ảnh người dùng vừa tải lên và yêu cầu cấu hình Gemini Key hoặc chọn từ Kho Lớp 2 thay vì đoán sai món!
+      setAnalysisWarning(
+        serverErrorReason ||
+          'Máy chủ chưa có GEMINI_API_KEY để tự nhìn ảnh thật. Hãy bấm "Cấu hình Gemini Key" (miễn phí) hoặc nhập tên món (vd: ức gà) / chọn ngay từ Kho Thực Phẩm Chuẩn Lớp 2!'
+      );
+      setActiveInputTab('FOOD_DB');
+      setShowKeyConfig(true);
+    }
+    setIsAnalyzing(false);
   };
 
   const handleSelectStandardFood = (food: StandardFoodItem) => {
     setPortionScale(1);
+    setAnalysisWarning(null);
     setDraft({
       foodItemId: food.id,
       foodName: food.name,
-      portionGrams: 350,
+      portionGrams: 300,
       detectedIngredients: [
         `Định mức chuẩn: ${food.servingUnit}`,
         `Nguồn dữ liệu: ${food.source === 'VDD_VN' ? 'Bảng TP Thực phẩm VN - Viện Dinh dưỡng QG' : food.source}`,
       ],
-      imageUrl: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600&auto=format&fit=crop&q=80',
+      imageUrl: lastUploadedImage || 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600&auto=format&fit=crop&q=80',
       baseCalories: food.calories,
       baseProteinG: food.proteinG,
       baseCarbsG: food.carbsG,
@@ -373,6 +588,7 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
       sourceType: 'MANUAL_DB',
       analysisEngine: `Kho Thực Phẩm Chuẩn (${food.source})`,
     });
+    setAnalysisMessage(`Đã chọn đối chiếu chuẩn món "${food.name}" (${food.calories} kcal • ${food.proteinG}g Đạm)!`);
   };
 
   const scaledCalories = Math.round(draft.baseCalories * portionScale);
@@ -465,7 +681,8 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
   const filteredFoodDb = foodItems.filter((f) => {
     if (!f.isActive) return false;
     const matchCat = foodCategory === 'ALL' || f.category === foodCategory;
-    const matchSearch = !foodSearch.trim() || f.name.toLowerCase().includes(foodSearch.toLowerCase());
+    const matchSearch =
+      !foodSearch.trim() || stripViAccents(f.name).includes(stripViAccents(foodSearch));
     return matchCat && matchSearch;
   });
 
@@ -736,6 +953,94 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
                   </div>
                 )}
 
+                {analysisWarning && (
+                  <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-2.5">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <p className="font-semibold leading-relaxed">{analysisWarning}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowKeyConfig((v) => !v)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-[11px] flex items-center gap-1.5"
+                      >
+                        <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                        {showKeyConfig ? 'Ẩn cấu hình Key' : 'Nhập Gemini API Key (Miễn phí)'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveInputTab('FOOD_DB')}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-amber-400 text-amber-900 font-bold text-[11px]"
+                      >
+                        Mở Kho Thực Phẩm Chuẩn Lớp 2
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Thanh cấu hình nhanh Gemini API Key (nếu chưa đặt GEMINI_API_KEY trên Vercel) */}
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyConfig((v) => !v)}
+                    className="text-[11px] font-bold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1.5"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-red-500" />
+                    <span>
+                      {customGeminiKey
+                        ? 'Đã gắn Gemini API Key cá nhân (Bấm để đổi)'
+                        : 'Cấu hình Gemini Vision API Key (Nhận diện mọi ảnh thật)'}
+                    </span>
+                  </button>
+                </div>
+
+                {showKeyConfig && (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                    <p className="text-[11px] text-slate-600">
+                      Dán khóa <strong>Google Gemini API Key</strong> (lấy miễn phí tại{' '}
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-red-600 font-bold underline"
+                      >
+                        aistudio.google.com/apikey
+                      </a>
+                      ) hoặc thêm biến <code className="px-1 bg-slate-200 rounded">GEMINI_API_KEY</code> trên Vercel để AI nhận diện chính xác mọi ảnh đồ ăn thật:
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="password"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        value={customGeminiKey}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setCustomGeminiKey(v);
+                          try {
+                            if (v.trim()) localStorage.setItem('citygym_gemini_key', v.trim());
+                            else localStorage.removeItem('citygym_gemini_key');
+                          } catch {}
+                        }}
+                        placeholder="AIzaSy..."
+                        className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white"
+                      />
+                      {lastUploadedImage && customGeminiKey.trim() && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runGeminiVisionAnalysis(lastUploadedImage, 'image/jpeg', dishHint.trim(), customGeminiKey.trim())
+                          }
+                          className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs shrink-0"
+                        >
+                          Quét Lại Ảnh Vừa Tải
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Khung WebRTC Camera trực tiếp */}
                 {isCameraOpen && (
                   <div className="relative rounded-2xl overflow-hidden bg-black border-2 border-red-500">
@@ -796,6 +1101,24 @@ export const SmartNutritionPlanner: React.FC<SmartNutritionPlannerProps> = ({
             ) : (
               /* LỚP 2: TRA CỨU & CHỌN TỪ KHO THỰC PHẨM CHUẨN (FOOD_ITEMS) */
               <div className="space-y-3">
+                {analysisWarning && (
+                  <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <p className="font-semibold leading-snug">{analysisWarning}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveInputTab('AI_CAMERA');
+                        setShowKeyConfig(true);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-[11px] shrink-0"
+                    >
+                      🔑 Nhập Gemini Key
+                    </button>
+                  </div>
+                )}
                 <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative flex-1">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
