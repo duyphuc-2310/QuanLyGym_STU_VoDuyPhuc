@@ -32,11 +32,10 @@ const GEMINI_RESPONSE_SCHEMA = {
   ],
 };
 
-async function callGeminiModel(model, apiKey, prompt, mimeType, cleanBase64) {
+async function callGeminiEndpoint(url, prompt, mimeType, cleanBase64) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 18000);
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -44,6 +43,7 @@ async function callGeminiModel(model, apiKey, prompt, mimeType, cleanBase64) {
       body: JSON.stringify({
         contents: [
           {
+            role: 'user',
             parts: [
               { text: prompt },
               {
@@ -68,6 +68,26 @@ async function callGeminiModel(model, apiKey, prompt, mimeType, cleanBase64) {
     clearTimeout(timeoutId);
     throw err;
   }
+}
+
+async function callGeminiModel(model, apiKey, prompt, mimeType, cleanBase64) {
+  const isVertexExpressKey = apiKey.startsWith('AQ.');
+  const primaryUrl = isVertexExpressKey
+    ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  let response = await callGeminiEndpoint(primaryUrl, prompt, mimeType, cleanBase64);
+
+  // Fallback sang endpoint còn lại nếu key thuộc loại ngược lại
+  if (!response.ok && (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404)) {
+    const secondaryUrl = isVertexExpressKey
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+      : `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const retryRes = await callGeminiEndpoint(secondaryUrl, prompt, mimeType, cleanBase64);
+    if (retryRes.ok) return retryRes;
+  }
+
+  return response;
 }
 
 export default async function handler(req, res) {
