@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="20" width="1152" height="40" rx="12" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="48" width="1152" height="12" fill="#E2E8F0"/>
+  <line x1="24" y1="60" x2="1176" y2="60" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="48" cy="40" r="6" fill="#94A3B8"/><circle cx="68" cy="40" r="6" fill="#94A3B8"/><circle cx="88" cy="40" r="6" fill="#94A3B8"/>
+  <rect x="130" y="29" width="680" height="22" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="145" y="44" font-size="12" fill="#475569">https://citygym.stu.edu.vn/login  —  WIREFRAME: HÌNH 3-40 (ĐĂNG NHẬP BẢO MẬT ĐA VAI TRÒ RBAC)</text>
+  <rect x="990" y="29" width="170" height="22" rx="4" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="1075" y="44" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">UI WIREFRAME • UC-02</text>
+
+  <!-- Centered Login Card -->
+  <rect x="340" y="105" width="520" height="430" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+  <rect x="340" y="105" width="520" height="86" rx="14" fill="#0F172A"/>
+  <rect x="340" y="165" width="520" height="26" fill="#0F172A"/>
+  <text x="600" y="142" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">CITY<tspan fill="#EF4444">GYM</tspan> — ĐĂNG NHẬP HỆ THỐNG</text>
+  <text x="600" y="166" font-size="11" fill="#CBD5E1" text-anchor="middle">Xác thực Bcrypt + JWT Token • Phân quyền RBAC 04 vai trò định danh</text>
+
+  <text x="380" y="226" font-size="12" font-weight="700" fill="#334155">Số điện thoại / Email / Tên đăng nhập (*):</text>
+  <rect x="380" y="236" width="440" height="42" rx="8" fill="#F8FAFC" stroke="#64748B"/>
+  <text x="398" y="262" font-size="12" fill="#475569">VD: 0901234567 hoặc phuc.vo@stu.edu.vn</text>
+
+  <text x="380" y="308" font-size="12" font-weight="700" fill="#334155">Mật khẩu bảo mật (*):</text>
+  <rect x="380" y="318" width="440" height="42" rx="8" fill="#F8FAFC" stroke="#64748B"/>
+  <text x="398" y="344" font-size="12" fill="#475569">••••••••••••</text>
+  <text x="795" y="344" font-size="11" fill="#64748B" text-anchor="end">[Hiện]</text>
+
+  <rect x="380" y="388" width="440" height="46" rx="10" fill="#DC2626"/>
+  <text x="600" y="416" font-size="14" font-weight="800" fill="#FFFFFF" text-anchor="middle">[SUBMIT] ĐĂNG NHẬP &amp; ĐIỀU HƯỚNG PORTAL</text>
+
+  <rect x="380" y="452" width="440" height="58" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-dasharray="4,3"/>
+  <text x="600" y="476" font-size="11" font-weight="700" fill="#991B1B" text-anchor="middle">Ghi chú bảo mật: Đã loại bỏ nút chọn nhanh Role Switcher.</text>
+  <text x="600" y="495" font-size="11" fill="#7F1D1D" text-anchor="middle">Nếu tài khoản status = BLOCKED hoặc sai mật khẩu → Báo lỗi 401/403.</text>
+
+  <!-- Routing Architecture Box -->
+  <text x="600" y="572" font-size="13" font-weight="800" fill="#0F172A" text-anchor="middle">CƠ CHẾ TỰ ĐỘNG ĐIỀU HƯỚNG PORTAL THEO JWT ROLE (ROUTE GUARDS)</text>
+  <rect x="90" y="590" width="235" height="60" rx="8" fill="#F8FAFC" stroke="#475569"/>
+  <text x="207" y="616" font-size="12" font-weight="800" fill="#DC2626" text-anchor="middle">role = MEMBER</text>
+  <text x="207" y="636" font-size="11" fill="#475569" text-anchor="middle">→ /member (Cổng Hội Viên)</text>
+
+  <rect x="350" y="590" width="235" height="60" rx="8" fill="#F8FAFC" stroke="#475569"/>
+  <text x="467" y="616" font-size="12" font-weight="800" fill="#0F172A" text-anchor="middle">role = PT</text>
+  <text x="467" y="636" font-size="11" fill="#475569" text-anchor="middle">→ /trainer (Cổng Huấn Luyện Viên)</text>
+
+  <rect x="610" y="590" width="235" height="60" rx="8" fill="#F8FAFC" stroke="#475569"/>
+  <text x="727" y="616" font-size="12" font-weight="800" fill="#0F172A" text-anchor="middle">role = STAFF</text>
+  <text x="727" y="636" font-size="11" fill="#475569" text-anchor="middle">→ /reception (Quầy Lễ Tân POS)</text>
+
+  <rect x="870" y="590" width="240" height="60" rx="8" fill="#F8FAFC" stroke="#475569"/>
+  <text x="990" y="616" font-size="12" font-weight="800" fill="#15803D" text-anchor="middle">role = ADMIN</text>
+  <text x="990" y="636" font-size="11" fill="#475569" text-anchor="middle">→ /admin (Quản trị BI &amp; Nhân sự)</text>
+
+  <text x="600" y="685" font-size="11" fill="#64748B" text-anchor="middle">Bản vẽ thiết kế giao diện (Wireframe) — Hình 3-40: Đăng nhập hệ thống bảo mật đa vai trò (/login)</text>
+</svg>

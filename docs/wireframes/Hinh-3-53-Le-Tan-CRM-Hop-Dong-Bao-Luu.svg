@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 60 L24 60 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <circle cx="48" cy="40" r="6" fill="#EF4444"/>
+  <circle cx="68" cy="40" r="6" fill="#F59E0B"/>
+  <circle cx="88" cy="40" r="6" fill="#22C55E"/>
+  <rect x="115" y="29" width="760" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="128" y="44" font-size="11" fill="#475569">https://citygym.vn/staff/crm-contracts — CRM Lead, Hợp đồng, Bảo lưu bù ngày &amp; In STU Form 01</text>
+  <rect x="975" y="29" width="185" height="22" rx="4" fill="#DC2626"/>
+  <text x="1067" y="44" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">UI WIREFRAME • UC-13</text>
+
+  <!-- Sidebar -->
+  <rect x="24" y="60" width="210" height="640" fill="#0F172A"/>
+  <text x="44" y="96" font-size="18" font-weight="900" fill="#FFFFFF">CITY<tspan fill="#EF4444">GYM</tspan></text>
+  <text x="44" y="114" font-size="10" fill="#94A3B8" letter-spacing="1">RECEPTION &amp; ADMIN</text>
+  <line x1="38" y1="128" x2="218" y2="128" stroke="#334155"/>
+  <rect x="38" y="140" width="182" height="46" rx="6" fill="#1E293B" stroke="#334155"/>
+  <text x="52" y="160" font-size="11" font-weight="bold" fill="#FFFFFF">Lễ tân: Nguyễn Lan Chi</text>
+  <text x="52" y="176" font-size="9" fill="#22C55E">● Ca Sáng • Cổng Check-in #01</text>
+
+  <text x="48" y="225" font-size="12" fill="#CBD5E1">1. Quét Check-in QR</text>
+  <rect x="34" y="238" width="190" height="36" rx="6" fill="#DC2626"/>
+  <text x="48" y="261" font-size="12" font-weight="bold" fill="#FFFFFF">2. CRM Lead &amp; Hợp đồng</text>
+  <text x="48" y="298" font-size="12" fill="#CBD5E1">3. Phân ca &amp; Duyệt nghỉ PT</text>
+  <text x="48" y="334" font-size="12" fill="#CBD5E1">4. Chốt Bảng lương PT</text>
+  <text x="48" y="370" font-size="12" fill="#CBD5E1">5. Dashboard BI &amp; Danh mục</text>
+
+  <!-- Main Header -->
+  <text x="256" y="92" font-size="18" font-weight="bold" fill="#0F172A">QUẢN LÝ CRM LEAD, HỢP ĐỒNG, BẢO LƯU BÙ NGÀY &amp; IN STU FORM 01</text>
+  <text x="256" y="110" font-size="11" fill="#64748B">Thao tác trên bảng leads, memberships, membership_freezes • Tự động cộng bù ngày kết thúc khi duyệt bảo lưu</text>
+
+  <!-- Sub-tabs Bar -->
+  <rect x="256" y="122" width="186" height="32" rx="6" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="349" y="142" font-size="11" fill="#475569" text-anchor="middle">CRM Lead &amp; Tập thử (14)</text>
+
+  <rect x="450" y="122" width="196" height="32" rx="6" fill="#0F172A"/>
+  <text x="548" y="142" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Hợp đồng Hội viên (128)</text>
+
+  <rect x="654" y="122" width="176" height="32" rx="6" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="742" y="142" font-size="11" font-weight="bold" fill="#92400E" text-anchor="middle">Sắp hết hạn &lt;=15N (9)</text>
+
+  <rect x="838" y="122" width="160" height="32" rx="6" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="918" y="142" font-size="11" fill="#475569" text-anchor="middle">Lịch sử Bảo lưu (6)</text>
+
+  <rect x="1008" y="122" width="138" height="32" rx="6" fill="#DC2626"/>
+  <text x="1077" y="142" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">+ TẠO HỢP ĐỒNG</text>
+
+  <!-- Top Section: Contracts Table -->
+  <rect x="256" y="166" width="890" height="236" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="256" y="166" width="890" height="34" rx="8" fill="#0F172A"/>
+  <text x="272" y="187" font-size="10" font-weight="bold" fill="#FFFFFF">Mã HĐ</text>
+  <text x="368" y="187" font-size="10" font-weight="bold" fill="#FFFFFF">Hội viên &amp; SĐT</text>
+  <text x="524" y="187" font-size="10" font-weight="bold" fill="#FFFFFF">Gói dịch vụ (packages)</text>
+  <text x="690" y="187" font-size="10" font-weight="bold" fill="#FFFFFF">Thời hạn (Start → End)</text>
+  <text x="844" y="187" font-size="10" font-weight="bold" fill="#FFFFFF">Trạng thái</text>
+  <text x="954" y="187" font-size="10" font-weight="bold" fill="#FFFFFF">Thao tác nhanh</text>
+
+  <!-- Row 1 (Selected for Freeze / Print) -->
+  <rect x="257" y="201" width="888" height="48" fill="#FEF2F2"/>
+  <text x="272" y="229" font-size="10" font-weight="bold" fill="#DC2626">HD-2026-089</text>
+  <text x="368" y="222" font-size="11" font-weight="bold" fill="#0F172A">Nguyễn Duy Phong</text>
+  <text x="368" y="238" font-size="9" fill="#64748B">0901 234 567</text>
+  <text x="524" y="222" font-size="10" font-weight="bold" fill="#0F172A">VIP 12 Tháng + 36 PT</text>
+  <text x="524" y="238" font-size="9" fill="#475569">Còn 12 buổi • Max bảo lưu: 30N</text>
+  <text x="690" y="229" font-size="10" fill="#0F172A">15/06/26 → 15/06/27</text>
+  <rect x="844" y="216" width="66" height="20" rx="10" fill="#16A34A"/>
+  <text x="877" y="230" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">ACTIVE</text>
+  <rect x="930" y="213" width="64" height="24" rx="4" fill="#2563EB"/>
+  <text x="962" y="229" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Bảo lưu</text>
+  <rect x="1000" y="213" width="76" height="24" rx="4" fill="#0F172A"/>
+  <text x="1038" y="229" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">In Form 01</text>
+  <rect x="1082" y="213" width="52" height="24" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="1108" y="229" font-size="9" fill="#334155" text-anchor="middle">Chi tiết</text>
+
+  <!-- Row 2 -->
+  <line x1="256" y1="298" x2="1146" y2="298" stroke="#E2E8F0"/>
+  <text x="272" y="276" font-size="10" font-weight="bold" fill="#334155">HD-2026-092</text>
+  <text x="368" y="269" font-size="11" font-weight="bold" fill="#0F172A">Trần Minh Anh</text>
+  <text x="368" y="285" font-size="9" fill="#64748B">0912 889 441</text>
+  <text x="524" y="269" font-size="10" fill="#0F172A">Standard 6 Tháng + 12 PT</text>
+  <text x="524" y="285" font-size="9" fill="#D97706">Còn 10 ngày (Nhắc gia hạn)</text>
+  <text x="690" y="276" font-size="10" fill="#0F172A">28/06/26 → 28/12/26</text>
+  <rect x="844" y="263" width="66" height="20" rx="10" fill="#F59E0B"/>
+  <text x="877" y="277" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">SẮP HẾT</text>
+  <rect x="930" y="260" width="90" height="24" rx="4" fill="#16A34A"/>
+  <text x="975" y="276" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Gửi Zalo Gia hạn</text>
+  <rect x="1026" y="260" width="52" height="24" rx="4" fill="#0F172A"/>
+  <text x="1052" y="276" font-size="9" fill="#FFFFFF" text-anchor="middle">In HĐ</text>
+
+  <!-- Row 3 -->
+  <line x1="256" y1="348" x2="1146" y2="348" stroke="#E2E8F0"/>
+  <text x="272" y="326" font-size="10" font-weight="bold" fill="#334155">HD-2026-074</text>
+  <text x="368" y="319" font-size="11" font-weight="bold" fill="#0F172A">Hoàng Gia Bảo</text>
+  <text x="368" y="335" font-size="9" fill="#64748B">0988 331 009</text>
+  <text x="524" y="319" font-size="10" fill="#0F172A">VIP 12 Tháng</text>
+  <text x="524" y="335" font-size="9" fill="#2563EB">Đang bảo lưu 14N (đến 25/12)</text>
+  <text x="690" y="326" font-size="10" fill="#0F172A">01/03/26 → 15/03/27</text>
+  <rect x="844" y="313" width="66" height="20" rx="10" fill="#2563EB"/>
+  <text x="877" y="327" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">FROZEN</text>
+  <rect x="930" y="310" width="90" height="24" rx="4" fill="#FFFFFF" stroke="#2563EB"/>
+  <text x="975" y="326" font-size="9" font-weight="bold" fill="#2563EB" text-anchor="middle">Mở lại sớm</text>
+
+  <!-- Row 4 -->
+  <text x="272" y="376" font-size="10" font-weight="bold" fill="#334155">LEAD-2026-41</text>
+  <text x="368" y="369" font-size="11" font-weight="bold" fill="#0F172A">Võ Minh Khang (Lead)</text>
+  <text x="368" y="385" font-size="9" fill="#64748B">0934 778 212 • Đã check-in thử</text>
+  <text x="524" y="376" font-size="10" fill="#475569">Quan tâm: Gói 6 Tháng + AI</text>
+  <text x="690" y="376" font-size="10" fill="#64748B">E-Pass: 18/12 → 25/12</text>
+  <rect x="844" y="363" width="66" height="20" rx="10" fill="#7C3AED"/>
+  <text x="877" y="377" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">TRIAL</text>
+  <rect x="930" y="360" width="146" height="24" rx="4" fill="#DC2626"/>
+  <text x="1003" y="376" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Chuyển đổi thành Hội viên</text>
+
+  <!-- Bottom Split: Freeze Compensation Panel + STU Form 01 Quick Preview -->
+  <!-- Left: Freeze Modal Wireframe -->
+  <rect x="256" y="416" width="510" height="246" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="256" y="416" width="510" height="34" rx="8" fill="#1D4ED8"/>
+  <text x="274" y="438" font-size="12" font-weight="bold" fill="#FFFFFF">XỬ LÝ BẢO LƯU &amp; TỰ ĐỘNG BÙ NGÀY (membership_freezes)</text>
+
+  <text x="274" y="472" font-size="11" font-weight="bold" fill="#0F172A">Hợp đồng: HD-2026-089 — Nguyễn Duy Phong (Hạn mức bảo lưu còn: 30 ngày)</text>
+
+  <text x="274" y="498" font-size="10" font-weight="bold" fill="#334155">Ngày bắt đầu bảo lưu (freeze_start)</text>
+  <rect x="274" y="506" width="160" height="30" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="286" y="525" font-size="11" fill="#0F172A">20/12/2026</text>
+
+  <text x="450" y="498" font-size="10" font-weight="bold" fill="#334155">Ngày kết thúc (freeze_end)</text>
+  <rect x="450" y="506" width="160" height="30" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="462" y="525" font-size="11" fill="#0F172A">03/01/2027</text>
+
+  <text x="626" y="498" font-size="10" font-weight="bold" fill="#334155">Số ngày</text>
+  <rect x="626" y="506" width="122" height="30" rx="4" fill="#DBEAFE" stroke="#2563EB"/>
+  <text x="687" y="525" font-size="11" font-weight="bold" fill="#1D4ED8" text-anchor="middle">+14 ngày</text>
+
+  <!-- Auto Calculation Box -->
+  <rect x="274" y="548" width="474" height="54" rx="6" fill="#FFFFFF" stroke="#16A34A" stroke-dasharray="4,2"/>
+  <text x="288" y="568" font-size="11" font-weight="bold" fill="#166534">✓ TỰ ĐỘNG TÍNH NGÀY HẾT HẠN MỚI (Prisma $transaction):</text>
+  <text x="288" y="588" font-size="11" fill="#0F172A">end_date cũ: <tspan font-weight="bold">15/06/2027</tspan>  +  14 ngày bù  →  end_date mới: <tspan font-weight="bold" fill="#DC2626">29/06/2027</tspan></text>
+
+  <rect x="274" y="614" width="246" height="36" rx="5" fill="#2563EB"/>
+  <text x="397" y="636" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">DUYỆT BẢO LƯU &amp; CẬP NHẬT HẠN</text>
+  <rect x="532" y="614" width="216" height="36" rx="5" fill="#FFFFFF" stroke="#475569"/>
+  <text x="640" y="636" font-size="11" font-weight="bold" fill="#334155" text-anchor="middle">Gửi thông báo Zalo ZNS</text>
+
+  <!-- Right: STU Form 01 Print Preview Box -->
+  <rect x="782" y="416" width="364" height="246" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="782" y="416" width="364" height="34" rx="8" fill="#0F172A"/>
+  <text x="800" y="438" font-size="12" font-weight="bold" fill="#FFFFFF">XEM TRƯỚC IN HỢP ĐỒNG (STU FORM 01)</text>
+
+  <rect x="800" y="464" width="328" height="136" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="4,3"/>
+  <text x="964" y="484" font-size="9" font-weight="bold" fill="#0F172A" text-anchor="middle">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</text>
+  <text x="964" y="500" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">HỢP ĐỒNG HỘI VIÊN CITYGYM (STU FORM 01)</text>
+  <line x1="820" y1="510" x2="1108" y2="510" stroke="#CBD5E1"/>
+  <text x="816" y="528" font-size="9" fill="#334155">• Số HĐ: HD-2026-089 • Bên B: Nguyễn Duy Phong</text>
+  <text x="816" y="544" font-size="9" fill="#334155">• Gói: VIP 12 Tháng + 36 PT • Tổng: 24.500.000 VNĐ</text>
+  <text x="816" y="560" font-size="9" fill="#334155">• Hiệu lực: 15/06/2026 – 29/06/2027 (Đã bù 14N bảo lưu)</text>
+  <text x="816" y="582" font-size="9" font-style="italic" fill="#64748B">[Chữ ký Bên A: CITYGYM]         [Chữ ký Bên B: Hội viên]</text>
+
+  <rect x="800" y="614" width="328" height="36" rx="5" fill="#DC2626"/>
+  <text x="964" y="636" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">🖨 IN HỢP ĐỒNG PDF (XEM CHI TIẾT MẪU 3.4.1)</text>
+
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Hình 3-53: Màn hình Quản lý CRM Lead, Hợp đồng, Bảo lưu bù ngày &amp; In STU Form 01</text>
+</svg>

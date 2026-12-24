@@ -40,6 +40,7 @@ interface MemberPortalProps {
   ptReviews?: PtReviewEntry[];
   ptProfiles?: PtProfileConfig[];
   onSubmitPtReview?: (review: PtReviewEntry) => void;
+  activeSection?: 'CARD_INBODY' | 'PT_BOOKING';
 }
 
 export const MemberPortal: React.FC<MemberPortalProps> = ({
@@ -61,10 +62,8 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   ptReviews = INITIAL_PT_REVIEWS,
   ptProfiles = INITIAL_PT_PROFILES,
   onSubmitPtReview,
+  activeSection = 'CARD_INBODY',
 }) => {
-  // Main view navigation: 'CARD_AND_PT' | 'WORKOUT_PLAN' | 'NUTRITION_AI'
-  const [activeMainView, setActiveMainView] = useState<'CARD_AND_PT' | 'WORKOUT_PLAN' | 'NUTRITION_AI'>('CARD_AND_PT');
-
   // Modal Đánh giá sao PT (UC-14 & Kịch bản 22)
   const [reviewBooking, setReviewBooking] = useState<PtBooking | null>(null);
   const [reviewRating, setReviewRating] = useState<number>(5);
@@ -250,55 +249,32 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
 
-      {/* Top Greeting & Main View Switcher */}
+      {/* Top Greeting Banner */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
         <div>
-          <span className="text-xs uppercase font-black text-city-red tracking-wider">Cổng Hội Viên Thông Minh</span>
+          <span className="text-xs uppercase font-black text-city-red tracking-wider">
+            {activeSection === 'PT_BOOKING' ? 'Đặt Lịch PT 1-1 & Đánh Giá HLV' : 'Thẻ Hội Viên QR 60s & Hồ Sơ InBody'}
+          </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
             Xin Chào, {member.memberName}!
           </h1>
           <p className="text-xs text-slate-500">
-            Hợp đồng {member.contractCode} ({member.packageName}) • Trạng thái: <strong className="text-emerald-600">{member.status}</strong>
+            Hợp đồng <strong>{member.contractCode}</strong> ({member.packageName}) • Trạng thái:{' '}
+            <strong className="text-emerald-600">{member.status}</strong> • Hạn đến <strong>{member.endDate}</strong>
           </p>
         </div>
 
-        {/* 3 Main View Toggle Buttons */}
-        <div className="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl">
-          <button
-            onClick={() => setActiveMainView('CARD_AND_PT')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${activeMainView === 'CARD_AND_PT'
-                ? 'bg-slate-900 text-white shadow-md'
-                : 'text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Thẻ QR & Lịch PT</span>
-          </button>
-
-          <button
-            onClick={() => setActiveMainView('WORKOUT_PLAN')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${activeMainView === 'WORKOUT_PLAN'
-                ? 'bg-slate-900 text-white shadow-md'
-                : 'text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            <ClipboardList className="w-4 h-4 text-emerald-500" />
-            <span>Giáo Án Của Tôi</span>
-          </button>
-
-          <button
-            onClick={() => setActiveMainView('NUTRITION_AI')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${activeMainView === 'NUTRITION_AI'
-                ? 'bg-gradient-to-r from-city-red to-city-accent text-white shadow-md shadow-city-red/30'
-                : 'text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>Dinh Dưỡng & AI Food Scanner</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">
-              AI 2026
-            </span>
-          </button>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Buổi PT Còn Lại</span>
+            <p className="text-base font-black text-city-red">
+              {member.remainingSessions} / {member.totalSessions}
+            </p>
+          </div>
+          <div className="px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+            <span className="text-[10px] uppercase font-bold text-emerald-700 block">Hạn Sử Dụng</span>
+            <p className="text-sm font-black text-emerald-900">{member.endDate}</p>
+          </div>
         </div>
       </div>
 
@@ -349,8 +325,8 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
         );
       })()}
 
-      {/* ==================== VIEW 1: THẺ QR ĐỘNG 60S & ĐẶT LỊCH PT 1-1 ==================== */}
-      {activeMainView === 'CARD_AND_PT' && (
+      {/* ==================== SECTION 1: THẺ QR ĐỘNG 60S & HỒ SƠ INBODY ==================== */}
+      {activeSection === 'CARD_INBODY' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
           {/* Left: Dynamic QR E-Card */}
@@ -411,8 +387,57 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
 
           </div>
 
-          {/* Right: PT Booking & InBody Progress */}
+          {/* Right: InBody Biometric Card & 3-Month Tracker */}
           <div className="lg:col-span-7 space-y-6">
+            <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <Activity className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-slate-900 text-base">Hồ Sơ Chỉ Số Thể Hình InBody</h3>
+                    <p className="text-xs text-slate-500">Lần đo gần nhất: {inbody.date}</p>
+                  </div>
+                </div>
+
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700">
+                  BMI: {inbody.bmi} (Chuẩn)
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Cân Nặng</span>
+                  <p className="text-lg font-black text-slate-900 mt-0.5">{inbody.weight} kg</p>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Tỷ Lệ Mỡ Body</span>
+                  <p className="text-lg font-black text-city-red mt-0.5">{inbody.bodyFatPercent}%</p>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Khối Lượng Cơ</span>
+                  <p className="text-lg font-black text-emerald-600 mt-0.5">{inbody.muscleMass} kg</p>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Năng Lượng BMR</span>
+                  <p className="text-lg font-black text-slate-900 mt-0.5">{inbody.bmr} kcal</p>
+                </div>
+              </div>
+            </div>
+
+            <InBodyProgression />
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SECTION 2: ĐẶT LỊCH PT 1-1, GHI CHÚ & ĐÁNH GIÁ SAO ==================== */}
+      {activeSection === 'PT_BOOKING' && (
+        <div className="space-y-6">
+          <div className="space-y-6">
 
             {/* PT Booking Form (Chỉ hiển thị cho gói có buổi tập PT 1-1) */}
             {hasPtPackage ? (
@@ -649,80 +674,8 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
               </div>
             )}
 
-            {/* InBody Biometric Card */}
-            <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <Activity className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-slate-900 text-base">Hồ Sơ Chỉ Số Thể Hình InBody</h3>
-                    <p className="text-xs text-slate-500">Lần đo gần nhất: {inbody.date}</p>
-                  </div>
-                </div>
-
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700">
-                  BMI: {inbody.bmi} (Chuẩn)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Cân Nặng</span>
-                  <p className="text-lg font-black text-slate-900 mt-0.5">{inbody.weight} kg</p>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Tỷ Lệ Mỡ Body</span>
-                  <p className="text-lg font-black text-city-red mt-0.5">{inbody.bodyFatPercent}%</p>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Khối Lượng Cơ</span>
-                  <p className="text-lg font-black text-emerald-600 mt-0.5">{inbody.muscleMass} kg</p>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Năng Lượng BMR</span>
-                  <p className="text-lg font-black text-slate-900 mt-0.5">{inbody.bmr} kcal</p>
-                </div>
-              </div>
-            </div>
-
-            {/* InBody Progression 3-Month Tracker */}
-            <InBodyProgression />
-
           </div>
-
         </div>
-      )}
-
-      {/* ==================== VIEW 1.5: GIÁO ÁN CÁ NHÂN HÓA DO PT GIAO ==================== */}
-      {activeMainView === 'WORKOUT_PLAN' && (
-        <MemberWorkoutView
-          member={member}
-          workoutPlans={workoutPlans}
-          onToggleWorkoutItem={(planId, itemId) => {
-            if (onToggleWorkoutItem) onToggleWorkoutItem(planId, itemId);
-          }}
-        />
-      )}
-
-      {/* ==================== VIEW 2: TRỢ LÝ DINH DƯỠNG THÔNG MINH & AI FOOD SCANNER ==================== */}
-      {activeMainView === 'NUTRITION_AI' && (
-        <SmartNutritionPlanner
-          memberWeight={inbody.weight}
-          memberHeight={inbody.height}
-          memberBmr={inbody.bmr}
-          member={member}
-          packages={packages}
-          userRole="MEMBER"
-          foodItems={foodItems}
-          nutritionLogs={nutritionLogs}
-          onAddNutritionLog={onAddNutritionLog}
-          onDeleteNutritionLog={onDeleteNutritionLog}
-        />
       )}
 
       {/* ==================== MODAL ĐÁNH GIÁ SAO PT SAU BUỔI TẬP (UC-14 & KỊCH BẢN 22) ==================== */}

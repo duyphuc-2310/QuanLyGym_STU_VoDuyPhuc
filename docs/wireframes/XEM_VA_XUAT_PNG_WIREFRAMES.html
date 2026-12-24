@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CITYGYM — Bộ 24 Wireframe &amp; Báo biểu Chương 3 (Mục 3.3 &amp; 3.4)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 20px 32px;
+      border-bottom: 4px solid #dc2626;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    header h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+    header h1 span { color: #ef4444; }
+    header p { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+    .toolbar {
+      background: #ffffff;
+      padding: 16px 32px;
+      border-bottom: 1px solid #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #94a3b8;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+    .export-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .btn-primary {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-secondary {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .notice {
+      margin: 18px 32px 0;
+      background: #eff6ff;
+      border: 1px solid #2563eb;
+      border-left: 5px solid #2563eb;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #1e3a8a;
+    }
+    .notice strong { color: #0f172a; }
+    .status-pill {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .grid {
+      padding: 22px 32px 48px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+      gap: 22px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #0f172a;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .badge.report { background: #16a34a; }
+    .card-title { font-size: 13px; font-weight: 700; color: #0f172a; flex: 1; }
+    .preview-wrap {
+      padding: 12px;
+      background: #f8fafc;
+      cursor: zoom-in;
+      text-align: center;
+    }
+    .preview-wrap img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      display: block;
+    }
+    .card-foot {
+      padding: 10px 16px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .card-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      padding: 6px 11px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid #475569;
+      background: #fff;
+      color: #0f172a;
+    }
+    .btn-sm.png {
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
+    .btn-sm.png:hover { background: #b91c1c; }
+
+    /* Modal Lightbox */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .modal.open { display: flex; }
+    .modal-inner {
+      background: #fff;
+      border-radius: 10px;
+      max-width: 1220px;
+      width: 100%;
+      padding: 16px;
+      position: relative;
+    }
+    .modal-inner img { width: 100%; height: auto; display: block; border: 1px solid #cbd5e1; }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #filePicker { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CITY<span>GYM</span> — BỘ 24 WIREFRAME &amp; MẪU BÁO BIỂU CHƯƠNG 3</h1>
+      <p>Đồng bộ 100% với Luận văn Tốt nghiệp STU • Mục 3.3 Hệ thống màn hình (Hình 3-36 → 3-56) &amp; Mục 3.4 Hệ thống báo biểu (Mẫu 3.4.1 → 3.4.3)</p>
+    </div>
+    <div style="text-align:right; font-size:12px; color:#94a3b8;">
+      Độ phân giải xuất PNG: <strong style="color:#fff;">1600 × 960 px (HD)</strong><br/>
+      Hỗ trợ chèn trực tiếp file <strong style="color:#22c55e;">.SVG</strong> vào Word 2019/2021/365
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="filters">
+      <button class="filter-btn active" data-group="all">Tất cả (24)</button>
+      <button class="filter-btn" data-group="guest-member">3.3.1 Khách &amp; Hội viên (10)</button>
+      <button class="filter-btn" data-group="pt">3.3.2 Cổng PT (6)</button>
+      <button class="filter-btn" data-group="admin">3.3.3 Lễ tân &amp; Admin (5)</button>
+      <button class="filter-btn" data-group="report">3.4 Báo biểu (3)</button>
+    </div>
+    <div class="export-controls">
+      <input type="file" id="filePicker" multiple accept=".svg" />
+      <button class="btn-primary" id="btnLoadSvg">📂 Nạp file .SVG để xuất PNG (100% Offline)</button>
+      <button class="btn-secondary" id="btnExportAll" disabled>⚡ Xuất hàng loạt PNG đã nạp</button>
+    </div>
+  </div>
+
+  <div class="notice">
+    <strong>Mẹo chèn ảnh siêu nét vào Word (2 cách):</strong><br/>
+    • <strong>Cách 1 (Nhanh &amp; Nét nhất — Khuyên dùng):</strong> Trong Microsoft Word 2019/2021/365, chọn <em>Insert → Pictures → This Device</em> và chọn trực tiếp các file <code>.svg</code> trong thư mục <code>docs/wireframes/</code> (ảnh vector phóng to vô hạn không vỡ nét).<br/>
+    • <strong>Cách 2 (Xuất ra ảnh <code>.png</code> HD 1600×960):</strong> Bấm nút đỏ <strong>"📂 Nạp file .SVG để xuất PNG"</strong> ở trên → nhấn <code>Ctrl+A</code> chọn toàn bộ file <code>.svg</code> trong thư mục <code>docs/wireframes/</code> → bấm tải từng hình hoặc tải hàng loạt PNG!
+    <span id="loadedBadge" class="status-pill" style="display:none;"></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="modal" id="modal">
+    <div class="modal-inner">
+      <button class="modal-close" id="modalClose">✕ Đóng</button>
+      <div id="modalTitle" style="font-weight:700; margin-bottom:10px; padding-right:80px;"></div>
+      <img id="modalImg" src="" alt="Wireframe Preview" />
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      // 3.3.1 Guest & Member (10)
+      { code: "Hình 3-36", group: "guest-member", file: "Hinh-3-36-Landing-Page-Hero.svg", title: "Trang chủ Landing Page (Hero Section & Giới thiệu CLB)" },
+      { code: "Hình 3-37", group: "guest-member", file: "Hinh-3-37-Cong-Cu-BMI-BMR-TDEE.svg", title: "Công cụ Tính BMI, BMR, TDEE & Lộ trình cá nhân hóa" },
+      { code: "Hình 3-38", group: "guest-member", file: "Hinh-3-38-Bang-Gia-Va-GroupX.svg", title: "Bảng giá Gói tập Hội viên, Gói AI & Lịch lớp Group-X" },
+      { code: "Hình 3-39", group: "guest-member", file: "Hinh-3-39-Dang-Ky-Ve-Tap-Thu-EPass.svg", title: "Đăng ký Vé tập thử miễn phí & Nhận QR E-Pass" },
+      { code: "Hình 3-40", group: "guest-member", file: "Hinh-3-40-Dang-Nhap-RBAC.svg", title: "Đăng nhập Hệ thống phân quyền RBAC (4 Vai trò)" },
+      { code: "Hình 3-41", group: "guest-member", file: "Hinh-3-41-Cong-Hoi-Vien-QR-60s.svg", title: "Cổng Hội viên & Thẻ QR Check-in động 60s (HMAC-SHA256)" },
+      { code: "Hình 3-42", group: "guest-member", file: "Hinh-3-42-Dat-Lich-PT-Va-Danh-Gia-Sao.svg", title: "Đặt lịch PT 1-1 theo khung giờ trống & Đánh giá sao HLV" },
+      { code: "Hình 3-43", group: "guest-member", file: "Hinh-3-43-AI-Dinh-Duong-Va-Gop-Y-PT.svg", title: "AI Nhận diện Dinh dưỡng (Gemini Vision) & Góp ý từ PT" },
+      { code: "Hình 3-44", group: "guest-member", file: "Hinh-3-44-Thanh-Toan-VietQR-15p.svg", title: "Thanh toán VietQR đếm ngược 15 phút & Nâng cấp Gói AI" },
+      { code: "Hình 3-45", group: "guest-member", file: "Hinh-3-45-Giao-An-Ca-Nhan-Hoi-Vien.svg", title: "Xem Giáo án tập luyện cá nhân & Lịch sử InBody" },
+      // 3.3.2 PT Portal (6)
+      { code: "Hình 3-46", group: "pt", file: "Hinh-3-46-PT-Thoi-Khoa-Bieu-Va-Mat-Do.svg", title: "Thời khóa biểu tuần, Ca làm việc & Biểu đồ mật độ giờ dạy" },
+      { code: "Hình 3-47", group: "pt", file: "Hinh-3-47-PT-Bao-Ban-Xin-Nghi-Phep.svg", title: "Gửi yêu cầu Báo bận / Xin nghỉ phép (PT Schedule)" },
+      { code: "Hình 3-48", group: "pt", file: "Hinh-3-48-PT-Xac-Nhan-Tru-Buoi-Va-Danh-Gia.svg", title: "Xác nhận lịch tập, Hoàn thành trừ buổi & Xem đánh giá sao" },
+      { code: "Hình 3-49", group: "pt", file: "Hinh-3-49-PT-Theo-Doi-Dinh-Duong-Gop-Y.svg", title: "Theo dõi Nhật ký dinh dưỡng học viên & Gửi góp ý khẩu phần" },
+      { code: "Hình 3-50", group: "pt", file: "Hinh-3-50-PT-InBody-Va-Thiet-Ke-Giao-An.svg", title: "Nhập chỉ số InBody & Thiết kế giao Giáo án cá nhân hóa" },
+      { code: "Hình 3-51", group: "pt", file: "Hinh-3-51-PT-Lich-Su-Phieu-Luong-Hoa-Hong.svg", title: "Tra cứu Lịch sử Phiếu lương & Hoa hồng hàng tháng" },
+      // 3.3.3 Reception & Admin (5)
+      { code: "Hình 3-52", group: "admin", file: "Hinh-3-52-Le-Tan-Quet-Checkin-QR-Realtime.svg", title: "Quét Check-in Realtime tại quầy Lễ tân (QR 60s & E-Pass)" },
+      { code: "Hình 3-53", group: "admin", file: "Hinh-3-53-Le-Tan-CRM-Hop-Dong-Bao-Luu.svg", title: "Quản lý CRM Lead, Hợp đồng, Bảo lưu bù ngày & In STU Form 01" },
+      { code: "Hình 3-54", group: "admin", file: "Hinh-3-54-Admin-Phan-Ca-Va-Duyet-Nghi-PT.svg", title: "Admin Quản lý Nhân sự PT: Phân ca tuần & Duyệt nghỉ phép" },
+      { code: "Hình 3-55", group: "admin", file: "Hinh-3-55-Admin-Chot-Bang-Luong-Hoa-Hong-PT.svg", title: "Admin Tổng hợp công dạy, Đối soát KPI sao & Chốt Bảng lương PT" },
+      { code: "Hình 3-56", group: "admin", file: "Hinh-3-56-Admin-Dashboard-BI-Goi-AI-Kho-Du-Lieu.svg", title: "Dashboard Quản trị BI, Quản trị Gói AI & Kho bài tập/Thực phẩm" },
+      // 3.4 Reports (3)
+      { code: "Mẫu 3.4.1", group: "report", file: "Mau-3-4-1-Hop-Dong-Hoi-Vien-STU-Form-01.svg", title: "Biểu mẫu Hợp đồng Hội viên CITYGYM (STU Form 01)" },
+      { code: "Mẫu 3.4.2", group: "report", file: "Mau-3-4-2-Phieu-Luong-Hoa-Hong-PT.svg", title: "Biểu mẫu Phiếu Lương & Hoa hồng Huấn luyện viên (PT)" },
+      { code: "Mẫu 3.4.3", group: "report", file: "Mau-3-4-3-Bao-Cao-Doanh-Thu-Loi-Nhuan-BI.svg", title: "Biểu mẫu Báo cáo Tổng hợp Doanh thu, Quỹ lương PT & Lợi nhuận ròng" }
+    ];
+
+    const svgTextCache = {};
+    let currentFilter = "all";
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      ITEMS.filter(item => currentFilter === "all" || item.group === currentFilter).forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const isReport = item.group === "report";
+        card.innerHTML = `
+          <div class="card-head">
+            <span class="badge ${isReport ? "report" : ""}">${item.code}</span>
+            <div class="card-title">${item.title}</div>
+          </div>
+          <div class="preview-wrap" data-file="${item.file}" data-title="${item.code}: ${item.title}">
+            <img src="./${item.file}" alt="${item.code}" loading="lazy" />
+          </div>
+          <div class="card-foot">
+            <span>${item.file}</span>
+            <div class="card-actions">
+              <a class="btn-sm" href="./${item.file}" target="_blank">Mở SVG</a>
+              <button class="btn-sm png" data-export="${item.file}">⬇ Tải PNG HD</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.querySelectorAll(".preview-wrap").forEach(el => {
+        el.addEventListener("click", () => {
+          document.getElementById("modalTitle").textContent = el.dataset.title;
+          document.getElementById("modalImg").src = "./" + el.dataset.file;
+          document.getElementById("modal").classList.add("open");
+        });
+      });
+
+      document.querySelectorAll("button[data-export]").forEach(btn => {
+        btn.addEventListener("click", () => exportSinglePng(btn.dataset.export));
+      });
+    }
+
+    async function getSvgSource(filename) {
+      if (svgTextCache[filename]) return svgTextCache[filename];
+      try {
+        const res = await fetch("./" + filename);
+        if (res.ok) {
+          const text = await res.text();
+          svgTextCache[filename] = text;
+          return text;
+        }
+      } catch (e) {
+        // file:// CORS restriction fallback
+      }
+      return null;
+    }
+
+    function svgTextToPngDownload(svgText, pngFilename) {
+      return new Promise((resolve, reject) => {
+        const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1600;
+          canvas.height = 960;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          const pngUrl = canvas.toDataURL("image/png");
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = pngFilename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          resolve();
+        };
+        img.onerror = err => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    async function exportSinglePng(svgFilename) {
+      const text = await getSvgSource(svgFilename);
+      if (!text) {
+        alert(
+          'Do trình duyệt bảo mật chế độ mở trực tiếp file://, bạn vui lòng bấm nút đỏ "📂 Nạp file .SVG để xuất PNG" ở góc trên và chọn tất cả file .svg trong thư mục docs/wireframes/ (Ctrl+A) trước khi tải PNG!'
+        );
+        return;
+      }
+      const pngName = svgFilename.replace(/\.svg$/i, ".png");
+      await svgTextToPngDownload(text, pngName);
+    }
+
+    document.getElementById("btnLoadSvg").addEventListener("click", () => {
+      document.getElementById("filePicker").click();
+    });
+
+    document.getElementById("filePicker").addEventListener("change", async e => {
+      const files = Array.from(e.target.files || []);
+      let count = 0;
+      for (const f of files) {
+        if (f.name.toLowerCase().endsWith(".svg")) {
+          svgTextCache[f.name] = await f.text();
+          count++;
+        }
+      }
+      const badge = document.getElementById("loadedBadge");
+      badge.style.display = "inline-block";
+      badge.textContent = `✓ Đã nạp ${count} file SVG — Sẵn sàng xuất PNG HD 1600×960!`;
+      document.getElementById("btnExportAll").disabled = count === 0;
+    });
+
+    document.getElementById("btnExportAll").addEventListener("click", async () => {
+      const keys = Object.keys(svgTextCache).sort();
+      if (!keys.length) return;
+      if (!confirm(`Xuất hàng loạt ${keys.length} ảnh PNG HD (1600×960) vào thư mục Downloads của trình duyệt?`)) return;
+      for (const name of keys) {
+        await svgTextToPngDownload(svgTextCache[name], name.replace(/\.svg$/i, ".png"));
+        await new Promise(r => setTimeout(r, 220));
+      }
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.group;
+        renderGrid();
+      });
+    });
+
+    document.getElementById("modalClose").addEventListener("click", () => {
+      document.getElementById("modal").classList.remove("open");
+    });
+    document.getElementById("modal").addEventListener("click", e => {
+      if (e.target.id === "modal") document.getElementById("modal").classList.remove("open");
+    });
+
+    renderGrid();
+  </script>
+</body>
+</html>

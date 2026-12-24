@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 60 L24 60 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <circle cx="48" cy="40" r="6" fill="#EF4444"/>
+  <circle cx="68" cy="40" r="6" fill="#F59E0B"/>
+  <circle cx="88" cy="40" r="6" fill="#22C55E"/>
+  <rect x="115" y="29" width="760" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="128" y="44" font-size="11" fill="#475569">https://citygym.vn/pt/inbody-workout-plans — Nhập InBody &amp; Thiết kế Giáo án cá nhân</text>
+  <rect x="975" y="29" width="185" height="22" rx="4" fill="#DC2626"/>
+  <text x="1067" y="44" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">UI WIREFRAME • UC-10</text>
+
+  <!-- PT Sidebar -->
+  <rect x="24" y="60" width="210" height="640" fill="#0F172A"/>
+  <text x="44" y="96" font-size="18" font-weight="900" fill="#FFFFFF">CITY<tspan fill="#EF4444">GYM</tspan></text>
+  <text x="44" y="114" font-size="10" fill="#94A3B8" letter-spacing="1">PT PORTAL • COACH</text>
+  <line x1="38" y1="128" x2="218" y2="128" stroke="#334155"/>
+  <rect x="38" y="140" width="182" height="50" rx="6" fill="#1E293B" stroke="#334155"/>
+  <circle cx="62" cy="165" r="14" fill="#475569"/>
+  <text x="62" y="169" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">HLV</text>
+  <text x="84" y="160" font-size="11" font-weight="bold" fill="#FFFFFF">HLV Trần Quốc Bảo</text>
+  <text x="84" y="176" font-size="10" fill="#F59E0B">★ 4.85 • PT Cao cấp</text>
+
+  <text x="50" y="229" font-size="12" fill="#CBD5E1">1. Thời khóa biểu &amp; Ca</text>
+  <text x="50" y="266" font-size="12" fill="#CBD5E1">2. Báo bận / Xin nghỉ phép</text>
+  <text x="50" y="302" font-size="12" fill="#CBD5E1">3. Lịch dạy &amp; Đánh giá sao</text>
+  <text x="50" y="338" font-size="12" fill="#CBD5E1">4. Nhật ký Dinh dưỡng HV</text>
+  <rect x="34" y="350" width="190" height="36" rx="6" fill="#DC2626"/>
+  <text x="50" y="373" font-size="12" font-weight="bold" fill="#FFFFFF">5. InBody &amp; Giáo án tập</text>
+  <text x="50" y="410" font-size="12" fill="#CBD5E1">6. Phiếu lương &amp; Hoa hồng</text>
+
+  <!-- Main Header + Student Dropdown -->
+  <text x="256" y="92" font-size="18" font-weight="bold" fill="#0F172A">NHẬP CHỈ SỐ INBODY &amp; THIẾT KẾ GIAO GIÁO ÁN CÁ NHÂN HÓA</text>
+  <text x="256" y="110" font-size="11" fill="#64748B">Ghi nhận vào inbody_metrics và phát hành workout_plans + workout_plan_items đồng bộ tới Màn hình Hình 3-45</text>
+
+  <rect x="854" y="76" width="292" height="32" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+  <text x="868" y="96" font-size="11" font-weight="bold" fill="#0F172A">Học viên: Nguyễn Duy Phong (HD-2026-089) ▼</text>
+
+  <!-- Left Panel: InBody Metrics Form & Mini Chart -->
+  <rect x="256" y="126" width="380" height="536" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="256" y="126" width="380" height="38" rx="8" fill="#0F172A"/>
+  <text x="274" y="150" font-size="12" font-weight="bold" fill="#FFFFFF">1. CẬP NHẬT CHỈ SỐ INBODY (inbody_metrics)</text>
+
+  <text x="274" y="186" font-size="10" font-weight="bold" fill="#334155">Cân nặng (kg)</text>
+  <rect x="274" y="194" width="164" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="286" y="214" font-size="12" font-weight="bold" fill="#0F172A">74.2 kg</text>
+
+  <text x="454" y="186" font-size="10" font-weight="bold" fill="#334155">Chiều cao (cm)</text>
+  <rect x="454" y="194" width="164" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="466" y="214" font-size="12" font-weight="bold" fill="#0F172A">175 cm</text>
+
+  <text x="274" y="246" font-size="10" font-weight="bold" fill="#334155">Tỷ lệ mỡ cơ thể (%)</text>
+  <rect x="274" y="254" width="164" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="286" y="274" font-size="12" font-weight="bold" fill="#DC2626">17.8 %</text>
+
+  <text x="454" y="246" font-size="10" font-weight="bold" fill="#334155">Khối lượng cơ xương (kg)</text>
+  <rect x="454" y="254" width="164" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="466" y="274" font-size="12" font-weight="bold" fill="#16A34A">35.4 kg</text>
+
+  <text x="274" y="306" font-size="10" font-weight="bold" fill="#334155">Mỡ nội tạng (Level)</text>
+  <rect x="274" y="314" width="164" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="286" y="334" font-size="12" fill="#0F172A">Level 6 (Tốt)</text>
+
+  <text x="454" y="306" font-size="10" font-weight="bold" fill="#334155">BMI / BMR (Tự tính)</text>
+  <rect x="454" y="314" width="164" height="32" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="466" y="334" font-size="11" font-weight="bold" fill="#334155">24.2 • 1,720 kcal</text>
+
+  <rect x="274" y="360" width="344" height="36" rx="5" fill="#0F172A"/>
+  <text x="446" y="383" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">LƯU CHỈ SỐ INBODY MỚI</text>
+
+  <!-- Mini Progress Chart -->
+  <rect x="274" y="412" width="344" height="232" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="288" y="434" font-size="11" font-weight="bold" fill="#0F172A">BIỂU ĐỒ TIẾN ĐỘ % MỠ &amp; CƠ (4 LẦN ĐO)</text>
+  <!-- Grid & Axes -->
+  <line x1="304" y1="600" x2="598" y2="600" stroke="#64748B"/>
+  <line x1="304" y1="454" x2="304" y2="600" stroke="#64748B"/>
+  <!-- Muscle line (green up) -->
+  <polyline points="334,530 416,518 498,504 580,486" fill="none" stroke="#16A34A" stroke-width="2.5"/>
+  <circle cx="334" cy="530" r="4" fill="#16A34A"/>
+  <circle cx="416" cy="518" r="4" fill="#16A34A"/>
+  <circle cx="498" cy="504" r="4" fill="#16A34A"/>
+  <circle cx="580" cy="486" r="4" fill="#16A34A"/>
+  <text x="580" y="476" font-size="9" font-weight="bold" fill="#16A34A" text-anchor="middle">Cơ 35.4kg</text>
+  <!-- Fat line (red down) -->
+  <polyline points="334,500 416,522 498,546 580,564" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+  <circle cx="334" cy="500" r="4" fill="#DC2626"/>
+  <circle cx="416" cy="522" r="4" fill="#DC2626"/>
+  <circle cx="498" cy="546" r="4" fill="#DC2626"/>
+  <circle cx="580" cy="564" r="4" fill="#DC2626"/>
+  <text x="580" y="582" font-size="9" font-weight="bold" fill="#DC2626" text-anchor="middle">Mỡ 17.8%</text>
+
+  <text x="334" y="618" font-size="9" fill="#64748B" text-anchor="middle">T9</text>
+  <text x="416" y="618" font-size="9" fill="#64748B" text-anchor="middle">T10</text>
+  <text x="498" y="618" font-size="9" fill="#64748B" text-anchor="middle">T11</text>
+  <text x="580" y="618" font-size="9" fill="#64748B" text-anchor="middle">T12</text>
+
+  <!-- Right Panel: Workout Plan Builder -->
+  <rect x="652" y="126" width="494" height="536" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="652" y="126" width="494" height="38" rx="8" fill="#DC2626"/>
+  <text x="670" y="150" font-size="12" font-weight="bold" fill="#FFFFFF">2. THIẾT KẾ &amp; GIAO GIÁO ÁN (workout_plans)</text>
+
+  <!-- Plan Meta -->
+  <text x="670" y="186" font-size="10" font-weight="bold" fill="#334155">Tên Giáo án (*)</text>
+  <rect x="670" y="194" width="308" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="682" y="214" font-size="11" font-weight="bold" fill="#0F172A">Giáo án Hypertrophy 4 Tuần — Giảm mỡ giữ cơ</text>
+
+  <text x="990" y="186" font-size="10" font-weight="bold" fill="#334155">Thời lượng</text>
+  <rect x="990" y="194" width="138" height="32" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="1002" y="214" font-size="11" fill="#0F172A">4 Tuần (4 buổi/tuần)</text>
+
+  <!-- Day Tabs -->
+  <rect x="670" y="240" width="90" height="28" rx="4" fill="#0F172A"/>
+  <text x="715" y="258" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Ngày 1: Ngực</text>
+  <rect x="768" y="240" width="90" height="28" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="813" y="258" font-size="10" fill="#475569" text-anchor="middle">Ngày 2: Lưng</text>
+  <rect x="866" y="240" width="90" height="28" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="911" y="258" font-size="10" fill="#475569" text-anchor="middle">Ngày 3: Chân</text>
+  <rect x="964" y="240" width="90" height="28" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="1009" y="258" font-size="10" fill="#475569" text-anchor="middle">Ngày 4: Vai</text>
+  <rect x="1062" y="240" width="66" height="28" rx="4" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="1095" y="258" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">+ Ngày</text>
+
+  <!-- Add Exercise Bar -->
+  <rect x="670" y="280" width="320" height="32" rx="4" fill="#F8FAFC" stroke="#475569"/>
+  <text x="682" y="300" font-size="10" fill="#475569">Chọn bài từ Kho Exercises (35+ bài)... ▼</text>
+  <rect x="1000" y="280" width="128" height="32" rx="4" fill="#16A34A"/>
+  <text x="1064" y="300" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">+ THÊM BÀI TẬP</text>
+
+  <!-- Exercise Items Table -->
+  <rect x="670" y="324" width="458" height="254" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <rect x="670" y="324" width="458" height="30" rx="6" fill="#F1F5F9"/>
+  <text x="682" y="343" font-size="10" font-weight="bold" fill="#334155">Bài tập (exercise_id)</text>
+  <text x="875" y="343" font-size="10" font-weight="bold" fill="#334155" text-anchor="middle">Sets × Reps</text>
+  <text x="955" y="343" font-size="10" font-weight="bold" fill="#334155" text-anchor="middle">Nghỉ</text>
+  <text x="1055" y="343" font-size="10" font-weight="bold" fill="#334155" text-anchor="middle">Ghi chú PT</text>
+
+  <!-- Row 1 -->
+  <line x1="670" y1="406" x2="1128" y2="406" stroke="#E2E8F0"/>
+  <text x="682" y="374" font-size="11" font-weight="bold" fill="#0F172A">1. Barbell Bench Press</text>
+  <text x="682" y="390" font-size="9" fill="#64748B">Nhóm cơ: Ngực giữa • Tạ đòn</text>
+  <rect x="842" y="366" width="66" height="24" rx="3" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="875" y="382" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">4 × 8-10</text>
+  <text x="955" y="382" font-size="10" fill="#475569" text-anchor="middle">90s</text>
+  <text x="1055" y="382" font-size="9" fill="#475569" text-anchor="middle">Hạ chậm 3s</text>
+
+  <!-- Row 2 -->
+  <line x1="670" y1="458" x2="1128" y2="458" stroke="#E2E8F0"/>
+  <text x="682" y="426" font-size="11" font-weight="bold" fill="#0F172A">2. Incline Dumbbell Press</text>
+  <text x="682" y="442" font-size="9" fill="#64748B">Nhóm cơ: Ngực trên • Tạ đơn</text>
+  <rect x="842" y="418" width="66" height="24" rx="3" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="875" y="434" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">3 × 10-12</text>
+  <text x="955" y="434" font-size="10" fill="#475569" text-anchor="middle">75s</text>
+  <text x="1055" y="434" font-size="9" fill="#475569" text-anchor="middle">Ghế dốc 30°</text>
+
+  <!-- Row 3 -->
+  <line x1="670" y1="510" x2="1128" y2="510" stroke="#E2E8F0"/>
+  <text x="682" y="478" font-size="11" font-weight="bold" fill="#0F172A">3. Cable Chest Fly</text>
+  <text x="682" y="494" font-size="9" fill="#64748B">Nhóm cơ: Cắt nét ngực • Cáp</text>
+  <rect x="842" y="470" width="66" height="24" rx="3" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="875" y="486" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">3 × 15</text>
+  <text x="955" y="486" font-size="10" fill="#475569" text-anchor="middle">60s</text>
+  <text x="1055" y="486" font-size="9" fill="#475569" text-anchor="middle">Ép giữ 1s</text>
+
+  <!-- Row 4 -->
+  <text x="682" y="532" font-size="11" font-weight="bold" fill="#0F172A">4. Tricep Rope Pushdown</text>
+  <text x="682" y="548" font-size="9" fill="#64748B">Nhóm cơ: Tay sau • Dây thừng</text>
+  <rect x="842" y="524" width="66" height="24" rx="3" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="875" y="540" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">3 × 12-15</text>
+  <text x="955" y="540" font-size="10" fill="#475569" text-anchor="middle">60s</text>
+  <text x="1055" y="540" font-size="9" fill="#475569" text-anchor="middle">Khóa cùi chỏ</text>
+
+  <!-- Action Footer -->
+  <rect x="670" y="594" width="160" height="44" rx="6" fill="#FFFFFF" stroke="#475569"/>
+  <text x="750" y="620" font-size="11" font-weight="bold" fill="#334155" text-anchor="middle">Lưu nháp (DRAFT)</text>
+  <rect x="844" y="594" width="284" height="44" rx="6" fill="#DC2626"/>
+  <text x="986" y="620" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PHÁT HÀNH GIÁO ÁN CHO HỘI VIÊN</text>
+
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Hình 3-50: Màn hình Nhập chỉ số InBody &amp; Thiết kế giao Giáo án cá nhân hóa</text>
+</svg>

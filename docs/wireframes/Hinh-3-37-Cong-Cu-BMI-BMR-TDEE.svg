@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="20" width="1152" height="40" rx="12" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="48" width="1152" height="12" fill="#E2E8F0"/>
+  <line x1="24" y1="60" x2="1176" y2="60" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="48" cy="40" r="6" fill="#94A3B8"/><circle cx="68" cy="40" r="6" fill="#94A3B8"/><circle cx="88" cy="40" r="6" fill="#94A3B8"/>
+  <rect x="130" y="29" width="680" height="22" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="145" y="44" font-size="12" fill="#475569">https://citygym.stu.edu.vn/#bmi-tdee  —  WIREFRAME: HÌNH 3-37 (CÔNG CỤ TÍNH BMI, BMR &amp; TDEE)</text>
+  <rect x="990" y="29" width="170" height="22" rx="4" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="1075" y="44" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">UI WIREFRAME • 3.3.1</text>
+
+  <!-- Title -->
+  <text x="600" y="105" font-size="22" font-weight="800" fill="#0F172A" text-anchor="middle">CÔNG CỤ PHÂN TÍCH CHỈ SỐ THỂ TRẠNG BMI, BMR &amp; TDEE</text>
+  <text x="600" y="128" font-size="13" fill="#64748B" text-anchor="middle">Công thức y khoa Mifflin-St Jeor — Lưu làm chỉ số initial_bmi / initial_tdee khi đăng ký tập thử</text>
+
+  <!-- Left Input Panel -->
+  <rect x="60" y="155" width="520" height="495" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="88" y="190" font-size="15" font-weight="800" fill="#0F172A">1. NHẬP THÔNG SỐ CƠ THỂ</text>
+
+  <!-- Gender Toggle -->
+  <text x="88" y="222" font-size="12" font-weight="700" fill="#334155">Giới tính:</text>
+  <rect x="88" y="232" width="220" height="36" rx="8" fill="#0F172A"/>
+  <text x="198" y="255" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">(●) Nam</text>
+  <rect x="322" y="232" width="230" height="36" rx="8" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="437" y="255" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">( ) Nữ</text>
+
+  <!-- Sliders -->
+  <text x="88" y="302" font-size="12" font-weight="700" fill="#334155">Chiều cao (cm):</text>
+  <text x="550" y="302" font-size="13" font-weight="800" fill="#DC2626" text-anchor="end">172 cm</text>
+  <rect x="88" y="314" width="464" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="88" y="314" width="290" height="10" rx="5" fill="#DC2626"/>
+  <circle cx="378" cy="319" r="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+
+  <text x="88" y="362" font-size="12" font-weight="700" fill="#334155">Cân nặng (kg):</text>
+  <text x="550" y="362" font-size="13" font-weight="800" fill="#DC2626" text-anchor="end">68.2 kg</text>
+  <rect x="88" y="374" width="464" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="88" y="374" width="230" height="10" rx="5" fill="#DC2626"/>
+  <circle cx="318" cy="379" r="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+
+  <text x="88" y="422" font-size="12" font-weight="700" fill="#334155">Độ tuổi:</text>
+  <text x="550" y="422" font-size="13" font-weight="800" fill="#0F172A" text-anchor="end">23 tuổi</text>
+  <rect x="88" y="434" width="464" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="88" y="434" width="140" height="10" rx="5" fill="#0F172A"/>
+  <circle cx="228" cy="439" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="3"/>
+
+  <!-- Activity Dropdown -->
+  <text x="88" y="485" font-size="12" font-weight="700" fill="#334155">Cường độ vận động hàng tuần:</text>
+  <rect x="88" y="496" width="464" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="104" y="520" font-size="12" fill="#0F172A">Vận động vừa (Tập luyện 3 – 5 buổi/tuần • Hệ số 1.55)  ▼</text>
+
+  <!-- Calculate CTA -->
+  <rect x="88" y="565" width="464" height="46" rx="8" fill="#DC2626"/>
+  <text x="320" y="593" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">[BTN] TÍNH TOÁN &amp; GỢI Ý LỘ TRÌNH</text>
+
+  <!-- Right Result Panel -->
+  <rect x="615" y="155" width="525" height="495" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <text x="642" y="190" font-size="15" font-weight="800" fill="#0F172A">2. KẾT QUẢ PHÂN TÍCH CHỈ SỐ</text>
+
+  <!-- 3 KPI Boxes -->
+  <rect x="642" y="210" width="150" height="100" rx="10" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="717" y="236" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">CHỈ SỐ BMI</text>
+  <text x="717" y="272" font-size="26" font-weight="800" fill="#0F172A" text-anchor="middle">23.1</text>
+  <rect x="667" y="282" width="100" height="20" rx="10" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="717" y="296" font-size="10" font-weight="700" fill="#15803D" text-anchor="middle">BÌNH THƯỜNG</text>
+
+  <rect x="805" y="210" width="150" height="100" rx="10" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="880" y="236" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">BMR CƠ BẢN</text>
+  <text x="880" y="272" font-size="24" font-weight="800" fill="#0F172A" text-anchor="middle">1.675</text>
+  <text x="880" y="294" font-size="11" fill="#64748B" text-anchor="middle">kcal / ngày</text>
+
+  <rect x="968" y="210" width="146" height="100" rx="10" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="1041" y="236" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">TDEE MỤC TIÊU</text>
+  <text x="1041" y="272" font-size="24" font-weight="800" fill="#DC2626" text-anchor="middle">2.380</text>
+  <text x="1041" y="294" font-size="11" fill="#B91C1C" text-anchor="middle">kcal / ngày</text>
+
+  <!-- BMI Gauge Bar -->
+  <text x="642" y="344" font-size="12" font-weight="700" fill="#334155">Thang phân loại thể trạng (WHO):</text>
+  <rect x="642" y="356" width="118" height="18" fill="#BAE6FD" stroke="#64748B"/>
+  <rect x="760" y="356" width="118" height="18" fill="#BBF7D0" stroke="#64748B"/>
+  <rect x="878" y="356" width="118" height="18" fill="#FEF08A" stroke="#64748B"/>
+  <rect x="996" y="356" width="118" height="18" fill="#FECACA" stroke="#64748B"/>
+  <text x="701" y="388" font-size="10" fill="#475569" text-anchor="middle">Thiếu cân (&lt;18.5)</text>
+  <text x="819" y="388" font-size="10" font-weight="700" fill="#15803D" text-anchor="middle">Chuẩn (18.5-24.9)</text>
+  <text x="937" y="388" font-size="10" fill="#475569" text-anchor="middle">Thừa cân</text>
+  <text x="1055" y="388" font-size="10" fill="#475569" text-anchor="middle">Béo phì</text>
+
+  <!-- 3 Calorie Goals -->
+  <text x="642" y="426" font-size="13" font-weight="800" fill="#0F172A">KHUYẾN NGHỊ MỨC CALO THEO MỤC TIÊU (FITNESS_GOAL)</text>
+  <rect x="642" y="440" width="472" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="660" y="467" font-size="12" font-weight="700" fill="#0F172A">Giảm mỡ an toàn (LOSE_FAT = TDEE − 400):</text>
+  <text x="1095" y="467" font-size="13" font-weight="800" fill="#DC2626" text-anchor="end">1.980 kcal/ngày</text>
+
+  <rect x="642" y="494" width="472" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="660" y="521" font-size="12" font-weight="700" fill="#0F172A">Duy trì vóc dáng (MAINTAIN = TDEE):</text>
+  <text x="1095" y="521" font-size="13" font-weight="800" fill="#0F172A" text-anchor="end">2.380 kcal/ngày</text>
+
+  <rect x="642" y="548" width="472" height="44" rx="8" fill="#F0FDF4" stroke="#16A34A"/>
+  <text x="660" y="575" font-size="12" font-weight="700" fill="#14532D">Tăng cơ nạc (GAIN_MUSCLE = TDEE + 300):</text>
+  <text x="1095" y="575" font-size="13" font-weight="800" fill="#15803D" text-anchor="end">2.680 kcal/ngày</text>
+
+  <text x="878" y="625" font-size="11" fill="#475569" text-anchor="middle">[Link] Đăng ký đo InBody miễn phí tại CITYGYM STU →</text>
+  <text x="600" y="685" font-size="11" fill="#64748B" text-anchor="middle">Bản vẽ thiết kế giao diện (Wireframe) — Hình 3-37: Công cụ phân tích thể trạng BMI, BMR và TDEE</text>
+</svg>

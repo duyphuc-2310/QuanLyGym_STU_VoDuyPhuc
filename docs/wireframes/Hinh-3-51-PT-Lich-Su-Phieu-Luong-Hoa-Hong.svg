@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 60 L24 60 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <circle cx="48" cy="40" r="6" fill="#EF4444"/>
+  <circle cx="68" cy="40" r="6" fill="#F59E0B"/>
+  <circle cx="88" cy="40" r="6" fill="#22C55E"/>
+  <rect x="115" y="29" width="760" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="128" y="44" font-size="11" fill="#475569">https://citygym.vn/pt/payroll — Tra cứu Phiếu lương &amp; Hoa hồng PT</text>
+  <rect x="975" y="29" width="185" height="22" rx="4" fill="#DC2626"/>
+  <text x="1067" y="44" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">UI WIREFRAME • UC-11</text>
+
+  <!-- PT Sidebar -->
+  <rect x="24" y="60" width="210" height="640" fill="#0F172A"/>
+  <text x="44" y="96" font-size="18" font-weight="900" fill="#FFFFFF">CITY<tspan fill="#EF4444">GYM</tspan></text>
+  <text x="44" y="114" font-size="10" fill="#94A3B8" letter-spacing="1">PT PORTAL • COACH</text>
+  <line x1="38" y1="128" x2="218" y2="128" stroke="#334155"/>
+  <rect x="38" y="140" width="182" height="50" rx="6" fill="#1E293B" stroke="#334155"/>
+  <circle cx="62" cy="165" r="14" fill="#475569"/>
+  <text x="62" y="169" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">HLV</text>
+  <text x="84" y="160" font-size="11" font-weight="bold" fill="#FFFFFF">HLV Trần Quốc Bảo</text>
+  <text x="84" y="176" font-size="10" fill="#F59E0B">★ 4.85 • PT Cao cấp</text>
+
+  <text x="50" y="229" font-size="12" fill="#CBD5E1">1. Thời khóa biểu &amp; Ca</text>
+  <text x="50" y="266" font-size="12" fill="#CBD5E1">2. Báo bận / Xin nghỉ phép</text>
+  <text x="50" y="302" font-size="12" fill="#CBD5E1">3. Lịch dạy &amp; Đánh giá sao</text>
+  <text x="50" y="338" font-size="12" fill="#CBD5E1">4. Nhật ký Dinh dưỡng HV</text>
+  <text x="50" y="374" font-size="12" fill="#CBD5E1">5. InBody &amp; Giáo án tập</text>
+  <rect x="34" y="386" width="190" height="36" rx="6" fill="#DC2626"/>
+  <text x="50" y="409" font-size="12" font-weight="bold" fill="#FFFFFF">6. Phiếu lương &amp; Hoa hồng</text>
+
+  <!-- Header -->
+  <text x="256" y="92" font-size="18" font-weight="bold" fill="#0F172A">TRA CỨU LỊCH SỬ PHIẾU LƯƠNG &amp; HOA HỒNG HÀNG THÁNG</text>
+  <text x="256" y="110" font-size="11" fill="#64748B">Minh bạch thu nhập từ bảng pt_payrolls (Lương cứng + Công dạy buổi COMPLETED + Thưởng KPI đánh giá sao)</text>
+
+  <rect x="964" y="76" width="182" height="30" rx="5" fill="#FFFFFF" stroke="#475569"/>
+  <text x="1055" y="95" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">Kỳ lương: Tháng 12/2026 ▼</text>
+
+  <!-- 4 Summary Metric Cards -->
+  <rect x="256" y="126" width="212" height="72" rx="8" fill="#F8FAFC" stroke="#475569"/>
+  <text x="272" y="148" font-size="10" font-weight="bold" fill="#475569">LƯƠNG CƠ BẢN (base_salary)</text>
+  <text x="272" y="178" font-size="19" font-weight="900" fill="#0F172A">8.000.000 đ</text>
+
+  <rect x="482" y="126" width="212" height="72" rx="8" fill="#EFF6FF" stroke="#2563EB"/>
+  <text x="498" y="148" font-size="10" font-weight="bold" fill="#1E40AF">HOA HỒNG DẠY (48 BUỔI)</text>
+  <text x="498" y="178" font-size="19" font-weight="900" fill="#1D4ED8">9.600.000 đ</text>
+
+  <rect x="708" y="126" width="212" height="72" rx="8" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="724" y="148" font-size="10" font-weight="bold" fill="#92400E">THƯỞNG KPI (4.85 ★)</text>
+  <text x="724" y="178" font-size="19" font-weight="900" fill="#D97706">+1.500.000 đ</text>
+
+  <rect x="934" y="126" width="212" height="72" rx="8" fill="#0F172A" stroke="#0F172A"/>
+  <text x="950" y="148" font-size="10" font-weight="bold" fill="#94A3B8">THỰC LĨNH (total_net_pay)</text>
+  <text x="950" y="178" font-size="19" font-weight="900" fill="#22C55E">19.100.000 đ</text>
+
+  <!-- Left Detailed Payslip Card -->
+  <rect x="256" y="214" width="430" height="448" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="256" y="214" width="430" height="40" rx="8" fill="#0F172A"/>
+  <text x="274" y="239" font-size="12" font-weight="bold" fill="#FFFFFF">CHI TIẾT PHIẾU LƯƠNG — KỲ 12/2026</text>
+  <rect x="576" y="224" width="96" height="20" rx="10" fill="#16A34A"/>
+  <text x="624" y="238" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">ĐÃ THANH TOÁN</text>
+
+  <text x="274" y="278" font-size="11" fill="#64748B">Mã phiếu: <tspan font-weight="bold" fill="#0F172A">PL-202612-PT01</tspan></text>
+  <text x="668" y="278" font-size="11" fill="#64748B" text-anchor="end">Ngày chốt: 31/12/2026</text>
+  <line x1="274" y1="290" x2="668" y2="290" stroke="#CBD5E1"/>
+
+  <text x="274" y="316" font-size="11" fill="#334155">1. Lương cơ bản cố định theo hợp đồng</text>
+  <text x="668" y="316" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">8.000.000 đ</text>
+
+  <text x="274" y="346" font-size="11" fill="#334155">2. Công dạy PT 1-1 hoàn thành</text>
+  <text x="288" y="362" font-size="10" fill="#64748B">(48 buổi COMPLETED × 200.000 đ/buổi)</text>
+  <text x="668" y="346" font-size="11" font-weight="bold" fill="#1D4ED8" text-anchor="end">9.600.000 đ</text>
+
+  <text x="274" y="392" font-size="11" fill="#334155">3. Thưởng KPI chất lượng giảng dạy</text>
+  <text x="288" y="408" font-size="10" fill="#64748B">(Điểm trung bình 4.85 ★ &gt;= 4.5 ★ &amp; &gt;= 40 buổi)</text>
+  <text x="668" y="392" font-size="11" font-weight="bold" fill="#D97706" text-anchor="end">+1.500.000 đ</text>
+
+  <text x="274" y="438" font-size="11" fill="#334155">4. Khấu trừ / Phạt vi phạm (deductions)</text>
+  <text x="288" y="454" font-size="10" fill="#64748B">(Không có vi phạm đi trễ hoặc hủy lịch đột xuất)</text>
+  <text x="668" y="438" font-size="11" font-weight="bold" fill="#64748B" text-anchor="end">0 đ</text>
+
+  <line x1="274" y1="474" x2="668" y2="474" stroke="#0F172A" stroke-width="1.5"/>
+  <text x="274" y="502" font-size="13" font-weight="bold" fill="#0F172A">TỔNG THỰC LĨNH CHUYỂN KHOẢN</text>
+  <text x="668" y="502" font-size="16" font-weight="900" fill="#16A34A" text-anchor="end">19.100.000 đ</text>
+
+  <rect x="274" y="522" width="394" height="58" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="288" y="542" font-size="10" font-weight="bold" fill="#334155">Tài khoản nhận lương:</text>
+  <text x="288" y="560" font-size="10" fill="#475569">Vietcombank • STK: 0071 0012 8899 • TRAN QUOC BAO</text>
+  <text x="288" y="574" font-size="9" fill="#16A34A">✓ Đã đối soát bởi Admin Kế toán lúc 02/01/2027 10:15</text>
+
+  <rect x="274" y="596" width="394" height="44" rx="6" fill="#DC2626"/>
+  <text x="471" y="622" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">🖨 IN / XUẤT PHIẾU LƯƠNG PDF (MẪU 3.4.2)</text>
+
+  <!-- Right Panel: 6-Month Payroll History Table -->
+  <rect x="702" y="214" width="444" height="448" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="702" y="214" width="444" height="40" rx="8" fill="#F1F5F9" stroke="#475569"/>
+  <text x="720" y="239" font-size="12" font-weight="bold" fill="#0F172A">LỊCH SỬ PHIẾU LƯƠNG 6 THÁNG GẦN NHẤT</text>
+
+  <!-- Table Header -->
+  <rect x="716" y="268" width="416" height="30" rx="4" fill="#0F172A"/>
+  <text x="730" y="287" font-size="10" font-weight="bold" fill="#FFFFFF">Kỳ lương</text>
+  <text x="808" y="287" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Buổi</text>
+  <text x="862" y="287" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">KPI</text>
+  <text x="952" y="287" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="end">Thực lĩnh</text>
+  <text x="1032" y="287" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Trạng thái</text>
+  <text x="1104" y="287" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Xem</text>
+
+  <!-- Rows -->
+  <rect x="716" y="302" width="416" height="44" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="730" y="328" font-size="11" font-weight="bold" fill="#DC2626">12/2026</text>
+  <text x="808" y="328" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">48</text>
+  <text x="862" y="328" font-size="11" fill="#D97706" text-anchor="middle">4.85★</text>
+  <text x="952" y="328" font-size="11" font-weight="bold" fill="#16A34A" text-anchor="end">19.100.000đ</text>
+  <text x="1032" y="328" font-size="10" font-weight="bold" fill="#16A34A" text-anchor="middle">PAID</text>
+  <text x="1104" y="328" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">[Đang xem]</text>
+
+  <line x1="716" y1="390" x2="1132" y2="390" stroke="#E2E8F0"/>
+  <text x="730" y="372" font-size="11" fill="#0F172A">11/2026</text>
+  <text x="808" y="372" font-size="11" fill="#0F172A" text-anchor="middle">44</text>
+  <text x="862" y="372" font-size="11" fill="#D97706" text-anchor="middle">4.78★</text>
+  <text x="952" y="372" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">18.300.000đ</text>
+  <text x="1032" y="372" font-size="10" font-weight="bold" fill="#16A34A" text-anchor="middle">PAID</text>
+  <text x="1104" y="372" font-size="10" fill="#2563EB" text-anchor="middle">[Chi tiết]</text>
+
+  <line x1="716" y1="434" x2="1132" y2="434" stroke="#E2E8F0"/>
+  <text x="730" y="416" font-size="11" fill="#0F172A">10/2026</text>
+  <text x="808" y="416" font-size="11" fill="#0F172A" text-anchor="middle">40</text>
+  <text x="862" y="416" font-size="11" fill="#D97706" text-anchor="middle">4.65★</text>
+  <text x="952" y="416" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">17.500.000đ</text>
+  <text x="1032" y="416" font-size="10" font-weight="bold" fill="#16A34A" text-anchor="middle">PAID</text>
+  <text x="1104" y="416" font-size="10" fill="#2563EB" text-anchor="middle">[Chi tiết]</text>
+
+  <line x1="716" y1="478" x2="1132" y2="478" stroke="#E2E8F0"/>
+  <text x="730" y="460" font-size="11" fill="#0F172A">09/2026</text>
+  <text x="808" y="460" font-size="11" fill="#0F172A" text-anchor="middle">36</text>
+  <text x="862" y="460" font-size="11" fill="#64748B" text-anchor="middle">4.40★</text>
+  <text x="952" y="460" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">15.200.000đ</text>
+  <text x="1032" y="460" font-size="10" font-weight="bold" fill="#16A34A" text-anchor="middle">PAID</text>
+  <text x="1104" y="460" font-size="10" fill="#2563EB" text-anchor="middle">[Chi tiết]</text>
+
+  <line x1="716" y1="522" x2="1132" y2="522" stroke="#E2E8F0"/>
+  <text x="730" y="504" font-size="11" fill="#0F172A">08/2026</text>
+  <text x="808" y="504" font-size="11" fill="#0F172A" text-anchor="middle">42</text>
+  <text x="862" y="504" font-size="11" fill="#D97706" text-anchor="middle">4.80★</text>
+  <text x="952" y="504" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">17.900.000đ</text>
+  <text x="1032" y="504" font-size="10" font-weight="bold" fill="#16A34A" text-anchor="middle">PAID</text>
+  <text x="1104" y="504" font-size="10" fill="#2563EB" text-anchor="middle">[Chi tiết]</text>
+
+  <text x="730" y="548" font-size="11" fill="#0F172A">07/2026</text>
+  <text x="808" y="548" font-size="11" fill="#0F172A" text-anchor="middle">38</text>
+  <text x="862" y="548" font-size="11" fill="#D97706" text-anchor="middle">4.70★</text>
+  <text x="952" y="548" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">16.600.000đ</text>
+  <text x="1032" y="548" font-size="10" font-weight="bold" fill="#16A34A" text-anchor="middle">PAID</text>
+  <text x="1104" y="548" font-size="10" fill="#2563EB" text-anchor="middle">[Chi tiết]</text>
+
+  <!-- Mini Income Trend Bar -->
+  <rect x="716" y="576" width="416" height="68" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="730" y="596" font-size="10" font-weight="bold" fill="#334155">TỔNG THU NHẬP 6 THÁNG GẦN NHẤT: 104.600.000 VNĐ</text>
+  <text x="730" y="616" font-size="10" fill="#475569">Trung bình tháng: 17.433.000 đ • Tổng buổi dạy: 248 buổi PT 1-1</text>
+  <text x="730" y="633" font-size="9" font-style="italic" fill="#64748B">Mọi thắc mắc về số buổi đối soát gửi trực tiếp về Bộ phận Kế toán / Admin.</text>
+
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Hình 3-51: Màn hình Tra cứu Lịch sử Phiếu lương &amp; Hoa hồng hàng tháng</text>
+</svg>

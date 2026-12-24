@@ -25,7 +25,7 @@ import {
   INITIAL_PT_PAYROLLS,
 } from '../../data/v4SeedData';
 
-type TrainerSubTab = 'SCHEDULE' | 'WORKOUT_BUILDER' | 'LEAVE_REQUESTS' | 'NUTRITION_FEEDBACK' | 'PAYROLL_REVIEWS';
+export type TrainerSubTab = 'SCHEDULE' | 'WORKOUT_BUILDER' | 'LEAVE_REQUESTS' | 'NUTRITION_FEEDBACK' | 'PAYROLL_REVIEWS';
 
 interface TrainerPortalProps {
   currentTrainerName?: string;
@@ -51,6 +51,7 @@ interface TrainerPortalProps {
   ptReviews?: PtReviewEntry[];
   ptPayrolls?: PtPayrollEntry[];
   initialSubTab?: TrainerSubTab;
+  onChangeSection?: (section: TrainerSubTab) => void;
 }
 
 export const TrainerPortal: React.FC<TrainerPortalProps> = ({
@@ -77,8 +78,41 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   ptReviews = INITIAL_PT_REVIEWS,
   ptPayrolls = INITIAL_PT_PAYROLLS,
   initialSubTab = 'SCHEDULE',
+  onChangeSection,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<TrainerSubTab>(initialSubTab);
+
+  React.useEffect(() => {
+    setActiveSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  const switchSection = (sec: TrainerSubTab) => {
+    setActiveSubTab(sec);
+    if (onChangeSection) onChangeSection(sec);
+  };
+
+  const SECTION_META: Record<TrainerSubTab, { title: string; subtitle: string }> = {
+    SCHEDULE: {
+      title: 'Thời Khóa Biểu Tuần, Học Viên & Lịch Dạy 1-1',
+      subtitle: 'Quản lý danh sách học viên phụ trách, đo InBody, xác nhận lịch tập và hoàn thành trừ buổi',
+    },
+    LEAVE_REQUESTS: {
+      title: 'Ca Làm Việc Tuần & Gửi Đơn Báo Bận / Xin Nghỉ Phép',
+      subtitle: 'Xem lịch ca làm việc do Admin phân công và gửi đơn xin nghỉ / báo bận có cảnh báo trùng lịch',
+    },
+    WORKOUT_BUILDER: {
+      title: 'Thiết Kế & Giao Giáo Án Cá Nhân Hóa (Free Exercise DB)',
+      subtitle: 'Chọn học viên phụ trách, gán bài tập theo thứ với Sets / Reps / Mức tạ và đồng bộ sang Cổng Hội Viên',
+    },
+    NUTRITION_FEEDBACK: {
+      title: 'Theo Dõi Nhật Ký Dinh Dưỡng Học Viên & Gửi Góp Ý Khẩu Phần',
+      subtitle: 'Xem các bữa ăn AI Camera học viên đã ghi nhận và gửi lời khuyên chuyên môn trực tiếp tới học viên',
+    },
+    PAYROLL_REVIEWS: {
+      title: 'Đánh Giá Sao KPI & Tra Cứu Phiếu Lương Hoa Hồng Tháng',
+      subtitle: 'Theo dõi điểm sao đánh giá từ học viên và lịch sử chốt lương cơ bản + hoa hồng hàng tháng',
+    },
+  };
   const [builderMemberPhone, setBuilderMemberPhone] = useState<string | undefined>(undefined);
   const [isInBodyModalOpen, setIsInBodyModalOpen] = useState(false);
   const [selectedMemberName, setSelectedMemberName] = useState('');
@@ -214,96 +248,58 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
       
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
+      {/* Top Banner — Clean, Focused by Active Sidebar Tab */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
             <UserCheck className="w-4 h-4" />
-            <span>Cổng Huấn Luyện Viên Cá Nhân (PT)</span>
+            <span>{displayTrainerTitle}</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-slate-500 font-bold normal-case">{currentTrainerDept}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            {displayTrainerTitle}
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+            {SECTION_META[activeSubTab].title}
           </h1>
           <p className="text-xs text-slate-500">
-            {currentTrainerDept} • Quản lý học viên, xác nhận lịch & ghi chú đồng bộ
+            {SECTION_META[activeSubTab].subtitle}
           </p>
         </div>
 
-        {/* Realtime Commission Card & Sub-tab Switcher */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex flex-wrap bg-slate-100 p-1.5 rounded-2xl gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('SCHEDULE')}
-              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
-                activeSubTab === 'SCHEDULE' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              Lịch Dạy & Học Viên
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('WORKOUT_BUILDER')}
-              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
-                activeSubTab === 'WORKOUT_BUILDER'
-                  ? 'bg-city-red text-white shadow'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ClipboardList className="w-3.5 h-3.5" />
-              Giáo Án (GitHub)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('LEAVE_REQUESTS')}
-              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
-                activeSubTab === 'LEAVE_REQUESTS'
-                  ? 'bg-slate-900 text-white shadow'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <CalendarOff className="w-3.5 h-3.5" />
-              Ca Làm & Nghỉ Phép
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('NUTRITION_FEEDBACK')}
-              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
-                activeSubTab === 'NUTRITION_FEEDBACK'
-                  ? 'bg-emerald-600 text-white shadow'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Utensils className="w-3.5 h-3.5" />
-              Dinh Dưỡng Học Viên
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('PAYROLL_REVIEWS')}
-              className={`px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition ${
-                activeSubTab === 'PAYROLL_REVIEWS'
-                  ? 'bg-amber-600 text-white shadow'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Star className="w-3.5 h-3.5" />
-              Sao & Phiếu Lương
-            </button>
+        {/* Live PT Summary KPIs */}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+            <span className="text-[10px] uppercase font-bold text-slate-500 block">Học Viên</span>
+            <p className="text-base font-black text-slate-900">{assignedMembers.length}</p>
           </div>
 
-          <div className="px-5 py-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/30">
-              <DollarSign className="w-5 h-5" />
+          {pendingConfirmCount > 0 && (
+            <button
+              type="button"
+              onClick={() => switchSection('SCHEDULE')}
+              className="px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-center hover:bg-amber-100 transition"
+            >
+              <span className="text-[10px] uppercase font-bold text-amber-700 block">Chờ Duyệt</span>
+              <p className="text-base font-black text-amber-900">{pendingConfirmCount} lịch</p>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => switchSection('PAYROLL_REVIEWS')}
+            className="px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3 hover:border-amber-400 transition text-left"
+            title="Bấm xem chi tiết phiếu lương & đánh giá sao"
+          >
+            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/30">
+              <DollarSign className="w-4 h-4" />
             </div>
             <div>
               <span className="text-[10px] uppercase font-bold text-amber-700">Hoa Hồng Tháng Này</span>
-              <p className="text-lg font-black text-amber-900">
+              <p className="text-base font-black text-amber-900 leading-tight">
                 {totalCommission.toLocaleString('vi-VN')} đ
               </p>
-              <p className="text-[10px] text-amber-600">({completedSessions} buổi dạy hoàn thành)</p>
+              <p className="text-[10px] text-amber-600">({completedSessions} buổi hoàn thành)</p>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -444,7 +440,7 @@ export const TrainerPortal: React.FC<TrainerPortalProps> = ({
                       <button
                         onClick={() => {
                           setBuilderMemberPhone(m.memberPhone);
-                          setActiveSubTab('WORKOUT_BUILDER');
+                          switchSection('WORKOUT_BUILDER');
                         }}
                         className="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center gap-1 shadow-sm transition-all"
                       >

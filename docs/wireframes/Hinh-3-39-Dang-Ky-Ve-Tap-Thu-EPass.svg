@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="20" width="1152" height="40" rx="12" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="48" width="1152" height="12" fill="#E2E8F0"/>
+  <line x1="24" y1="60" x2="1176" y2="60" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="48" cy="40" r="6" fill="#94A3B8"/><circle cx="68" cy="40" r="6" fill="#94A3B8"/><circle cx="88" cy="40" r="6" fill="#94A3B8"/>
+  <rect x="130" y="29" width="680" height="22" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="145" y="44" font-size="12" fill="#475569">https://citygym.stu.edu.vn/#trial-epass  —  WIREFRAME: HÌNH 3-39 (ĐĂNG KÝ VÉ TẬP THỬ E-PASS QR)</text>
+  <rect x="990" y="29" width="170" height="22" rx="4" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="1075" y="44" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">UI WIREFRAME • UC-01</text>
+
+  <!-- Left: Registration Form -->
+  <rect x="65" y="100" width="520" height="550" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <rect x="95" y="122" width="190" height="24" rx="12" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="190" y="138" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">TRẢI NGHIỆM MIỄN PHÍ 03 NGÀY</text>
+  <text x="95" y="176" font-size="20" font-weight="800" fill="#0F172A">FORM ĐĂNG KÝ VÉ E-PASS QR</text>
+  <text x="95" y="198" font-size="12" fill="#64748B">Không cần tạo tài khoản — Lưu vào bảng leads &amp; trial_bookings</text>
+
+  <text x="95" y="236" font-size="12" font-weight="700" fill="#334155">Họ và tên khách hàng (*):</text>
+  <rect x="95" y="246" width="460" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="110" y="270" font-size="12" fill="#0F172A">Nguyễn Văn An</text>
+
+  <text x="95" y="308" font-size="12" font-weight="700" fill="#334155">Số điện thoại liên hệ (*) [Kiểm tra chống đăng ký trùng]:</text>
+  <rect x="95" y="318" width="460" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="110" y="342" font-size="12" fill="#0F172A">0912345678</text>
+
+  <text x="95" y="380" font-size="12" font-weight="700" fill="#334155">Email nhận ưu đãi &amp; vé:</text>
+  <rect x="95" y="390" width="460" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="110" y="414" font-size="12" fill="#64748B">an.nguyen@gmail.com</text>
+
+  <text x="95" y="452" font-size="12" font-weight="700" fill="#334155">Dịch vụ quan tâm &amp; Khung giờ dự kiến:</text>
+  <rect x="95" y="462" width="225" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="110" y="486" font-size="12" fill="#0F172A">Tập kèm PT 1-1  ▼</text>
+  <rect x="330" y="462" width="225" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="345" y="486" font-size="12" fill="#0F172A">Buổi tối (17:00-21:00) ▼</text>
+
+  <rect x="95" y="530" width="460" height="46" rx="10" fill="#DC2626"/>
+  <text x="325" y="558" font-size="14" font-weight="800" fill="#FFFFFF" text-anchor="middle">[SUBMIT] NHẬN VÉ TẬP THỬ E-PASS QR NGAY</text>
+
+  <text x="325" y="606" font-size="11" fill="#64748B" text-anchor="middle">Ngoại lệ: Nếu SĐT đã tồn tại trong 30 ngày → Cảnh báo từ chối</text>
+
+  <!-- Arrow -->
+  <line x1="590" y1="375" x2="640" y2="375" stroke="#DC2626" stroke-width="2.5"/>
+  <polygon points="648,375 636,368 636,382" fill="#DC2626"/>
+
+  <!-- Right: E-Pass Modal Popup -->
+  <rect x="658" y="100" width="475" height="550" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+  <rect x="658" y="100" width="475" height="62" rx="14" fill="#0F172A"/>
+  <rect x="658" y="140" width="475" height="22" fill="#0F172A"/>
+  <text x="895" y="128" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="middle">MODAL: VÉ TẬP THỬ ĐIỆN TỬ (E-PASS)</text>
+  <text x="895" y="148" font-size="11" fill="#CBD5E1" text-anchor="middle">Xuất trình mã QR này tại Quầy Lễ tân CITYGYM STU</text>
+
+  <!-- QR Box -->
+  <rect x="785" y="185" width="220" height="220" rx="12" fill="#F8FAFC" stroke="#334155" stroke-width="2" stroke-dasharray="6,4"/>
+  <rect x="815" y="215" width="48" height="48" fill="#0F172A"/><rect x="823" y="223" width="32" height="32" fill="#FFFFFF"/><rect x="831" y="231" width="16" height="16" fill="#0F172A"/>
+  <rect x="927" y="215" width="48" height="48" fill="#0F172A"/><rect x="935" y="223" width="32" height="32" fill="#FFFFFF"/><rect x="943" y="231" width="16" height="16" fill="#0F172A"/>
+  <rect x="815" y="327" width="48" height="48" fill="#0F172A"/><rect x="823" y="335" width="32" height="32" fill="#FFFFFF"/><rect x="831" y="343" width="16" height="16" fill="#0F172A"/>
+  <text x="895" y="305" font-size="13" font-weight="800" fill="#0F172A" text-anchor="middle">[QR E-PASS]</text>
+
+  <!-- Ticket Info -->
+  <rect x="700" y="424" width="390" height="122" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="720" y="450" font-size="12" fill="#64748B">Mã vé (ticket_code):</text>
+  <text x="1070" y="450" font-size="13" font-weight="800" fill="#DC2626" text-anchor="end">TRIAL-882910</text>
+  <text x="720" y="476" font-size="12" fill="#64748B">Khách hàng:</text>
+  <text x="1070" y="476" font-size="12" font-weight="700" fill="#0F172A" text-anchor="end">Nguyễn Văn An — 0912345678</text>
+  <text x="720" y="502" font-size="12" fill="#64748B">Trạng thái vé:</text>
+  <text x="1070" y="502" font-size="12" font-weight="700" fill="#15803D" text-anchor="end">ISSUED (Hiệu lực 03 ngày)</text>
+  <text x="720" y="528" font-size="12" fill="#64748B">Địa điểm:</text>
+  <text x="1070" y="528" font-size="12" fill="#334155" text-anchor="end">180 Cao Lỗ, P.4, Q.8, TP.HCM</text>
+
+  <rect x="700" y="566" width="185" height="38" rx="8" fill="#0F172A"/>
+  <text x="792" y="590" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Lưu Ảnh Vé QR</text>
+  <rect x="905" y="566" width="185" height="38" rx="8" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="997" y="590" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">Đóng Modal</text>
+
+  <text x="600" y="685" font-size="11" fill="#64748B" text-anchor="middle">Bản vẽ thiết kế giao diện (Wireframe) — Hình 3-39: Đăng ký vé tập thử 03 ngày nhận mã E-Pass QR</text>
+</svg>

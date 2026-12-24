@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 60 L24 60 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <circle cx="48" cy="40" r="6" fill="#EF4444"/>
+  <circle cx="68" cy="40" r="6" fill="#F59E0B"/>
+  <circle cx="88" cy="40" r="6" fill="#22C55E"/>
+  <rect x="115" y="29" width="760" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="128" y="44" font-size="11" fill="#475569">https://citygym.vn/pt/bookings — Xác nhận lịch tập, Trừ buổi &amp; Đánh giá sao</text>
+  <rect x="975" y="29" width="185" height="22" rx="4" fill="#DC2626"/>
+  <text x="1067" y="44" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">UI WIREFRAME • UC-08</text>
+
+  <!-- PT Sidebar -->
+  <rect x="24" y="60" width="210" height="640" fill="#0F172A"/>
+  <text x="44" y="96" font-size="18" font-weight="900" fill="#FFFFFF">CITY<tspan fill="#EF4444">GYM</tspan></text>
+  <text x="44" y="114" font-size="10" fill="#94A3B8" letter-spacing="1">PT PORTAL • COACH</text>
+  <line x1="38" y1="128" x2="218" y2="128" stroke="#334155"/>
+  <rect x="38" y="140" width="182" height="50" rx="6" fill="#1E293B" stroke="#334155"/>
+  <circle cx="62" cy="165" r="14" fill="#475569"/>
+  <text x="62" y="169" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">HLV</text>
+  <text x="84" y="160" font-size="11" font-weight="bold" fill="#FFFFFF">HLV Trần Quốc Bảo</text>
+  <text x="84" y="176" font-size="10" fill="#F59E0B">★ 4.85 • PT Cao cấp</text>
+
+  <text x="50" y="229" font-size="12" fill="#CBD5E1">1. Thời khóa biểu &amp; Ca</text>
+  <text x="50" y="266" font-size="12" fill="#CBD5E1">2. Báo bận / Xin nghỉ phép</text>
+  <rect x="34" y="278" width="190" height="36" rx="6" fill="#DC2626"/>
+  <text x="50" y="301" font-size="12" font-weight="bold" fill="#FFFFFF">3. Lịch dạy &amp; Đánh giá sao</text>
+  <text x="50" y="338" font-size="12" fill="#CBD5E1">4. Nhật ký Dinh dưỡng HV</text>
+  <text x="50" y="374" font-size="12" fill="#CBD5E1">5. InBody &amp; Giáo án tập</text>
+  <text x="50" y="410" font-size="12" fill="#CBD5E1">6. Phiếu lương &amp; Hoa hồng</text>
+
+  <!-- Main Header -->
+  <text x="256" y="92" font-size="18" font-weight="bold" fill="#0F172A">XÁC NHẬN LỊCH TẬP, HOÀN THÀNH TRỪ BUỔI &amp; ĐÁNH GIÁ SAO</text>
+  <text x="256" y="110" font-size="11" fill="#64748B">Thao tác Hoàn thành kích hoạt Prisma $transaction: cập nhật pt_bookings = COMPLETED &amp; trừ 1 buổi memberships.remaining_sessions</text>
+
+  <!-- Top 4 KPI boxes -->
+  <rect x="256" y="124" width="212" height="62" rx="8" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="272" y="146" font-size="10" font-weight="bold" fill="#92400E">CHỜ XÁC NHẬN (PENDING)</text>
+  <text x="272" y="174" font-size="22" font-weight="900" fill="#D97706">02 lịch</text>
+
+  <rect x="482" y="124" width="212" height="62" rx="8" fill="#EFF6FF" stroke="#2563EB"/>
+  <text x="498" y="146" font-size="10" font-weight="bold" fill="#1E40AF">ĐÃ XÁC NHẬN HÔM NAY</text>
+  <text x="498" y="174" font-size="22" font-weight="900" fill="#1D4ED8">04 buổi</text>
+
+  <rect x="708" y="124" width="212" height="62" rx="8" fill="#F0FDF4" stroke="#16A34A"/>
+  <text x="724" y="146" font-size="10" font-weight="bold" fill="#166534">ĐÃ HOÀN THÀNH (THÁNG 12)</text>
+  <text x="724" y="174" font-size="22" font-weight="900" fill="#15803D">48 buổi</text>
+
+  <rect x="934" y="124" width="212" height="62" rx="8" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="950" y="146" font-size="10" font-weight="bold" fill="#991B1B">ĐIỂM KPI TRUNG BÌNH</text>
+  <text x="950" y="174" font-size="22" font-weight="900" fill="#DC2626">4.85 ★ <tspan font-size="11" font-weight="normal" fill="#475569">(32 lượt)</tspan></text>
+
+  <!-- Left Main Table: Bookings List -->
+  <rect x="256" y="200" width="566" height="462" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="256" y="200" width="566" height="38" rx="8" fill="#0F172A"/>
+  <text x="274" y="224" font-size="12" font-weight="bold" fill="#FFFFFF">DANH SÁCH LỊCH ĐẶT PT 1-1 (pt_bookings)</text>
+  <!-- Filter tabs inside header -->
+  <rect x="615" y="208" width="60" height="22" rx="4" fill="#DC2626"/>
+  <text x="645" y="223" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Tất cả</text>
+  <rect x="682" y="208" width="62" height="22" rx="4" fill="#334155"/>
+  <text x="713" y="223" font-size="10" fill="#CBD5E1" text-anchor="middle">Chờ duyệt</text>
+  <rect x="750" y="208" width="60" height="22" rx="4" fill="#334155"/>
+  <text x="780" y="223" font-size="10" fill="#CBD5E1" text-anchor="middle">Đã dạy</text>
+
+  <!-- Booking Item 1 (PENDING) -->
+  <rect x="270" y="252" width="538" height="90" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="286" y="274" font-size="12" font-weight="bold" fill="#0F172A">Lê Hoàng Nam • Gói PT 24 Buổi (Còn: 18 buổi)</text>
+  <rect x="720" y="259" width="76" height="20" rx="10" fill="#F59E0B"/>
+  <text x="758" y="273" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PENDING</text>
+  <text x="286" y="294" font-size="11" fill="#475569">Thời gian: Thứ 3, 15/12/2026 • 10:00 – 11:00 | Mục tiêu: Đo InBody + Tập Lưng</text>
+  <rect x="286" y="306" width="136" height="26" rx="5" fill="#16A34A"/>
+  <text x="354" y="323" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">✓ XÁC NHẬN LỊCH</text>
+  <rect x="432" y="306" width="106" height="26" rx="5" fill="#FFFFFF" stroke="#DC2626"/>
+  <text x="485" y="323" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">✕ Từ chối</text>
+
+  <!-- Booking Item 2 (CONFIRMED - Ready to Complete & Deduct) -->
+  <rect x="270" y="354" width="538" height="104" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="286" y="376" font-size="12" font-weight="bold" fill="#0F172A">Nguyễn Duy Phong • Gói VIP PT 36 Buổi (Còn: 12 buổi)</text>
+  <rect x="712" y="361" width="84" height="20" rx="10" fill="#2563EB"/>
+  <text x="754" y="375" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">CONFIRMED</text>
+  <text x="286" y="396" font-size="11" fill="#475569">Thời gian: Hôm nay, 18/12/2026 • 18:30 – 19:30 | Nội dung: Lưng &amp; Tay trước</text>
+  <rect x="286" y="410" width="234" height="32" rx="5" fill="#DC2626"/>
+  <text x="403" y="430" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">★ HOÀN THÀNH &amp; TRỪ 1 BUỔI (-1)</text>
+  <text x="534" y="423" font-size="9" font-style="italic" fill="#1E40AF">→ Atomic Transaction:</text>
+  <text x="534" y="436" font-size="9" font-style="italic" fill="#1E40AF">remaining_sessions: 12 → 11</text>
+
+  <!-- Booking Item 3 (COMPLETED) -->
+  <rect x="270" y="470" width="538" height="82" rx="6" fill="#F0FDF4" stroke="#16A34A"/>
+  <text x="286" y="492" font-size="12" font-weight="bold" fill="#0F172A">Trần Minh Anh • Gói PT 12 Buổi (Còn: 07 buổi)</text>
+  <rect x="712" y="477" width="84" height="20" rx="10" fill="#16A34A"/>
+  <text x="754" y="491" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">COMPLETED</text>
+  <text x="286" y="512" font-size="11" fill="#475569">Thời gian: 18/12/2026 • 09:30 – 10:30 | Đã trừ 1 buổi &amp; cộng công dạy (+200k)</text>
+  <text x="286" y="534" font-size="11" font-weight="bold" fill="#D97706">Hội viên đánh giá: ★★★★★ (5.0) — "HLV chỉnh form squat cực kỹ!"</text>
+
+  <!-- Booking Item 4 (COMPLETED) -->
+  <rect x="270" y="564" width="538" height="82" rx="6" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="286" y="586" font-size="12" font-weight="bold" fill="#0F172A">Phạm Thảo Vy • Gói Giảm Cân 24 Buổi (Còn: 15 buổi)</text>
+  <rect x="712" y="571" width="84" height="20" rx="10" fill="#16A34A"/>
+  <text x="754" y="585" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">COMPLETED</text>
+  <text x="286" y="606" font-size="11" fill="#475569">Thời gian: 16/12/2026 • 16:00 – 17:00 | Đã trừ 1 buổi &amp; ghi nhận hoa hồng</text>
+  <text x="286" y="628" font-size="11" fill="#64748B">Hội viên đánh giá: ★★★★★ (5.0) — "Buổi HIIT đốt mỡ rất hiệu quả."</text>
+
+  <!-- Right Panel: Member Star Reviews -->
+  <rect x="838" y="200" width="308" height="462" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="838" y="200" width="308" height="38" rx="8" fill="#F1F5F9" stroke="#475569"/>
+  <text x="854" y="224" font-size="12" font-weight="bold" fill="#0F172A">ĐÁNH GIÁ TỪ HỘI VIÊN (pt_reviews)</text>
+
+  <!-- Star Distribution -->
+  <text x="890" y="280" font-size="34" font-weight="900" fill="#0F172A" text-anchor="middle">4.85</text>
+  <text x="890" y="300" font-size="14" fill="#F59E0B" text-anchor="middle">★★★★★</text>
+  <text x="890" y="316" font-size="10" fill="#64748B" text-anchor="middle">32 đánh giá</text>
+
+  <text x="955" y="264" font-size="10" fill="#475569">5★</text>
+  <rect x="975" y="256" width="145" height="8" rx="4" fill="#E2E8F0"/>
+  <rect x="975" y="256" width="128" height="8" rx="4" fill="#F59E0B"/>
+  <text x="955" y="282" font-size="10" fill="#475569">4★</text>
+  <rect x="975" y="274" width="145" height="8" rx="4" fill="#E2E8F0"/>
+  <rect x="975" y="274" width="22" height="8" rx="4" fill="#F59E0B"/>
+  <text x="955" y="300" font-size="10" fill="#475569">3★</text>
+  <rect x="975" y="292" width="145" height="8" rx="4" fill="#E2E8F0"/>
+  <rect x="975" y="292" width="6" height="8" rx="4" fill="#94A3B8"/>
+  <text x="955" y="318" font-size="10" fill="#475569">1-2★</text>
+  <rect x="975" y="310" width="145" height="8" rx="4" fill="#E2E8F0"/>
+
+  <!-- KPI Bonus Eligibility -->
+  <rect x="854" y="332" width="276" height="44" rx="6" fill="#ECFDF5" stroke="#16A34A"/>
+  <text x="868" y="351" font-size="10" font-weight="bold" fill="#166534">✓ ĐẠT CHUẨN THƯỞNG KPI THÁNG 12</text>
+  <text x="868" y="367" font-size="10" fill="#15803D">Điểm &gt;= 4.5★ → Dự kiến thưởng +1.500.000đ</text>
+
+  <!-- Recent Reviews -->
+  <line x1="854" y1="390" x2="1130" y2="390" stroke="#CBD5E1"/>
+  <text x="854" y="410" font-size="11" font-weight="bold" fill="#334155">NHẬN XÉT MỚI NHẤT</text>
+
+  <rect x="854" y="422" width="276" height="72" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="866" y="440" font-size="11" font-weight="bold" fill="#0F172A">Trần Minh Anh</text>
+  <text x="1118" y="440" font-size="11" fill="#F59E0B" text-anchor="end">★★★★★</text>
+  <text x="866" y="458" font-size="10" fill="#475569">"HLV rất nhiệt tình, theo sát từng set tập và</text>
+  <text x="866" y="472" font-size="10" fill="#475569">góp ý thực đơn ăn uống hằng ngày rất chi tiết."</text>
+  <text x="866" y="487" font-size="9" fill="#94A3B8">18/12/2026 • Buổi #BK-2041</text>
+
+  <rect x="854" y="504" width="276" height="72" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="866" y="522" font-size="11" font-weight="bold" fill="#0F172A">Nguyễn Duy Phong</text>
+  <text x="1118" y="522" font-size="11" fill="#F59E0B" text-anchor="end">★★★★★</text>
+  <text x="866" y="540" font-size="10" fill="#475569">"Sau 4 tuần theo giáo án của thầy Bảo, cân nặng</text>
+  <text x="866" y="554" font-size="10" fill="#475569">giảm 3kg mỡ và cơ tăng rõ trên phiếu InBody."</text>
+  <text x="866" y="569" font-size="9" fill="#94A3B8">16/12/2026 • Buổi #BK-2035</text>
+
+  <rect x="854" y="586" width="276" height="62" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="866" y="604" font-size="11" font-weight="bold" fill="#0F172A">Phạm Thảo Vy</text>
+  <text x="1118" y="604" font-size="11" fill="#F59E0B" text-anchor="end">★★★★☆</text>
+  <text x="866" y="622" font-size="10" fill="#475569">"Bài tập HIIT rất đã, mong thêm bài giãn cơ cuối giờ."</text>
+  <text x="866" y="638" font-size="9" fill="#94A3B8">14/12/2026 • Buổi #BK-2022</text>
+
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Hình 3-48: Màn hình Xác nhận lịch tập, Hoàn thành trừ buổi &amp; Xem đánh giá sao</text>
+</svg>

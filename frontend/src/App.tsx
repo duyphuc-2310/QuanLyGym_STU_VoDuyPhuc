@@ -899,7 +899,7 @@ export default function App() {
       setCurrentTab('checkin');
       window.location.hash = '#reception';
     } else if (user.role === 'TRAINER') {
-      setCurrentTab('pt_portal');
+      setCurrentTab('pt_schedule');
       window.location.hash = '#trainer';
     } else if (user.role === 'MEMBER') {
       setCurrentTab('member_portal');
@@ -917,23 +917,28 @@ export default function App() {
     window.location.hash = '#/';
   };
 
-  // Đồng bộ tab mặc định phù hợp khi route thay đổi
+  // Đồng bộ tab hợp lệ theo đúng vai trò & route (RBAC Strict Guard)
   useEffect(() => {
     const hash = currentRoute;
+    const memberTabs: PortalType[] = ['member_portal', 'member_pt_booking', 'workouts', 'nutrition'];
+    const receptionTabs: PortalType[] = ['checkin', 'memberships', 'leads'];
+    const trainerTabs: PortalType[] = ['pt_schedule', 'pt_leave', 'pt_workouts', 'pt_nutrition', 'pt_payroll'];
+    const adminTabs: PortalType[] = ['analytics', 'users', 'pt_hr', 'catalog', 'checkin', 'memberships', 'leads'];
+
     if (hash.startsWith('#member')) {
-      if (currentTab !== 'member_portal' && currentTab !== 'nutrition' && currentTab !== 'workouts') {
+      if (!memberTabs.includes(currentTab)) {
         setCurrentTab('member_portal');
       }
     } else if (hash.startsWith('#reception')) {
-      if (currentTab !== 'checkin' && currentTab !== 'memberships' && currentTab !== 'leads') {
+      if (!receptionTabs.includes(currentTab)) {
         setCurrentTab('checkin');
       }
     } else if (hash.startsWith('#trainer')) {
-      if (currentTab !== 'pt_portal' && currentTab !== 'nutrition' && currentTab !== 'workouts') {
-        setCurrentTab('pt_portal');
+      if (!trainerTabs.includes(currentTab)) {
+        setCurrentTab('pt_schedule');
       }
-    } else if (hash.startsWith('#admin-dashboard')) {
-      if (currentTab === 'member_portal' || currentTab === 'pt_portal') {
+    } else if (hash.startsWith('#admin-dashboard') || hash.startsWith('#admin-bi') || hash.startsWith('#dashboard')) {
+      if (!adminTabs.includes(currentTab)) {
         setCurrentTab('analytics');
       }
     }
@@ -1894,9 +1899,9 @@ export default function App() {
       ) : isMemberRoute ? (
         /* ==================== 2. CỔNG HỘI VIÊN RIÊNG BIỆT (#member) ==================== */
         (() => {
-          const authorizedUser = (currentUser && (currentUser.role === 'MEMBER' || currentUser.role === 'ADMIN'))
+          const authorizedUser = currentUser && currentUser.role === 'MEMBER'
             ? currentUser
-            : (pendingMemberUser && isPendingMemberActive)
+            : (pendingMemberUser && isPendingMemberActive && !currentUser)
             ? {
                 ...pendingMemberUser,
                 role: 'MEMBER' as UserRole,
@@ -1904,6 +1909,18 @@ export default function App() {
             : null;
 
           if (!authorizedUser) {
+            if (currentUser?.role === 'ADMIN') {
+              window.location.hash = '#admin-dashboard';
+              return null;
+            }
+            if (currentUser?.role === 'RECEPTION') {
+              window.location.hash = '#reception';
+              return null;
+            }
+            if (currentUser?.role === 'TRAINER') {
+              window.location.hash = '#trainer';
+              return null;
+            }
             return (
               <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
                 <AdminLoginPage
@@ -1924,9 +1941,10 @@ export default function App() {
                 onLogout={handleLogout}
                 onGoHome={() => { window.location.hash = '#/'; }}
               >
-                {currentTab === 'member_portal' && (
+                {(currentTab === 'member_portal' || currentTab === 'member_pt_booking') && (
                   <MemberPortal
                     member={currentMemberData}
+                    activeSection={currentTab === 'member_pt_booking' ? 'PT_BOOKING' : 'CARD_INBODY'}
                     onBookPtSession={handleBookPtSession}
                     onCancelPtSession={handleCancelBooking}
                     ptBookings={ptBookings}
@@ -1984,11 +2002,15 @@ export default function App() {
       ) : isReceptionRoute ? (
         /* ==================== 3. CỔNG LỄ TÂN RIÊNG BIỆT (#reception) ==================== */
         (() => {
-          const authorizedUser = (currentUser && (currentUser.role === 'RECEPTION' || currentUser.role === 'ADMIN'))
+          const authorizedUser = currentUser && currentUser.role === 'RECEPTION'
             ? currentUser
             : null;
 
           if (!authorizedUser) {
+            if (currentUser?.role === 'ADMIN') {
+              window.location.hash = '#admin-dashboard';
+              return null;
+            }
             if (currentUser?.role === 'MEMBER') {
               window.location.hash = '#member';
               return null;
@@ -2057,11 +2079,15 @@ export default function App() {
       ) : isTrainerRoute ? (
         /* ==================== 4. CỔNG HUẤN LUYỆN VIÊN PT RIÊNG BIỆT (#trainer) ==================== */
         (() => {
-          const authorizedUser = (currentUser && (currentUser.role === 'TRAINER' || currentUser.role === 'ADMIN'))
+          const authorizedUser = currentUser && currentUser.role === 'TRAINER'
             ? currentUser
             : null;
 
           if (!authorizedUser) {
+            if (currentUser?.role === 'ADMIN') {
+              window.location.hash = '#admin-dashboard';
+              return null;
+            }
             if (currentUser?.role === 'MEMBER') {
               window.location.hash = '#member';
               return null;
@@ -2081,6 +2107,22 @@ export default function App() {
             );
           }
 
+          const trainerSectionMap: Record<string, 'SCHEDULE' | 'LEAVE_REQUESTS' | 'WORKOUT_BUILDER' | 'NUTRITION_FEEDBACK' | 'PAYROLL_REVIEWS'> = {
+            pt_schedule: 'SCHEDULE',
+            pt_portal: 'SCHEDULE',
+            pt_leave: 'LEAVE_REQUESTS',
+            pt_workouts: 'WORKOUT_BUILDER',
+            pt_nutrition: 'NUTRITION_FEEDBACK',
+            pt_payroll: 'PAYROLL_REVIEWS',
+          };
+          const sectionToTab: Record<'SCHEDULE' | 'LEAVE_REQUESTS' | 'WORKOUT_BUILDER' | 'NUTRITION_FEEDBACK' | 'PAYROLL_REVIEWS', PortalType> = {
+            SCHEDULE: 'pt_schedule',
+            LEAVE_REQUESTS: 'pt_leave',
+            WORKOUT_BUILDER: 'pt_workouts',
+            NUTRITION_FEEDBACK: 'pt_nutrition',
+            PAYROLL_REVIEWS: 'pt_payroll',
+          };
+
           return (
             <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
               <DashboardLayout
@@ -2090,49 +2132,32 @@ export default function App() {
                 onLogout={handleLogout}
                 onGoHome={() => { window.location.hash = '#/'; }}
               >
-                {(currentTab === 'pt_portal' || currentTab === 'workouts') && (
-                  <TrainerPortal
-                    key={currentTab}
-                    currentTrainerName={authorizedUser.name}
-                    currentTrainerRole={authorizedUser.role}
-                    currentTrainerDept={authorizedUser.department}
-                    memberships={memberships}
-                    ptBookings={ptBookings}
-                    coachNotes={coachNotes}
-                    onConfirmBooking={handleConfirmBooking}
-                    onCompleteBooking={handleCompleteBooking}
-                    onSaveInBodyMetric={(m) => console.log('InBody:', m)}
-                    onAddBooking={handleBookPtSession}
-                    onAddCoachNote={handleAddCoachNote}
-                    exercises={exercises}
-                    workoutPlans={workoutPlans}
-                    onSaveWorkoutPlan={handleSaveWorkoutPlan}
-                    onAddCustomExercise={handleSaveExercise}
-                    nutritionLogs={nutritionLogs}
-                    onSubmitPtNutritionFeedback={handlePtNutritionFeedback}
-                    ptProfiles={ptProfiles}
-                    ptSchedules={ptSchedules}
-                    onSubmitScheduleRequest={handleSavePtSchedule}
-                    ptReviews={ptReviews}
-                    ptPayrolls={ptPayrolls}
-                    initialSubTab={currentTab === 'workouts' ? 'WORKOUT_BUILDER' : 'SCHEDULE'}
-                  />
-                )}
-                {currentTab === 'nutrition' && (
-                  <div className="max-w-6xl mx-auto px-4 py-8">
-                    <SmartNutritionPlanner
-                      memberWeight={68.2}
-                      memberHeight={172}
-                      memberBmr={1675}
-                      packages={gymPackages}
-                      userRole="TRAINER"
-                      foodItems={foodItems}
-                      nutritionLogs={nutritionLogs}
-                      onAddNutritionLog={handleAddNutritionLog}
-                      onDeleteNutritionLog={handleDeleteNutritionLog}
-                    />
-                  </div>
-                )}
+                <TrainerPortal
+                  currentTrainerName={authorizedUser.name}
+                  currentTrainerRole={authorizedUser.role}
+                  currentTrainerDept={authorizedUser.department}
+                  memberships={memberships}
+                  ptBookings={ptBookings}
+                  coachNotes={coachNotes}
+                  onConfirmBooking={handleConfirmBooking}
+                  onCompleteBooking={handleCompleteBooking}
+                  onSaveInBodyMetric={(m) => console.log('InBody:', m)}
+                  onAddBooking={handleBookPtSession}
+                  onAddCoachNote={handleAddCoachNote}
+                  exercises={exercises}
+                  workoutPlans={workoutPlans}
+                  onSaveWorkoutPlan={handleSaveWorkoutPlan}
+                  onAddCustomExercise={handleSaveExercise}
+                  nutritionLogs={nutritionLogs}
+                  onSubmitPtNutritionFeedback={handlePtNutritionFeedback}
+                  ptProfiles={ptProfiles}
+                  ptSchedules={ptSchedules}
+                  onSubmitScheduleRequest={handleSavePtSchedule}
+                  ptReviews={ptReviews}
+                  ptPayrolls={ptPayrolls}
+                  initialSubTab={trainerSectionMap[currentTab] || 'SCHEDULE'}
+                  onChangeSection={(sec) => setCurrentTab(sectionToTab[sec])}
+                />
               </DashboardLayout>
               <CityAICoachModal
                 memberName={authorizedUser.name}
@@ -2249,79 +2274,6 @@ export default function App() {
                     onAddMembership={handleAddMembership}
                     onApprovePaidLead={handleApprovePaidLead}
                   />
-                )}
-                {currentTab === 'pt_portal' && (
-                  <TrainerPortal
-                    currentTrainerName={authorizedUser.name}
-                    currentTrainerRole={authorizedUser.role}
-                    currentTrainerDept={authorizedUser.department}
-                    memberships={memberships}
-                    ptBookings={ptBookings}
-                    coachNotes={coachNotes}
-                    onConfirmBooking={handleConfirmBooking}
-                    onCompleteBooking={handleCompleteBooking}
-                    onSaveInBodyMetric={(m) => console.log('InBody:', m)}
-                    onAddBooking={handleBookPtSession}
-                    onAddCoachNote={handleAddCoachNote}
-                    exercises={exercises}
-                    workoutPlans={workoutPlans}
-                    onSaveWorkoutPlan={handleSaveWorkoutPlan}
-                    onAddCustomExercise={handleSaveExercise}
-                    nutritionLogs={nutritionLogs}
-                    onSubmitPtNutritionFeedback={handlePtNutritionFeedback}
-                    ptProfiles={ptProfiles}
-                    ptSchedules={ptSchedules}
-                    onSubmitScheduleRequest={handleSavePtSchedule}
-                    ptReviews={ptReviews}
-                    ptPayrolls={ptPayrolls}
-                  />
-                )}
-                {currentTab === 'member_portal' && (
-                  <MemberPortal
-                    member={currentMemberData}
-                    onBookPtSession={handleBookPtSession}
-                    onCancelPtSession={handleCancelBooking}
-                    ptBookings={ptBookings}
-                    coachNotes={coachNotes}
-                    trainers={systemAccounts}
-                    renewalNotices={renewalNotices}
-                    packages={gymPackages}
-                    foodItems={foodItems}
-                    nutritionLogs={nutritionLogs}
-                    onAddNutritionLog={handleAddNutritionLog}
-                    onDeleteNutritionLog={handleDeleteNutritionLog}
-                    workoutPlans={workoutPlans}
-                    onToggleWorkoutItem={handleToggleWorkoutItem}
-                    ptSchedules={ptSchedules}
-                    ptReviews={ptReviews}
-                    ptProfiles={ptProfiles}
-                    onSubmitPtReview={handleSubmitPtReview}
-                  />
-                )}
-                {currentTab === 'workouts' && (
-                  <div className="max-w-6xl mx-auto px-4 py-8">
-                    <MemberWorkoutView
-                      member={currentMemberData}
-                      workoutPlans={workoutPlans}
-                      onToggleWorkoutItem={handleToggleWorkoutItem}
-                    />
-                  </div>
-                )}
-                {currentTab === 'nutrition' && (
-                  <div className="max-w-6xl mx-auto px-4 py-8">
-                    <SmartNutritionPlanner
-                      memberWeight={68.2}
-                      memberHeight={172}
-                      memberBmr={1675}
-                      member={currentMemberData}
-                      packages={gymPackages}
-                      userRole="ADMIN"
-                      foodItems={foodItems}
-                      nutritionLogs={nutritionLogs}
-                      onAddNutritionLog={handleAddNutritionLog}
-                      onDeleteNutritionLog={handleDeleteNutritionLog}
-                    />
-                  </div>
                 )}
               </DashboardLayout>
               <CityAICoachModal

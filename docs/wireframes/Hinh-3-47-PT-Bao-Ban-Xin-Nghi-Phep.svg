@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 60 L24 60 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <circle cx="48" cy="40" r="6" fill="#EF4444"/>
+  <circle cx="68" cy="40" r="6" fill="#F59E0B"/>
+  <circle cx="88" cy="40" r="6" fill="#22C55E"/>
+  <rect x="115" y="29" width="760" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="128" y="44" font-size="11" fill="#475569">https://citygym.vn/pt/leave-requests — Báo bận &amp; Xin nghỉ phép PT</text>
+  <rect x="975" y="29" width="185" height="22" rx="4" fill="#DC2626"/>
+  <text x="1067" y="44" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">UI WIREFRAME • UC-07</text>
+
+  <!-- PT Sidebar -->
+  <rect x="24" y="60" width="210" height="640" fill="#0F172A"/>
+  <text x="44" y="96" font-size="18" font-weight="900" fill="#FFFFFF">CITY<tspan fill="#EF4444">GYM</tspan></text>
+  <text x="44" y="114" font-size="10" fill="#94A3B8" letter-spacing="1">PT PORTAL • COACH</text>
+  <line x1="38" y1="128" x2="218" y2="128" stroke="#334155"/>
+  <rect x="38" y="140" width="182" height="50" rx="6" fill="#1E293B" stroke="#334155"/>
+  <circle cx="62" cy="165" r="14" fill="#475569"/>
+  <text x="62" y="169" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">HLV</text>
+  <text x="84" y="160" font-size="11" font-weight="bold" fill="#FFFFFF">HLV Trần Quốc Bảo</text>
+  <text x="84" y="176" font-size="10" fill="#F59E0B">★ 4.85 • PT Cao cấp</text>
+
+  <text x="50" y="229" font-size="12" fill="#CBD5E1">1. Thời khóa biểu &amp; Ca</text>
+  <rect x="34" y="242" width="190" height="36" rx="6" fill="#DC2626"/>
+  <text x="50" y="265" font-size="12" font-weight="bold" fill="#FFFFFF">2. Báo bận / Xin nghỉ phép</text>
+  <text x="50" y="302" font-size="12" fill="#CBD5E1">3. Lịch dạy &amp; Đánh giá sao</text>
+  <text x="50" y="338" font-size="12" fill="#CBD5E1">4. Nhật ký Dinh dưỡng HV</text>
+  <text x="50" y="374" font-size="12" fill="#CBD5E1">5. InBody &amp; Giáo án tập</text>
+  <text x="50" y="410" font-size="12" fill="#CBD5E1">6. Phiếu lương &amp; Hoa hồng</text>
+
+  <!-- Main Header -->
+  <text x="256" y="92" font-size="18" font-weight="bold" fill="#0F172A">GỬI YÊU CẦU BÁO BẬN / XIN NGHỈ PHÉP (PT SCHEDULE)</text>
+  <text x="256" y="110" font-size="11" fill="#64748B">Ghi nhận vào bảng pt_leave_requests • Khi Admin duyệt (APPROVED), khung giờ tự động khóa không cho Hội viên đặt lịch</text>
+
+  <!-- Left Column: Form -->
+  <rect x="256" y="128" width="420" height="534" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="256" y="128" width="420" height="40" rx="8" fill="#0F172A"/>
+  <text x="276" y="153" font-size="13" font-weight="bold" fill="#FFFFFF">TẠO ĐƠN BÁO BẬN / NGHỈ PHÉP MỚI</text>
+
+  <text x="276" y="192" font-size="11" font-weight="bold" fill="#334155">1. Hình thức nghỉ / báo bận (*)</text>
+  <rect x="276" y="202" width="184" height="34" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <circle cx="294" cy="219" r="6" fill="#DC2626"/>
+  <text x="308" y="223" font-size="11" font-weight="bold" fill="#991B1B">Báo bận khung giờ</text>
+  <rect x="472" y="202" width="184" height="34" rx="5" fill="#F8FAFC" stroke="#94A3B8"/>
+  <circle cx="490" cy="219" r="6" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="504" y="223" font-size="11" fill="#475569">Nghỉ phép nguyên ngày</text>
+
+  <text x="276" y="260" font-size="11" font-weight="bold" fill="#334155">2. Ngày áp dụng (leave_date) (*)</text>
+  <rect x="276" y="268" width="380" height="34" rx="5" fill="#FFFFFF" stroke="#475569"/>
+  <text x="290" y="289" font-size="12" fill="#0F172A">Thứ Năm, 24/12/2026</text>
+  <text x="642" y="289" font-size="11" fill="#64748B" text-anchor="end">[📅]</text>
+
+  <text x="276" y="324" font-size="11" font-weight="bold" fill="#334155">3. Từ giờ (start_time)</text>
+  <rect x="276" y="332" width="180" height="34" rx="5" fill="#FFFFFF" stroke="#475569"/>
+  <text x="290" y="353" font-size="12" fill="#0F172A">14:00</text>
+  <text x="442" y="353" font-size="11" fill="#64748B" text-anchor="end">▼</text>
+
+  <text x="476" y="324" font-size="11" font-weight="bold" fill="#334155">Đến giờ (end_time)</text>
+  <rect x="476" y="332" width="180" height="34" rx="5" fill="#FFFFFF" stroke="#475569"/>
+  <text x="490" y="353" font-size="12" fill="#0F172A">17:00</text>
+  <text x="642" y="353" font-size="11" fill="#64748B" text-anchor="end">▼</text>
+
+  <text x="276" y="390" font-size="11" font-weight="bold" fill="#334155">4. Lý do báo bận / nghỉ phép (*)</text>
+  <rect x="276" y="398" width="380" height="72" rx="5" fill="#FFFFFF" stroke="#475569"/>
+  <text x="290" y="420" font-size="11" fill="#334155">Bận việc gia đình đột xuất, không thể nhận lịch PT</text>
+  <text x="290" y="438" font-size="11" fill="#334155">khung 14:00 - 17:00. Các khung giờ tối 18:00 - 21:00</text>
+  <text x="290" y="456" font-size="11" fill="#334155">vẫn đứng lớp bình thường.</text>
+
+  <!-- Conflict Check Alert -->
+  <rect x="276" y="486" width="380" height="84" rx="6" fill="#ECFDF5" stroke="#16A34A" stroke-dasharray="4,2"/>
+  <text x="292" y="507" font-size="11" font-weight="bold" fill="#166534">✓ KIỂM TRA XUNG ĐỘT LỊCH TỰ ĐỘNG (CONFLICT CHECK)</text>
+  <text x="292" y="526" font-size="10" fill="#15803D">• Không phát hiện lịch pt_bookings (CONFIRMED) trong khung</text>
+  <text x="292" y="542" font-size="10" fill="#15803D">  14:00 – 17:00 ngày 24/12/2026.</text>
+  <text x="292" y="558" font-size="10" fill="#15803D">• Đủ điều kiện gửi lên Admin phê duyệt ngay.</text>
+
+  <!-- Submit Button -->
+  <rect x="276" y="592" width="380" height="44" rx="6" fill="#DC2626"/>
+  <text x="466" y="619" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">GỬI YÊU CẦU CHO ADMIN DUYỆT</text>
+
+  <!-- Right Column: History & Status -->
+  <rect x="694" y="128" width="452" height="534" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <rect x="694" y="128" width="452" height="40" rx="8" fill="#F1F5F9" stroke="#475569"/>
+  <text x="712" y="153" font-size="13" font-weight="bold" fill="#0F172A">LỊCH SỬ YÊU CẦU BÁO BẬN / NGHỈ PHÉP</text>
+
+  <!-- Summary pills -->
+  <rect x="712" y="180" width="130" height="48" rx="6" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="777" y="200" font-size="16" font-weight="bold" fill="#92400E" text-anchor="middle">1</text>
+  <text x="777" y="218" font-size="10" fill="#B45309" text-anchor="middle">Chờ Admin duyệt</text>
+
+  <rect x="855" y="180" width="130" height="48" rx="6" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="920" y="200" font-size="16" font-weight="bold" fill="#166534" text-anchor="middle">3</text>
+  <text x="920" y="218" font-size="10" fill="#15803D" text-anchor="middle">Đã duyệt (Khóa slot)</text>
+
+  <rect x="998" y="180" width="130" height="48" rx="6" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="1063" y="200" font-size="16" font-weight="bold" fill="#991B1B" text-anchor="middle">1</text>
+  <text x="1063" y="218" font-size="10" fill="#B91C1C" text-anchor="middle">Bị từ chối</text>
+
+  <!-- Request Card 1 -->
+  <rect x="712" y="244" width="416" height="92" rx="6" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="728" y="266" font-size="12" font-weight="bold" fill="#0F172A">22/12/2026 • 08:00 – 12:00</text>
+  <rect x="1018" y="252" width="96" height="20" rx="10" fill="#F59E0B"/>
+  <text x="1066" y="266" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PENDING</text>
+  <text x="728" y="286" font-size="11" fill="#475569">Loại: Báo bận khung giờ • Lý do: Khám sức khỏe định kỳ</text>
+  <text x="728" y="304" font-size="10" fill="#64748B">Gửi lúc: 17/12/2026 09:15 • Chưa có phản hồi từ Admin</text>
+  <rect x="1028" y="308" width="86" height="20" rx="4" fill="#FFFFFF" stroke="#DC2626"/>
+  <text x="1071" y="322" font-size="9" font-weight="bold" fill="#DC2626" text-anchor="middle">Hủy yêu cầu</text>
+
+  <!-- Request Card 2 -->
+  <rect x="712" y="348" width="416" height="92" rx="6" fill="#F0FDF4" stroke="#16A34A"/>
+  <text x="728" y="370" font-size="12" font-weight="bold" fill="#0F172A">17/12/2026 • 15:00 – 17:00</text>
+  <rect x="1018" y="356" width="96" height="20" rx="10" fill="#16A34A"/>
+  <text x="1066" y="370" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">APPROVED</text>
+  <text x="728" y="390" font-size="11" fill="#475569">Loại: Báo bận khung giờ • Lý do: Tham gia hội thảo NASM</text>
+  <text x="728" y="408" font-size="10" fill="#15803D">Admin duyệt: Lê Quản Trị • Hệ thống đã tự khóa slot T5</text>
+  <text x="728" y="426" font-size="10" fill="#64748B">Ghi chú Admin: "Đồng ý, đã khóa lịch đặt cho khung giờ này."</text>
+
+  <!-- Request Card 3 -->
+  <rect x="712" y="452" width="416" height="92" rx="6" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="728" y="474" font-size="12" font-weight="bold" fill="#0F172A">12/12/2026 • Nguyên ngày (06:00 – 22:00)</text>
+  <rect x="1018" y="460" width="96" height="20" rx="10" fill="#DC2626"/>
+  <text x="1066" y="474" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">REJECTED</text>
+  <text x="728" y="494" font-size="11" fill="#475569">Loại: Nghỉ phép năm • Lý do: Về quê có việc riêng</text>
+  <text x="728" y="512" font-size="10" fill="#991B1B">Lý do từ chối: "Thứ 7 cao điểm, đã có 4 lịch HV xác nhận."</text>
+  <text x="728" y="530" font-size="10" fill="#64748B">Xử lý lúc: 10/12/2026 14:20 bởi Admin Lê Quản Trị</text>
+
+  <!-- Note box -->
+  <rect x="712" y="560" width="416" height="84" rx="6" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="4,3"/>
+  <text x="728" y="582" font-size="11" font-weight="bold" fill="#334155">Quy tắc nghiệp vụ (Business Rule - UC-07):</text>
+  <text x="728" y="600" font-size="10" fill="#475569">1. Yêu cầu báo bận phải gửi trước ít nhất 12 giờ làm việc.</text>
+  <text x="728" y="616" font-size="10" fill="#475569">2. Khi trạng thái = APPROVED, API GET /pt/available-slots sẽ</text>
+  <text x="728" y="632" font-size="10" fill="#475569">   loại bỏ khung giờ này khỏi Cổng đặt lịch của Hội viên.</text>
+
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Hình 3-47: Màn hình Gửi yêu cầu Báo bận / Xin nghỉ phép (PT Schedule)</text>
+</svg>

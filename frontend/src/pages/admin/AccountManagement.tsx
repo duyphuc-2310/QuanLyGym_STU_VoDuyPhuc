@@ -41,11 +41,11 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     createdAt: '2026-01-10',
     department: 'Bộ Phận Huấn Luyện Viên PT (NASM)',
     permissions: [
-      'Xem học viên phụ trách',
-      'Đặt lịch dạy 1-1',
-      'Xác nhận trừ buổi dạy',
-      'Đo & lưu InBody 270',
-      'Nhận hoa hồng buổi dạy'
+      'TKB tuần & Xác nhận trừ buổi 1-1',
+      'Xem ca làm & Gửi đơn nghỉ phép',
+      'Thiết kế giáo án cá nhân (GitHub)',
+      'Xem & Góp ý dinh dưỡng học viên',
+      'Đo InBody, xem sao KPI & Phiếu lương'
     ],
   },
   {
@@ -58,11 +58,11 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     createdAt: '2026-02-01',
     department: 'Bộ Phận Huấn Luyện Viên Yoga (ACE)',
     permissions: [
-      'Xem học viên phụ trách',
-      'Đặt lịch dạy 1-1',
-      'Xác nhận trừ buổi dạy',
-      'Đo & lưu InBody 270',
-      'Nhận hoa hồng buổi dạy'
+      'TKB tuần & Xác nhận trừ buổi 1-1',
+      'Xem ca làm & Gửi đơn nghỉ phép',
+      'Thiết kế giáo án cá nhân (GitHub)',
+      'Xem & Góp ý dinh dưỡng học viên',
+      'Đo InBody, xem sao KPI & Phiếu lương'
     ],
   },
   {
@@ -75,11 +75,11 @@ export const INITIAL_ACCOUNTS: SystemAccount[] = [
     createdAt: '2026-02-10',
     department: 'Bộ Phận Huấn Luyện Viên Functional & Phục hồi',
     permissions: [
-      'Xem học viên phụ trách',
-      'Đặt lịch dạy 1-1',
-      'Xác nhận trừ buổi dạy',
-      'Đo & lưu InBody 270',
-      'Nhận hoa hồng buổi dạy'
+      'TKB tuần & Xác nhận trừ buổi 1-1',
+      'Xem ca làm & Gửi đơn nghỉ phép',
+      'Thiết kế giáo án cá nhân (GitHub)',
+      'Xem & Góp ý dinh dưỡng học viên',
+      'Đo InBody, xem sao KPI & Phiếu lương'
     ],
   },
   {
@@ -293,28 +293,34 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
     let permissions: string[] = [];
     if (newAccountForm.role === 'TRAINER') {
       permissions = [
-        'Xem học viên phụ trách',
-        'Đặt lịch dạy 1-1',
-        'Xác nhận trừ buổi dạy',
-        'Đo & lưu InBody 270',
-        'Nhận hoa hồng buổi dạy'
+        'TKB tuần & Xác nhận trừ buổi 1-1',
+        'Xem ca làm & Gửi đơn nghỉ phép',
+        'Thiết kế giáo án cá nhân (GitHub)',
+        'Xem & Góp ý dinh dưỡng học viên',
+        'Đo InBody, xem sao KPI & Phiếu lương'
       ];
     } else if (newAccountForm.role === 'MEMBER') {
       permissions = [
-        'Mã QR thẻ tập động 60s',
-        'Đặt lịch tập 1-1 với PT',
-        'Xem hồ sơ InBody cá nhân',
-        'AI Food Scanner & Thực đơn'
+        'Thẻ QR động 60s & Hồ sơ InBody',
+        'Đặt lịch PT 1-1 & Đánh giá sao',
+        'Xem & tick hoàn thành Giáo án',
+        'AI Food Scanner & Góp ý từ PT'
       ];
     } else if (newAccountForm.role === 'RECEPTION') {
       permissions = [
-        'Quét Check-in QR cửa xoay',
-        'Lập hợp đồng hội viên mới',
-        'Bảo lưu thẻ & gia hạn',
-        'CRM phễu khách tập thử'
+        'Quét Check-in QR Realtime',
+        'Lập hợp đồng & In STU Form 01',
+        'Bảo lưu cộng bù ngày & Gia hạn',
+        'CRM Lead & Chuyển đổi 1-chạm'
       ];
     } else {
-      permissions = ['Toàn quyền hệ thống', 'Cấp & phân quyền tài khoản', 'Xem BI Doanh thu'];
+      permissions = [
+        'Dashboard BI & Doanh thu',
+        'Cấp & phân quyền tài khoản RBAC',
+        'Phân ca, duyệt nghỉ & chốt lương PT',
+        'Cấu hình Gói AI & Kho dữ liệu',
+        'Giám sát vận hành quầy & Hợp đồng'
+      ];
     }
 
     const created: SystemAccount = {
@@ -662,53 +668,74 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">Quản lý & Cấp tài khoản (RBAC)</td>
+                  <td className="p-3 font-semibold text-slate-900">1. Dashboard BI Doanh thu &amp; Lợi nhuận ròng</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Toàn quyền</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-semibold text-slate-900">2. Cấp tài khoản, Phân quyền RBAC &amp; Audit Log</td>
                   <td className="p-3 text-center text-emerald-600 font-black">✓ Toàn quyền</td>
                   <td className="p-3 text-center text-slate-300">✕ Không quyền</td>
                   <td className="p-3 text-center text-slate-300">✕ Không quyền</td>
                   <td className="p-3 text-center text-slate-300">✕ Không quyền</td>
                 </tr>
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">Xem Báo cáo Doanh thu & BI Analytics</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Xem đầy đủ</td>
+                  <td className="p-3 font-semibold text-slate-900">3. Phân ca PT, Duyệt nghỉ phép &amp; Chốt Bảng lương PT</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Phân ca &amp; Chốt PAID</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
-                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
-                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-slate-900">Quét Check-in QR Cửa Xoay Realtime</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Xem & Quét</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Chuyên trách</td>
-                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-blue-600 font-bold">✓ Gửi đơn &amp; Xem lương</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
                 </tr>
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">Quản lý Hợp đồng & Bảo lưu bù ngày</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Toàn quyền</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Lập & Đóng băng</td>
+                  <td className="p-3 font-semibold text-slate-900">4. Cấu hình Gói tập (cờ AI), Kho bài tập &amp; Kho thực phẩm</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Quản trị 3 kho</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
-                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-blue-600 font-bold">✓ Dùng &amp; Thêm bài tập</td>
+                  <td className="p-3 text-center text-slate-300">✕ Chỉ tra cứu</td>
                 </tr>
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">Lịch dạy 1-1, Trừ buổi & Hoa hồng</td>
+                  <td className="p-3 font-semibold text-slate-900">5. Quét Check-in QR Realtime (Hội viên &amp; E-Pass)</td>
                   <td className="p-3 text-center text-emerald-600 font-black">✓ Giám sát</td>
-                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
                   <td className="p-3 text-center text-emerald-600 font-black">✓ Chuyên trách</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
                 </tr>
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">Thẻ điện tử QR 60s & Đặt lịch PT</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Demo</td>
+                  <td className="p-3 font-semibold text-slate-900">6. CRM Lead, Hợp đồng, Bảo lưu bù ngày &amp; In STU Form 01</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Giám sát &amp; Duyệt</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Lập &amp; Bảo lưu</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-slate-300">✕ Chỉ xem HĐ cá nhân</td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-semibold text-slate-900">7. Thời khóa biểu PT, Xác nhận lịch 1-1 &amp; Hoàn thành trừ buổi</td>
+                  <td className="p-3 text-center text-slate-300">✕ Theo dõi qua HR</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Chuyên trách</td>
+                  <td className="p-3 text-center text-blue-600 font-bold">✓ Đặt/Hủy &amp; Chấm sao</td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-semibold text-slate-900">8. Giáo án cá nhân hóa (GitHub) &amp; Chỉ số InBody</td>
+                  <td className="p-3 text-center text-slate-300">✕ Quản trị kho bài</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Thiết kế &amp; Đo InBody</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Xem &amp; Tick hoàn thành</td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-semibold text-slate-900">9. Dinh dưỡng AI Camera &amp; Góp ý khẩu phần</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bật/tắt cờ gói AI</td>
+                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Xem &amp; Góp ý học viên</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Quét ảnh &amp; Thực đơn</td>
+                </tr>
+                <tr>
+                  <td className="p-3 font-semibold text-slate-900">10. Thẻ thành viên QR động 60 giây</td>
+                  <td className="p-3 text-center text-slate-300">✕ Không sử dụng</td>
+                  <td className="p-3 text-center text-slate-300">✕ Không sử dụng</td>
+                  <td className="p-3 text-center text-slate-300">✕ Không sử dụng</td>
                   <td className="p-3 text-center text-emerald-600 font-black">✓ Sử dụng cá nhân</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-slate-900">Trợ lý Dinh dưỡng & AI Food Scanner</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Toàn quyền</td>
-                  <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Tư vấn học viên</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Chụp & Theo dõi</td>
                 </tr>
               </tbody>
             </table>

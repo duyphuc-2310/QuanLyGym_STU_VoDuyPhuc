@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="20" width="1152" height="40" rx="12" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <rect x="24" y="48" width="1152" height="12" fill="#E2E8F0"/>
+  <line x1="24" y1="60" x2="1176" y2="60" stroke="#475569" stroke-width="1.5"/>
+  <circle cx="48" cy="40" r="6" fill="#94A3B8"/><circle cx="68" cy="40" r="6" fill="#94A3B8"/><circle cx="88" cy="40" r="6" fill="#94A3B8"/>
+  <rect x="130" y="29" width="700" height="22" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="145" y="44" font-size="12" fill="#475569">https://citygym.stu.edu.vn/checkout/vietqr  —  WIREFRAME: HÌNH 3-44 (THANH TOÁN VIETQR 15 PHÚT)</text>
+  <rect x="990" y="29" width="170" height="22" rx="4" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="1075" y="44" font-size="11" font-weight="700" fill="#B91C1C" text-anchor="middle">UI WIREFRAME • UC-09</text>
+
+  <!-- Left: Order Summary -->
+  <rect x="70" y="100" width="490" height="545" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="98" y="138" font-size="17" font-weight="800" fill="#0F172A">1. THÔNG TIN ĐƠN HÀNG GÓI TẬP</text>
+  <line x1="98" y1="154" x2="532" y2="154" stroke="#CBD5E1"/>
+
+  <text x="98" y="190" font-size="12" fill="#64748B">Mã giao dịch (payment_code):</text>
+  <text x="532" y="190" font-size="13" font-weight="800" fill="#DC2626" text-anchor="end">PAY-2026-8829</text>
+
+  <text x="98" y="224" font-size="12" fill="#64748B">Hội viên đăng ký:</text>
+  <text x="532" y="224" font-size="13" font-weight="700" fill="#0F172A" text-anchor="end">Võ Duy Phúc (0901234567)</text>
+
+  <text x="98" y="258" font-size="12" fill="#64748B">Gói dịch vụ:</text>
+  <text x="532" y="258" font-size="13" font-weight="700" fill="#0F172A" text-anchor="end">CityVIP 12 Tháng (20 buổi PT + AI)</text>
+
+  <text x="98" y="292" font-size="12" fill="#64748B">Phương thức thanh toán:</text>
+  <text x="532" y="292" font-size="13" font-weight="700" fill="#0F172A" text-anchor="end">Chuyển khoản VietQR NAPAS 24/7</text>
+
+  <rect x="98" y="320" width="434" height="72" rx="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="118" y="350" font-size="12" font-weight="700" fill="#475569">TỔNG TIỀN CẦN THANH TOÁN:</text>
+  <text x="512" y="366" font-size="24" font-weight="800" fill="#DC2626" text-anchor="end">5.800.000 VNĐ</text>
+
+  <!-- Bank info -->
+  <rect x="98" y="410" width="434" height="128" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="118" y="436" font-size="12" font-weight="800" fill="#0F172A">THÔNG TIN CHUYỂN KHOẢN TỰ ĐỘNG</text>
+  <text x="118" y="462" font-size="12" fill="#475569">Ngân hàng: <tspan font-weight="700" fill="#0F172A">MBBank (970422)</tspan></text>
+  <text x="118" y="486" font-size="12" fill="#475569">Số tài khoản: <tspan font-weight="700" fill="#0F172A">0901234567 — CITYGYM FITNESS</tspan></text>
+  <text x="118" y="510" font-size="12" fill="#475569">Nội dung CK: <tspan font-weight="800" fill="#DC2626">PAY-2026-8829</tspan></text>
+
+  <rect x="98" y="556" width="434" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-dasharray="4,3"/>
+  <text x="315" y="582" font-size="11" font-weight="700" fill="#1E3A8A" text-anchor="middle">Luồng tự động: Webhook HMAC SHA256 → payments=PAID</text>
+  <text x="315" y="601" font-size="11" fill="#1E3A8A" text-anchor="middle">→ memberships=ACTIVE → Socket.io chuyển trang thành công</text>
+
+  <!-- Right: VietQR Code + 15m Countdown -->
+  <rect x="595" y="100" width="535" height="545" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+  <rect x="595" y="100" width="535" height="58" rx="12" fill="#0F172A"/>
+  <rect x="595" y="138" width="535" height="20" fill="#0F172A"/>
+  <text x="862" y="135" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="middle">2. QUÉT MÃ VIETQR BẰNG APP MOBILE BANKING</text>
+
+  <!-- Countdown badge -->
+  <rect x="742" y="176" width="240" height="36" rx="18" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="862" y="199" font-size="13" font-weight="800" fill="#DC2626" text-anchor="middle">⏱ Hết hạn sau: 14 : 38</text>
+
+  <!-- QR Placeholder -->
+  <rect x="742" y="230" width="240" height="240" rx="12" fill="#F8FAFC" stroke="#334155" stroke-width="2" stroke-dasharray="6,4"/>
+  <rect x="768" y="254" width="48" height="48" fill="#0F172A"/><rect x="908" y="254" width="48" height="48" fill="#0F172A"/><rect x="768" y="394" width="48" height="48" fill="#0F172A"/>
+  <text x="862" y="346" font-size="14" font-weight="800" fill="#0F172A" text-anchor="middle">[VIETQR NAPAS]</text>
+  <text x="862" y="368" font-size="11" fill="#64748B" text-anchor="middle">QuickLink 24/7</text>
+
+  <!-- Status Spinner -->
+  <rect x="650" y="492" width="425" height="44" rx="10" fill="#FEFCE8" stroke="#FACC15"/>
+  <text x="862" y="519" font-size="12" font-weight="700" fill="#854D0E" text-anchor="middle">⟳ Đang lắng nghe tín hiệu Webhook gạch nợ tự động...</text>
+
+  <rect x="650" y="554" width="425" height="44" rx="10" fill="#16A34A"/>
+  <text x="862" y="581" font-size="12" font-weight="800" fill="#FFFFFF" text-anchor="middle">[SANDBOX] Xác Nhận Đã Chuyển Khoản / Giả Lập Webhook</text>
+
+  <text x="862" y="624" font-size="11" fill="#64748B" text-anchor="middle">Hỗ trợ hơn 40 ngân hàng Việt Nam • Gửi biên lai &amp; QR qua Zalo ZNS</text>
+  <text x="600" y="685" font-size="11" fill="#64748B" text-anchor="middle">Bản vẽ thiết kế giao diện (Wireframe) — Hình 3-44: Thanh toán trực tuyến VietQR kèm đếm ngược 15 phút</text>
+</svg>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#F1F5F9"/>
+  <!-- Outer Frame -->
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 58 L24 58 Z" fill="#0F172A"/>
+  <text x="44" y="44" font-size="13" font-weight="bold" fill="#FFFFFF">MẪU THIẾT KẾ BÁO BIỂU 3.4.1 — HỢP ĐỒNG HỘI VIÊN CITYGYM (STU FORM 01)</text>
+  <rect x="964" y="28" width="194" height="22" rx="4" fill="#DC2626"/>
+  <text x="1061" y="43" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">REPORT TEMPLATE • MỤC 3.4</text>
+
+  <!-- Main Printable Paper Sheet (Left 820px) -->
+  <rect x="44" y="74" width="810" height="584" rx="4" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+
+  <!-- Formal Vietnamese Header -->
+  <text x="68" y="102" font-size="12" font-weight="900" fill="#0F172A">CÔNG TY TNHH CITY<tspan fill="#DC2626">GYM</tspan> FITNESS &amp; YOGA</text>
+  <text x="68" y="118" font-size="9" fill="#475569">Đ/c: 180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh</text>
+  <text x="68" y="132" font-size="9" fill="#475569">Hotline: 1900 633 638 • Website: https://citygym.vn</text>
+
+  <text x="680" y="102" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</text>
+  <text x="680" y="118" font-size="10" font-weight="bold" fill="#334155" text-anchor="middle">Độc lập – Tự do – Hạnh phúc</text>
+  <line x1="600" y1="126" x2="760" y2="126" stroke="#334155" stroke-width="1"/>
+  <text x="680" y="142" font-size="9" font-style="italic" fill="#64748B" text-anchor="middle">TP. Hồ Chí Minh, ngày 18 tháng 12 năm 2026</text>
+
+  <line x1="64" y1="154" x2="834" y2="154" stroke="#94A3B8" stroke-dasharray="4,2"/>
+
+  <!-- Document Title -->
+  <text x="449" y="182" font-size="17" font-weight="900" fill="#0F172A" text-anchor="middle">HỢP ĐỒNG DỊCH VỤ HỘI VIÊN (STU FORM 01)</text>
+  <text x="449" y="200" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">Số Hợp đồng: {contract_code} = HD-2026-089   |   Trạng thái: ACTIVE</text>
+
+  <!-- Section I: Parties Info -->
+  <rect x="64" y="214" width="770" height="106" rx="4" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="78" y="234" font-size="11" font-weight="bold" fill="#0F172A">I. THÔNG TIN CÁC BÊN THAM GIA HỢP ĐỒNG</text>
+  <line x1="78" y1="242" x2="820" y2="242" stroke="#CBD5E1"/>
+
+  <text x="78" y="260" font-size="10" font-weight="bold" fill="#334155">BÊN A (CUNG CẤP DỊCH VỤ): CLB CITYGYM FITNESS &amp; YOGA</text>
+  <text x="78" y="276" font-size="10" fill="#475569">Đại diện lập hợp đồng: {staff.full_name} (Lễ tân Nguyễn Lan Chi) • Mã NV: NV-LT01</text>
+
+  <text x="78" y="296" font-size="10" font-weight="bold" fill="#334155">BÊN B (HỘI VIÊN): {users.full_name} = Nguyễn Duy Phong</text>
+  <text x="78" y="312" font-size="10" fill="#475569">SĐT: {users.phone} = 0901 234 567  •  Email: phong.nd@gmail.com  •  Ngày sinh: 14/05/1999</text>
+
+  <!-- Section II: Package & Payment Table -->
+  <text x="64" y="340" font-size="11" font-weight="bold" fill="#0F172A">II. CHI TIẾT GÓI DỊCH VỤ ĐĂNG KÝ &amp; LỊCH SỬ BÙ NGÀY BẢO LƯU</text>
+  <rect x="64" y="348" width="770" height="126" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <rect x="64" y="348" width="770" height="28" rx="4" fill="#0F172A"/>
+  <text x="78" y="366" font-size="10" font-weight="bold" fill="#FFFFFF">Mã gói</text>
+  <text x="160" y="366" font-size="10" font-weight="bold" fill="#FFFFFF">Tên gói dịch vụ (packages.name)</text>
+  <text x="415" y="366" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Số buổi PT</text>
+  <text x="515" y="366" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Hiệu lực (Start → End)</text>
+  <text x="652" y="366" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Bảo lưu tối đa</text>
+  <text x="820" y="366" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="end">Thành tiền (VNĐ)</text>
+
+  <line x1="64" y1="418" x2="834" y2="418" stroke="#CBD5E1"/>
+  <text x="78" y="400" font-size="10" font-weight="bold" fill="#DC2626">PKG-VIP12</text>
+  <text x="160" y="395" font-size="10" font-weight="bold" fill="#0F172A">VIP 12 Tháng + 36 Buổi PT 1-1</text>
+  <text x="160" y="410" font-size="9" fill="#64748B">HLV phụ trách: Trần Quốc Bảo (PT Cao cấp)</text>
+  <text x="415" y="400" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">36 buổi</text>
+  <text x="515" y="395" font-size="10" fill="#0F172A" text-anchor="middle">15/06/2026 → 29/06/2027</text>
+  <text x="515" y="410" font-size="9" fill="#16A34A" text-anchor="middle">(Đã bù +14 ngày bảo lưu)</text>
+  <text x="652" y="400" font-size="10" fill="#475569" text-anchor="middle">30 ngày</text>
+  <text x="820" y="400" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="end">24.500.000 đ</text>
+
+  <rect x="65" y="419" width="768" height="54" fill="#F8FAFC"/>
+  <text x="78" y="439" font-size="10" fill="#334155">Phương thức thanh toán: <tspan font-weight="bold">VietQR Tự động (payments.method = VIETQR)</tspan> • Mã GD: PAY-20260615-882</text>
+  <text x="78" y="458" font-size="10" font-weight="bold" fill="#0F172A">TỔNG CỘNG ĐÃ THANH TOÁN: 24.500.000 VNĐ <tspan font-weight="normal" font-style="italic" fill="#475569">(Hai mươi bốn triệu năm trăm nghìn đồng chẵn)</tspan></text>
+
+  <!-- Section III: Terms -->
+  <text x="64" y="496" font-size="11" font-weight="bold" fill="#0F172A">III. ĐIỀU KHOẢN SỬ DỤNG THẺ QR ĐỘNG 60S &amp; QUY ĐỊNH BẢO LƯU</text>
+  <text x="72" y="514" font-size="9.5" fill="#334155">1. Hội viên xuất trình mã QR động 60 giây (HMAC-SHA256) trên ứng dụng CITYGYM khi check-in; nghiêm cấm chụp ảnh chia sẻ thẻ.</text>
+  <text x="72" y="529" font-size="9.5" fill="#334155">2. Quyền lợi bảo lưu không vượt quá {packages.max_freeze_days}; ngày hết hạn {end_date} được hệ thống tự động cộng bù đúng số ngày bảo lưu.</text>
+  <text x="72" y="544" font-size="9.5" fill="#334155">3. Buổi tập PT 1-1 chỉ được trừ vào {remaining_sessions} sau khi HLV và Hội viên xác nhận hoàn thành buổi tập trên hệ thống.</text>
+
+  <!-- Signatures & QR Verification -->
+  <line x1="64" y1="558" x2="834" y2="558" stroke="#CBD5E1"/>
+  <text x="180" y="578" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">ĐẠI DIỆN BÊN A (CITYGYM)</text>
+  <text x="180" y="592" font-size="9" font-style="italic" fill="#64748B" text-anchor="middle">(Ký tên, ghi rõ họ tên &amp; đóng dấu)</text>
+  <rect x="115" y="602" width="130" height="42" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="3,2"/>
+  <text x="180" y="627" font-size="9" fill="#64748B" text-anchor="middle">[Ký &amp; Đóng dấu CLB]</text>
+
+  <rect x="415" y="570" width="68" height="68" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <rect x="423" y="578" width="16" height="16" fill="#0F172A"/>
+  <rect x="459" y="578" width="16" height="16" fill="#0F172A"/>
+  <rect x="423" y="614" width="16" height="16" fill="#0F172A"/>
+  <text x="449" y="650" font-size="8" font-weight="bold" fill="#475569" text-anchor="middle">QR Tra cứu HĐ</text>
+
+  <text x="710" y="578" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">ĐẠI DIỆN BÊN B (HỘI VIÊN)</text>
+  <text x="710" y="592" font-size="9" font-style="italic" fill="#64748B" text-anchor="middle">(Ký và ghi rõ họ tên)</text>
+  <rect x="645" y="602" width="130" height="42" rx="4" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="3,2"/>
+  <text x="710" y="627" font-size="9" fill="#64748B" text-anchor="middle">[Nguyễn Duy Phong]</text>
+
+  <!-- Right Spec Annotation Panel -->
+  <rect x="872" y="74" width="284" height="584" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <rect x="872" y="74" width="284" height="36" rx="8" fill="#DC2626"/>
+  <text x="890" y="97" font-size="11" font-weight="bold" fill="#FFFFFF">ĐẶC TẢ TRƯỜNG DỮ LIỆU (MAPPING)</text>
+
+  <text x="888" y="132" font-size="11" font-weight="bold" fill="#0F172A">1. Nguồn dữ liệu CSDL (6 bảng):</text>
+  <text x="888" y="152" font-size="10" fill="#334155">• <tspan font-weight="bold">memberships:</tspan> contract_code,</text>
+  <text x="898" y="167" font-size="10" fill="#475569">start_date, end_date, status</text>
+  <text x="888" y="187" font-size="10" fill="#334155">• <tspan font-weight="bold">users &amp; member_profiles:</tspan></text>
+  <text x="898" y="202" font-size="10" fill="#475569">full_name, phone, email, dob</text>
+  <text x="888" y="222" font-size="10" fill="#334155">• <tspan font-weight="bold">packages:</tspan> code, name, price,</text>
+  <text x="898" y="237" font-size="10" fill="#475569">pt_sessions, max_freeze_days</text>
+  <text x="888" y="257" font-size="10" fill="#334155">• <tspan font-weight="bold">membership_freezes:</tspan> tổng</text>
+  <text x="898" y="272" font-size="10" fill="#475569">số ngày bảo lưu đã duyệt cộng bù</text>
+  <text x="888" y="292" font-size="10" fill="#334155">• <tspan font-weight="bold">payments:</tspan> transaction_code,</text>
+  <text x="898" y="307" font-size="10" fill="#475569">method (VIETQR / CASH), amount</text>
+
+  <line x1="888" y1="328" x2="1140" y2="328" stroke="#CBD5E1"/>
+  <text x="888" y="352" font-size="11" font-weight="bold" fill="#0F172A">2. Quy chuẩn In ấn &amp; Xuất file:</text>
+  <text x="888" y="374" font-size="10" fill="#334155">• Khổ giấy: A4 đứng (210×297mm)</text>
+  <text x="888" y="392" font-size="10" fill="#334155">• Định dạng xuất: HTML Print / PDF</text>
+  <text x="888" y="410" font-size="10" fill="#334155">• Khởi tạo từ: Màn hình Hình 3-53</text>
+  <text x="888" y="428" font-size="10" fill="#334155">  (Cổng Lễ tân &amp; Quản trị CRM)</text>
+
+  <rect x="888" y="454" width="252" height="184" rx="6" fill="#FFFFFF" stroke="#16A34A" stroke-dasharray="4,2"/>
+  <text x="902" y="476" font-size="10" font-weight="bold" fill="#166534">✓ ĐỐI CHIẾU YÊU CẦU STU:</text>
+  <text x="902" y="496" font-size="10" fill="#334155">Biểu mẫu tuân thủ chuẩn văn bản</text>
+  <text x="902" y="512" font-size="10" fill="#334155">hành chính Việt Nam, có Quốc hiệu,</text>
+  <text x="902" y="528" font-size="10" fill="#334155">mã hợp đồng định danh duy nhất,</text>
+  <text x="902" y="544" font-size="10" fill="#334155">thông tin gói dịch vụ, tổng tiền bằng</text>
+  <text x="902" y="560" font-size="10" fill="#334155">số &amp; bằng chữ, mã QR tra cứu nhanh</text>
+  <text x="902" y="576" font-size="10" fill="#334155">và vùng ký xác nhận đầy đủ của</text>
+  <text x="902" y="592" font-size="10" fill="#334155">CLB CITYGYM cùng Hội viên.</text>
+  <text x="902" y="620" font-size="9" font-weight="bold" fill="#DC2626">→ Liên kết trực tiếp UC-13</text>
+
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Mẫu 3.4.1: Biểu mẫu Hợp đồng Hội viên CITYGYM (STU Form 01)</text>
+</svg>

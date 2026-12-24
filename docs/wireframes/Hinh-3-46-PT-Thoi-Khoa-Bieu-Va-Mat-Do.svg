@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <!-- Background -->
+  <rect width="1200" height="720" fill="#F8FAFC"/>
+  <!-- Browser Window -->
+  <rect x="24" y="20" width="1152" height="680" rx="12" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <path d="M24 32 Q24 20 36 20 L1164 20 Q1176 20 1176 32 L1176 60 L24 60 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+  <circle cx="48" cy="40" r="6" fill="#EF4444"/>
+  <circle cx="68" cy="40" r="6" fill="#F59E0B"/>
+  <circle cx="88" cy="40" r="6" fill="#22C55E"/>
+  <rect x="115" y="29" width="760" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="128" y="44" font-size="11" fill="#475569">https://citygym.vn/pt/schedule — Cổng Huấn luyện viên (PT Portal)</text>
+  <rect x="975" y="29" width="185" height="22" rx="4" fill="#DC2626"/>
+  <text x="1067" y="44" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">UI WIREFRAME • UC-07</text>
+
+  <!-- PT Sidebar -->
+  <rect x="24" y="60" width="210" height="640" fill="#0F172A"/>
+  <text x="44" y="96" font-size="18" font-weight="900" fill="#FFFFFF">CITY<tspan fill="#EF4444">GYM</tspan></text>
+  <text x="44" y="114" font-size="10" fill="#94A3B8" letter-spacing="1">PT PORTAL • COACH</text>
+  <line x1="38" y1="128" x2="218" y2="128" stroke="#334155"/>
+
+  <!-- PT Profile Mini -->
+  <rect x="38" y="140" width="182" height="50" rx="6" fill="#1E293B" stroke="#334155"/>
+  <circle cx="62" cy="165" r="14" fill="#475569"/>
+  <text x="62" y="169" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">HLV</text>
+  <text x="84" y="160" font-size="11" font-weight="bold" fill="#FFFFFF">HLV Trần Quốc Bảo</text>
+  <text x="84" y="176" font-size="10" fill="#F59E0B">★ 4.85 • PT Cao cấp</text>
+
+  <!-- Nav Items -->
+  <rect x="34" y="206" width="190" height="36" rx="6" fill="#DC2626"/>
+  <text x="50" y="229" font-size="12" font-weight="bold" fill="#FFFFFF">1. Thời khóa biểu &amp; Ca</text>
+  <text x="50" y="266" font-size="12" fill="#CBD5E1">2. Báo bận / Xin nghỉ phép</text>
+  <text x="50" y="302" font-size="12" fill="#CBD5E1">3. Lịch dạy &amp; Đánh giá sao</text>
+  <text x="50" y="338" font-size="12" fill="#CBD5E1">4. Nhật ký Dinh dưỡng HV</text>
+  <text x="50" y="374" font-size="12" fill="#CBD5E1">5. InBody &amp; Giáo án tập</text>
+  <text x="50" y="410" font-size="12" fill="#CBD5E1">6. Phiếu lương &amp; Hoa hồng</text>
+
+  <rect x="38" y="616" width="182" height="36" rx="6" fill="#1E293B" stroke="#475569"/>
+  <text x="129" y="638" font-size="11" fill="#CBD5E1" text-anchor="middle">[ Đăng xuất RBAC ]</text>
+
+  <!-- Main Workspace -->
+  <!-- Header Row -->
+  <text x="256" y="92" font-size="18" font-weight="bold" fill="#0F172A">THỜI KHÓA BIỂU TUẦN, CA LÀM VIỆC &amp; MẬT ĐỘ GIỜ DẠY</text>
+  <text x="256" y="110" font-size="11" fill="#64748B">Đồng bộ dữ liệu từ bảng pt_shifts, pt_bookings &amp; pt_leave_requests</text>
+
+  <!-- Week Selector -->
+  <rect x="860" y="76" width="32" height="30" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="876" y="96" font-size="13" font-weight="bold" fill="#334155" text-anchor="middle">&lt;</text>
+  <rect x="898" y="76" width="210" height="30" rx="4" fill="#FFFFFF" stroke="#475569"/>
+  <text x="1003" y="95" font-size="11" font-weight="bold" fill="#0F172A" text-anchor="middle">Tuần 51: 14/12 – 20/12/2026</text>
+  <rect x="1114" y="76" width="32" height="30" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="1130" y="96" font-size="13" font-weight="bold" fill="#334155" text-anchor="middle">&gt;</text>
+
+  <!-- Legend Bar -->
+  <rect x="256" y="122" width="890" height="32" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <rect x="272" y="132" width="14" height="12" rx="2" fill="#E0F2FE" stroke="#0284C7"/>
+  <text x="292" y="142" font-size="11" fill="#334155">Ca làm việc (pt_shifts)</text>
+  <rect x="440" y="132" width="14" height="12" rx="2" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="460" y="142" font-size="11" fill="#334155">Lịch PT đã xác nhận (CONFIRMED)</text>
+  <rect x="665" y="132" width="14" height="12" rx="2" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="685" y="142" font-size="11" fill="#334155">Chờ duyệt (PENDING)</text>
+  <rect x="835" y="132" width="14" height="12" rx="2" fill="#FEE2E2" stroke="#DC2626"/>
+  <text x="855" y="142" font-size="11" fill="#334155">Báo bận / Nghỉ phép đã duyệt</text>
+
+  <!-- Weekly Schedule Grid (Top Section) -->
+  <rect x="256" y="164" width="890" height="290" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <!-- Table Header -->
+  <rect x="256" y="164" width="890" height="36" rx="8" fill="#0F172A"/>
+  <text x="298" y="187" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Khung giờ</text>
+  <text x="398" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">T2 (14/12)</text>
+  <text x="398" y="195" font-size="9" fill="#93C5FD" text-anchor="middle">Ca Sáng 06-14h</text>
+  <text x="515" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">T3 (15/12)</text>
+  <text x="515" y="195" font-size="9" fill="#93C5FD" text-anchor="middle">Ca Sáng 06-14h</text>
+  <text x="632" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">T4 (16/12)</text>
+  <text x="632" y="195" font-size="9" fill="#FDE68A" text-anchor="middle">Ca Chiều 14-22h</text>
+  <text x="749" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">T5 (17/12)</text>
+  <text x="749" y="195" font-size="9" fill="#FDE68A" text-anchor="middle">Ca Chiều 14-22h</text>
+  <text x="866" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">T6 (18/12)</text>
+  <text x="866" y="195" font-size="9" fill="#93C5FD" text-anchor="middle">Full 08-20h</text>
+  <text x="983" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">T7 (19/12)</text>
+  <text x="983" y="195" font-size="9" fill="#93C5FD" text-anchor="middle">Ca Sáng 06-14h</text>
+  <text x="1094" y="182" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">CN (20/12)</text>
+  <text x="1094" y="195" font-size="9" fill="#FCA5A5" text-anchor="middle">Nghỉ định kỳ</text>
+
+  <!-- Grid Lines -->
+  <line x1="340" y1="200" x2="340" y2="454" stroke="#CBD5E1"/>
+  <line x1="457" y1="200" x2="457" y2="454" stroke="#CBD5E1"/>
+  <line x1="574" y1="200" x2="574" y2="454" stroke="#CBD5E1"/>
+  <line x1="691" y1="200" x2="691" y2="454" stroke="#CBD5E1"/>
+  <line x1="808" y1="200" x2="808" y2="454" stroke="#CBD5E1"/>
+  <line x1="925" y1="200" x2="925" y2="454" stroke="#CBD5E1"/>
+  <line x1="1042" y1="200" x2="1042" y2="454" stroke="#CBD5E1"/>
+
+  <line x1="256" y1="262" x2="1146" y2="262" stroke="#E2E8F0"/>
+  <line x1="256" y1="326" x2="1146" y2="326" stroke="#E2E8F0"/>
+  <line x1="256" y1="390" x2="1146" y2="390" stroke="#E2E8F0"/>
+
+  <!-- Time labels -->
+  <text x="298" y="234" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle">07:00 – 09:00</text>
+  <text x="298" y="298" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle">09:00 – 11:00</text>
+  <text x="298" y="362" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle">15:00 – 17:00</text>
+  <text x="298" y="426" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle">18:00 – 20:00</text>
+
+  <!-- Shift highlights + Bookings -->
+  <!-- T2 -->
+  <rect x="346" y="206" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="353" y="223" font-size="10" font-weight="bold" fill="#166534">07:00 • Duy Phong</text>
+  <text x="353" y="238" font-size="9" fill="#15803D">Ngực &amp; Tay sau</text>
+  <text x="353" y="250" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <rect x="346" y="268" width="105" height="50" rx="5" fill="#E0F2FE" stroke="#0284C7" stroke-dasharray="3,2"/>
+  <text x="398" y="297" font-size="9" fill="#0369A1" text-anchor="middle">Trống (Trong ca)</text>
+
+  <!-- T3 -->
+  <rect x="463" y="206" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="470" y="223" font-size="10" font-weight="bold" fill="#166534">08:00 • Minh Anh</text>
+  <text x="470" y="238" font-size="9" fill="#15803D">Glutes &amp; Core</text>
+  <text x="470" y="250" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <rect x="463" y="268" width="105" height="50" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="470" y="285" font-size="10" font-weight="bold" fill="#92400E">10:00 • Hoàng Nam</text>
+  <text x="470" y="300" font-size="9" fill="#B45309">Đo InBody + Lưng</text>
+  <text x="470" y="312" font-size="8" font-weight="bold" fill="#D97706">● PENDING</text>
+
+  <!-- T4 -->
+  <rect x="580" y="332" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="587" y="349" font-size="10" font-weight="bold" fill="#166534">16:00 • Thảo Vy</text>
+  <text x="587" y="364" font-size="9" fill="#15803D">HIIT Đốt mỡ</text>
+  <text x="587" y="376" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <rect x="580" y="396" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="587" y="413" font-size="10" font-weight="bold" fill="#166534">18:00 • Duy Phong</text>
+  <text x="587" y="428" font-size="9" fill="#15803D">Chân &amp; Vai</text>
+  <text x="587" y="440" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <!-- T5 -->
+  <rect x="697" y="332" width="105" height="50" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-dasharray="4,2"/>
+  <text x="749" y="353" font-size="10" font-weight="bold" fill="#991B1B" text-anchor="middle">BÁO BẬN</text>
+  <text x="749" y="368" font-size="9" fill="#B91C1C" text-anchor="middle">Đã duyệt (15-17h)</text>
+
+  <rect x="697" y="396" width="105" height="50" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="704" y="413" font-size="10" font-weight="bold" fill="#92400E">19:00 • Gia Huy</text>
+  <text x="704" y="428" font-size="9" fill="#B45309">Full Body 1-1</text>
+  <text x="704" y="440" font-size="8" font-weight="bold" fill="#D97706">● PENDING</text>
+
+  <!-- T6 -->
+  <rect x="814" y="268" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="821" y="285" font-size="10" font-weight="bold" fill="#166534">09:30 • Minh Anh</text>
+  <text x="821" y="300" font-size="9" fill="#15803D">Upper Body</text>
+  <text x="821" y="312" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <rect x="814" y="396" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="821" y="413" font-size="10" font-weight="bold" fill="#166534">18:30 • Duy Phong</text>
+  <text x="821" y="428" font-size="9" fill="#15803D">Lưng &amp; Tay trước</text>
+  <text x="821" y="440" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <!-- T7 -->
+  <rect x="931" y="206" width="105" height="50" rx="5" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="938" y="223" font-size="10" font-weight="bold" fill="#166534">08:00 • Thảo Vy</text>
+  <text x="938" y="238" font-size="9" fill="#15803D">Cardio &amp; Core</text>
+  <text x="938" y="250" font-size="8" font-weight="bold" fill="#16A34A">● CONFIRMED</text>
+
+  <!-- CN Off -->
+  <rect x="1048" y="206" width="92" height="240" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="4,3"/>
+  <text x="1094" y="325" font-size="11" font-weight="bold" fill="#94A3B8" text-anchor="middle">OFF</text>
+  <text x="1094" y="342" font-size="9" fill="#94A3B8" text-anchor="middle">Không xếp ca</text>
+
+  <!-- Bottom Section: Density Bar Chart + KPI Summary -->
+  <rect x="256" y="468" width="570" height="196" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <text x="274" y="492" font-size="13" font-weight="bold" fill="#0F172A">BIỂU ĐỒ MẬT ĐỘ GIỜ DẠY TRONG TUẦN (SỐ BUỔI PT 1-1 / NGÀY)</text>
+  <line x1="274" y1="628" x2="808" y2="628" stroke="#64748B" stroke-width="1.5"/>
+  <!-- Bars -->
+  <rect x="300" y="568" width="44" height="60" rx="3" fill="#0F172A"/>
+  <text x="322" y="560" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">3 buổi</text>
+  <text x="322" y="644" font-size="10" fill="#475569" text-anchor="middle">T2</text>
+
+  <rect x="372" y="548" width="44" height="80" rx="3" fill="#0F172A"/>
+  <text x="394" y="540" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">4 buổi</text>
+  <text x="394" y="644" font-size="10" fill="#475569" text-anchor="middle">T3</text>
+
+  <rect x="444" y="528" width="44" height="100" rx="3" fill="#DC2626"/>
+  <text x="466" y="520" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">5 buổi</text>
+  <text x="466" y="644" font-size="10" fill="#475569" text-anchor="middle">T4</text>
+
+  <rect x="516" y="588" width="44" height="40" rx="3" fill="#64748B"/>
+  <text x="538" y="580" font-size="10" font-weight="bold" fill="#475569" text-anchor="middle">2 buổi</text>
+  <text x="538" y="644" font-size="10" fill="#475569" text-anchor="middle">T5</text>
+
+  <rect x="588" y="518" width="44" height="110" rx="3" fill="#DC2626"/>
+  <text x="610" y="510" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">6 buổi</text>
+  <text x="610" y="644" font-size="10" fill="#475569" text-anchor="middle">T6 (Cao điểm)</text>
+
+  <rect x="660" y="568" width="44" height="60" rx="3" fill="#0F172A"/>
+  <text x="682" y="560" font-size="10" font-weight="bold" fill="#0F172A" text-anchor="middle">3 buổi</text>
+  <text x="682" y="644" font-size="10" fill="#475569" text-anchor="middle">T7</text>
+
+  <rect x="732" y="620" width="44" height="8" rx="2" fill="#CBD5E1"/>
+  <text x="754" y="612" font-size="10" fill="#94A3B8" text-anchor="middle">0</text>
+  <text x="754" y="644" font-size="10" fill="#475569" text-anchor="middle">CN</text>
+
+  <!-- Right KPI Card -->
+  <rect x="842" y="468" width="304" height="196" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+  <text x="860" y="492" font-size="13" font-weight="bold" fill="#0F172A">TỔNG QUAN TUẦN 51</text>
+  <line x1="860" y1="504" x2="1128" y2="504" stroke="#CBD5E1"/>
+  <text x="860" y="528" font-size="11" fill="#475569">Tổng số giờ trực ca (pt_shifts):</text>
+  <text x="1128" y="528" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="end">48 giờ</text>
+  <text x="860" y="556" font-size="11" fill="#475569">Số buổi PT 1-1 đã nhận:</text>
+  <text x="1128" y="556" font-size="12" font-weight="bold" fill="#16A34A" text-anchor="end">23 / 30 buổi</text>
+  <text x="860" y="584" font-size="11" fill="#475569">Tỷ lệ lấp đầy lịch dạy:</text>
+  <text x="1128" y="584" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="end">76.7%</text>
+  <text x="860" y="612" font-size="11" fill="#475569">Khung giờ cao điểm nhất:</text>
+  <text x="1128" y="612" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="end">18:00 – 20:00</text>
+  <rect x="860" y="626" width="268" height="28" rx="5" fill="#DC2626"/>
+  <text x="994" y="644" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">+ GỬI YÊU CẦU BÁO BẬN / XIN NGHỈ</text>
+
+  <!-- Footer Caption -->
+  <text x="600" y="688" font-size="12" font-style="italic" font-weight="bold" fill="#334155" text-anchor="middle">Hình 3-46: Màn hình Thời khóa biểu tuần, Ca làm việc &amp; Biểu đồ mật độ giờ dạy (Cổng Huấn luyện viên PT)</text>
+</svg>
