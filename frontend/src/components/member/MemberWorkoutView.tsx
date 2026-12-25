@@ -21,9 +21,16 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
     workoutPlans.find(
       (p) =>
         p.status === 'ACTIVE' &&
-        ((member.memberPhone && p.memberPhone === member.memberPhone) ||
-          p.memberName.toLowerCase() === member.memberName.toLowerCase())
-    ) || null;
+        p.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase()
+    ) ||
+    workoutPlans.find(
+      (p) =>
+        p.status === 'ACTIVE' &&
+        Boolean(member.memberPhone) &&
+        p.memberPhone === member.memberPhone &&
+        !workoutPlans.some((other) => other.status === 'ACTIVE' && other.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase())
+    ) ||
+    null;
 
   const availableDays = myActivePlan
     ? Array.from(new Set(myActivePlan.items.map((i) => i.dayOfWeek))).sort((a, b) => a - b)

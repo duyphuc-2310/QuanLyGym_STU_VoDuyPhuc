@@ -858,7 +858,9 @@ export default function App() {
           const plan = msg.payload as WorkoutPlanEntry;
           setWorkoutPlans((prev) => {
             const cleaned = prev.map((p) =>
-              p.memberPhone === plan.memberPhone && p.id !== plan.id ? { ...p, status: 'ARCHIVED' as const } : p
+              p.memberName.trim().toLowerCase() === plan.memberName.trim().toLowerCase() && p.id !== plan.id
+                ? { ...p, status: 'ARCHIVED' as const }
+                : p
             );
             const idx = cleaned.findIndex((p) => p.id === plan.id);
             if (idx >= 0) {
@@ -1886,7 +1888,7 @@ export default function App() {
   const handleSaveWorkoutPlan = (plan: WorkoutPlanEntry) => {
     setWorkoutPlans((prev) => {
       const archivedOld = prev.map((p) =>
-        (p.memberPhone === plan.memberPhone || p.memberName.toLowerCase() === plan.memberName.toLowerCase()) &&
+        p.memberName.trim().toLowerCase() === plan.memberName.trim().toLowerCase() &&
         p.id !== plan.id
           ? { ...p, status: 'ARCHIVED' as const }
           : p

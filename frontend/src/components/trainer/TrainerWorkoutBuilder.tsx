@@ -18,40 +18,52 @@ interface TrainerWorkoutBuilderProps {
   assignedMembers: Membership[];
   exercises: ExerciseItem[];
   workoutPlans: WorkoutPlanEntry[];
+  preselectedMemberId?: number;
   preselectedMemberPhone?: string;
   onSaveWorkoutPlan: (plan: WorkoutPlanEntry) => void;
   onAddCustomExercise: (exercise: ExerciseItem) => void;
 }
+
+const matchesMemberPlan = (p: WorkoutPlanEntry, m: Membership): boolean => {
+  if (p.status !== 'ACTIVE') return false;
+  const pName = (p.memberName || '').trim().toLowerCase();
+  const mName = (m.memberName || '').trim().toLowerCase();
+  return pName === mName;
+};
 
 export const TrainerWorkoutBuilder: React.FC<TrainerWorkoutBuilderProps> = ({
   trainerName,
   assignedMembers,
   exercises,
   workoutPlans,
+  preselectedMemberId,
   preselectedMemberPhone,
   onSaveWorkoutPlan,
   onAddCustomExercise,
 }) => {
-  const [selectedPhone, setSelectedPhone] = useState<string>(
-    preselectedMemberPhone || assignedMembers[0]?.memberPhone || ''
-  );
+  const [selectedMemberId, setSelectedMemberId] = useState<number | null>(() => {
+    if (preselectedMemberId) return preselectedMemberId;
+    if (preselectedMemberPhone) {
+      const found = assignedMembers.find((m) => m.memberPhone === preselectedMemberPhone);
+      if (found) return found.id;
+    }
+    return assignedMembers[0]?.id ?? null;
+  });
 
   useEffect(() => {
-    if (preselectedMemberPhone) {
-      setSelectedPhone(preselectedMemberPhone);
+    if (preselectedMemberId) {
+      setSelectedMemberId(preselectedMemberId);
+    } else if (preselectedMemberPhone) {
+      const found = assignedMembers.find((m) => m.memberPhone === preselectedMemberPhone);
+      if (found) setSelectedMemberId(found.id);
     }
-  }, [preselectedMemberPhone]);
+  }, [preselectedMemberId, preselectedMemberPhone]);
 
   const currentMember =
-    assignedMembers.find((m) => m.memberPhone === selectedPhone) || assignedMembers[0] || null;
+    assignedMembers.find((m) => m.id === selectedMemberId) || assignedMembers[0] || null;
 
   const existingPlan = currentMember
-    ? workoutPlans.find(
-        (p) =>
-          p.status === 'ACTIVE' &&
-          (p.memberPhone === currentMember.memberPhone ||
-            p.memberName.toLowerCase() === currentMember.memberName.toLowerCase())
-      )
+    ? workoutPlans.find((p) => matchesMemberPlan(p, currentMember)) || null
     : null;
 
   const [planTitle, setPlanTitle] = useState('');
@@ -75,12 +87,7 @@ export const TrainerWorkoutBuilder: React.FC<TrainerWorkoutBuilderProps> = ({
 
   useEffect(() => {
     if (!currentMember) return;
-    const found = workoutPlans.find(
-      (p) =>
-        p.status === 'ACTIVE' &&
-        (p.memberPhone === currentMember.memberPhone ||
-          p.memberName.toLowerCase() === currentMember.memberName.toLowerCase())
-    );
+    const found = workoutPlans.find((p) => matchesMemberPlan(p, currentMember));
     if (found) {
       setPlanTitle(found.title);
       setPlanGoal(found.goal);
@@ -93,7 +100,7 @@ export const TrainerWorkoutBuilder: React.FC<TrainerWorkoutBuilderProps> = ({
       setDraftItems([]);
     }
     setFeedbackMsg(null);
-  }, [currentMember?.memberPhone, workoutPlans.length]);
+  }, [currentMember?.id, workoutPlans]);
 
   const filteredExercises = exercises.filter((ex) => {
     if (!ex.isActive) return false;
@@ -268,21 +275,17 @@ export const TrainerWorkoutBuilder: React.FC<TrainerWorkoutBuilderProps> = ({
         {/* Danh sách thẻ học viên kèm % tiến độ */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {assignedMembers.map((m) => {
-            const plan = workoutPlans.find(
-              (p) =>
-                p.status === 'ACTIVE' &&
-                (p.memberPhone === m.memberPhone || p.memberName.toLowerCase() === m.memberName.toLowerCase())
-            );
+            const plan = workoutPlans.find((p) => matchesMemberPlan(p, m));
             const done = plan ? plan.items.filter((i) => i.isCompleted).length : 0;
             const tot = plan ? plan.items.length : 0;
             const pct = tot > 0 ? Math.round((done / tot) * 100) : 0;
-            const active = currentMember?.memberPhone === m.memberPhone;
+            const active = currentMember?.id === m.id;
 
             return (
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setSelectedPhone(m.memberPhone)}
+                onClick={() => setSelectedMemberId(m.id)}
                 className={`p-4 rounded-2xl border-2 text-left transition ${
                   active
                     ? 'border-red-600 bg-red-50/40 shadow-sm'
