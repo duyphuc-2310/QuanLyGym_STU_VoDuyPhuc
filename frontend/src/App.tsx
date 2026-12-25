@@ -2045,6 +2045,7 @@ export default function App() {
                     ptReviews={ptReviews}
                     ptProfiles={ptProfiles}
                     onSubmitPtReview={handleSubmitPtReview}
+                    onPackagePurchased={handlePackagePurchased}
                   />
                 )}
                 {currentTab === 'workouts' && (

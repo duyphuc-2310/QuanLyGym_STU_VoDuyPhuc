@@ -8,6 +8,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { Lead, ZaloZnsMessage, User as UserType } from '../../types';
 import { ZaloNotificationModal } from '../../components/modals/ZaloNotificationModal';
+import { VietQRCheckoutPortal } from '../../components/modals/VietQRCheckoutPortal';
 
 interface LandingPageProps {
   currentUser?: UserType | null;
@@ -138,7 +139,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   // Xác nhận thanh toán VietQR
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = (portalOrderCode?: string) => {
     const buyerName = (currentUser?.name || checkoutBuyerName || bookingForm.name).trim();
     const buyerPhone = (currentUser?.phone || checkoutBuyerPhone || bookingForm.phone).trim();
 
@@ -147,7 +148,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       return;
     }
 
-    const orderCode = 'PAY-' + Math.floor(100000 + Math.random() * 900000);
+    const orderCode = portalOrderCode || 'PAY-2026-' + Math.floor(1000 + Math.random() * 9000);
     setIsPaidSuccess(true);
 
     if (selectedPackage && onPackagePurchased) {
@@ -1209,139 +1210,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         message={zaloMessage}
       />
 
-      {/* ==================== VIETQR CHECKOUT MODAL ==================== */}
-      {showCheckoutModal && selectedPackage && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
-            <div className="px-6 py-4 bg-black text-white flex items-center justify-between sticky top-0 z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#DC2626] text-white flex items-center justify-center">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-                <div className="text-left">
-                  <h4 className="font-black text-sm">Thanh Toán VietQR • NAPAS247</h4>
-                  <p className="text-[10px] text-neutral-400">Quét mã & nhận QR Check-in qua Zalo</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowCheckoutModal(false)}
-                className="w-7 h-7 rounded-full bg-white/10 text-neutral-300 hover:text-white flex items-center justify-center text-xs"
-              >
-                ✕
-              </button>
-            </div>
-
-            {!isPaidSuccess ? (
-              <div className="p-5 sm:p-6 space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-                  <div className="md:col-span-6 flex flex-col justify-between space-y-4">
-                    <div className="bg-[#F7F7F7] p-4 rounded-2xl border border-neutral-200 text-left space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-black text-sm text-neutral-900">{selectedPackage.name}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-neutral-200">
-                          {selectedPackage.duration}
-                        </span>
-                      </div>
-                      {selectedPackage.ptSessions > 0 && (
-                        <p className="text-[11px] font-bold text-emerald-600">
-                          ✓ Tặng {selectedPackage.ptSessions} buổi PT 1-1
-                        </p>
-                      )}
-                      <div className="flex justify-between items-baseline pt-2 border-t border-neutral-200">
-                        <span className="text-neutral-500 font-semibold">Thanh toán:</span>
-                        <span className="text-xl font-black text-[#DC2626]">{selectedPackage.priceStr}</span>
-                      </div>
-                    </div>
-
-                    <div className="bg-white p-4 rounded-2xl border border-neutral-200 text-left space-y-3 text-xs flex-1">
-                      <p className="font-black text-neutral-900 uppercase text-[11px] tracking-wide flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-[#DC2626]" />
-                        <span>Thông Tin Nhận QR & Tài Khoản</span>
-                      </p>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Họ và tên:</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Ví dụ: Võ Duy Phúc"
-                          value={checkoutBuyerName}
-                          onChange={(e) => setCheckoutBuyerName(e.target.value)}
-                          className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3.5 py-2.5 text-xs font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Số điện thoại (Zalo):</label>
-                        <input
-                          type="tel"
-                          required
-                          placeholder="Ví dụ: 0901234567"
-                          value={checkoutBuyerPhone}
-                          onChange={(e) => setCheckoutBuyerPhone(e.target.value)}
-                          className="w-full bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3.5 py-2.5 text-xs font-bold"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="md:col-span-6 bg-red-50/40 p-4 rounded-2xl border-2 border-red-100 flex flex-col items-center justify-between text-center space-y-3">
-                    <div className="bg-white p-3 rounded-2xl shadow-sm border border-neutral-100">
-                      <QRCodeSVG
-                        value={`VIETQR|MB|0901234567|${selectedPackage.price}|CITYGYM ${selectedPackage.name}`}
-                        size={140}
-                        level="L"
-                      />
-                    </div>
-                    <div className="text-[11px] text-neutral-600 space-y-0.5">
-                      <p className="font-black text-neutral-900">MB BANK • <span className="font-mono">0901234567</span></p>
-                      <p>Chủ TK: <strong className="text-neutral-900">VO DUY PHUC</strong></p>
-                      <p className="font-mono text-[#DC2626] font-bold">ND: CITYGYM {selectedPackage.name}</p>
-                    </div>
-                    <div className="w-full px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs text-amber-800">
-                      <span className="font-semibold">Hết hạn sau:</span>
-                      <span className="font-mono font-black text-sm text-[#DC2626]">{formatCountdown(countdown)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleConfirmPayment}
-                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-full text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Xác Nhận Đã Chuyển Khoản VietQR</span>
-                </button>
-              </div>
-            ) : (
-              <div className="p-6 sm:p-8 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-7 h-7" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-xl font-black text-neutral-900">Thanh Toán Thành Công!</h4>
-                  <p className="text-xs text-neutral-500">
-                    Gói <strong>{selectedPackage.name}</strong> đã gửi về hệ thống. Admin sẽ cấp tài khoản & gửi QR qua Zalo <strong>{checkoutBuyerPhone || currentUser?.phone}</strong>.
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-                  <button
-                    onClick={() => setShowZaloModal(true)}
-                    className="flex-1 py-3 bg-[#0068ff] hover:bg-[#0052cc] text-white font-bold rounded-full text-xs flex items-center justify-center gap-2"
-                  >
-                    <Smartphone className="w-4 h-4" />
-                    <span>Mở Zalo Kèm Mã QR Check-in</span>
-                  </button>
-                  <button
-                    onClick={() => setShowCheckoutModal(false)}
-                    className="sm:w-36 py-3 bg-black text-white rounded-full text-xs font-bold"
-                  >
-                    Đóng
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* ==================== VIETQR CHECKOUT PORTAL (CHUẨN HÌNH 3-41) ==================== */}
+      <VietQRCheckoutPortal
+        isOpen={showCheckoutModal}
+        onClose={() => setShowCheckoutModal(false)}
+        selectedPackage={selectedPackage}
+        buyerName={checkoutBuyerName}
+        buyerPhone={checkoutBuyerPhone}
+        onChangeBuyerName={setCheckoutBuyerName}
+        onChangeBuyerPhone={setCheckoutBuyerPhone}
+        isBuyerLocked={Boolean(currentUser)}
+        isPaidSuccess={isPaidSuccess}
+        onConfirmPayment={(code) => handleConfirmPayment(code)}
+        onOpenZalo={() => setShowZaloModal(true)}
+      />
     </div>
   );
 };

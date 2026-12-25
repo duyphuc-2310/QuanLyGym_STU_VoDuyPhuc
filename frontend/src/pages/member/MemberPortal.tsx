@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   Dumbbell, RefreshCw, Calendar, Clock, User,
   ShieldCheck, Activity, Award, Flame, CheckCircle2, ChevronRight,
-  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle, ClipboardList, XCircle, Star, X
+  Camera, Utensils, Sparkles, MessageSquare, Bell, AlertTriangle, ClipboardList, XCircle, Star, X, CreditCard
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { VietQRCheckoutPortal, CheckoutPackageInfo } from '../../components/modals/VietQRCheckoutPortal';
 import {
   Membership, PtBooking, InBodyMetric, CoachNote, SystemAccount,
   RenewalNotice, GymPackage, StandardFoodItem, NutritionLogEntry, WorkoutPlanEntry,
@@ -41,6 +42,20 @@ interface MemberPortalProps {
   ptProfiles?: PtProfileConfig[];
   onSubmitPtReview?: (review: PtReviewEntry) => void;
   activeSection?: 'CARD_INBODY' | 'PT_BOOKING';
+  onPackagePurchased?: (data: {
+    buyerName: string;
+    buyerPhone: string;
+    buyerUsername: string;
+    buyerAge: number;
+    ticketCode?: string;
+    package: {
+      name: string;
+      price: number;
+      priceStr: string;
+      duration: string;
+      ptSessions: number;
+    };
+  }) => void;
 }
 
 export const MemberPortal: React.FC<MemberPortalProps> = ({
@@ -63,7 +78,35 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
   ptProfiles = INITIAL_PT_PROFILES,
   onSubmitPtReview,
   activeSection = 'CARD_INBODY',
+  onPackagePurchased,
 }) => {
+  // VietQR Checkout Portal State cho Hội viên gia hạn / nâng cấp gói
+  const [showMemberCheckout, setShowMemberCheckout] = useState(false);
+  const [memberCheckoutPaid, setMemberCheckoutPaid] = useState(false);
+  const [memberCheckoutPkg, setMemberCheckoutPkg] = useState<CheckoutPackageInfo>({
+    name: 'CityVIP 12 Tháng',
+    price: 5800000,
+    priceStr: '5.800.000 VNĐ',
+    duration: '12 tháng',
+    ptSessions: 20,
+    maxFreezeDays: 60,
+    hasAiNutrition: true,
+  });
+
+  const handleOpenMemberVietQR = () => {
+    setMemberCheckoutPkg({
+      name: member.packageName || 'CityVIP 12 Tháng',
+      price: member.packagePrice || 5800000,
+      priceStr: `${(member.packagePrice || 5800000).toLocaleString('vi-VN')} VNĐ`,
+      duration: member.packageName.includes('12') ? '12 tháng' : member.packageName.includes('6') ? '6 tháng' : '1 tháng',
+      ptSessions: member.totalSessions || 20,
+      maxFreezeDays: member.maxFreezeDays || 60,
+      hasAiNutrition: member.hasAiNutrition ?? true,
+    });
+    setMemberCheckoutPaid(false);
+    setShowMemberCheckout(true);
+  };
+
   // Modal Đánh giá sao PT (UC-14 & Kịch bản 22)
   const [reviewBooking, setReviewBooking] = useState<PtBooking | null>(null);
   const [reviewRating, setReviewRating] = useState<number>(5);
@@ -275,6 +318,14 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
             <span className="text-[10px] uppercase font-bold text-emerald-700 block">Hạn Sử Dụng</span>
             <p className="text-sm font-black text-emerald-900">{member.endDate}</p>
           </div>
+          <button
+            type="button"
+            onClick={handleOpenMemberVietQR}
+            className="px-4 py-3 rounded-2xl bg-[#DC2626] hover:bg-red-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-red-600/20 transition"
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Gia Hạn VietQR</span>
+          </button>
         </div>
       </div>
 
@@ -759,6 +810,36 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
           </form>
         </div>
       )}
+
+      {/* ==================== VIETQR CHECKOUT PORTAL (CHUẨN HÌNH 3-41) ==================== */}
+      <VietQRCheckoutPortal
+        isOpen={showMemberCheckout}
+        onClose={() => setShowMemberCheckout(false)}
+        selectedPackage={memberCheckoutPkg}
+        buyerName={member.memberName}
+        buyerPhone={member.memberPhone}
+        isBuyerLocked={true}
+        isPaidSuccess={memberCheckoutPaid}
+        onConfirmPayment={(orderCode) => {
+          setMemberCheckoutPaid(true);
+          if (onPackagePurchased) {
+            onPackagePurchased({
+              buyerName: member.memberName,
+              buyerPhone: member.memberPhone,
+              buyerUsername: member.memberPhone,
+              buyerAge: 23,
+              ticketCode: orderCode,
+              package: {
+                name: memberCheckoutPkg.name,
+                price: memberCheckoutPkg.price,
+                priceStr: memberCheckoutPkg.priceStr,
+                duration: memberCheckoutPkg.duration,
+                ptSessions: memberCheckoutPkg.ptSessions,
+              },
+            });
+          }
+        }}
+      />
 
     </div>
   );
