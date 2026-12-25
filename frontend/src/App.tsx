@@ -397,7 +397,17 @@ export default function App() {
   const [ptSchedules, setPtSchedules] = useState<PtScheduleEntry[]>(() => {
     try {
       const saved = localStorage.getItem('citygym_pt_schedules_v3');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed: PtScheduleEntry[] = JSON.parse(saved);
+        // Đảm bảo các ca làm việc mặc định của đủ 3 HLV luôn có sẵn
+        const merged = [...parsed];
+        for (const seed of INITIAL_PT_SCHEDULES) {
+          if (seed.scheduleType === 'WORK_SHIFT' && !merged.some((s) => s.id === seed.id)) {
+            merged.push(seed);
+          }
+        }
+        return merged;
+      }
     } catch (e) {}
     return INITIAL_PT_SCHEDULES;
   });
@@ -1637,10 +1647,39 @@ export default function App() {
   };
 
   const handleBookPtSession = (newBooking: PtBooking) => {
-    setPtBookings((prev) => [newBooking, ...prev]);
-    publishSyncEvent('BOOKING_ADD', newBooking);
+    const todayIso = new Date().toISOString().split('T')[0];
+    const normDate = (d: string) => (!d || d.trim().toLowerCase() === 'hôm nay' ? todayIso : d.trim());
+    const normSlot = (t: string) => {
+      const m = (t || '').match(/\d{2}:\d{2}\s*-\s*\d{2}:\d{2}/);
+      return m ? m[0].replace(/\s*-\s*/, ' - ') : (t || '').trim();
+    };
+    const newCleanPt = normalizePtCleanName(newBooking.trainerName);
+    const newDate = normDate(newBooking.date);
+    const newSlot = normSlot(newBooking.time);
+
+    const hasConflict = ptBookings.some((b) => {
+      if (b.status !== 'PENDING_CONFIRM' && b.status !== 'CONFIRMED' && b.status !== 'SCHEDULED') return false;
+      return (
+        normalizePtCleanName(b.trainerName) === newCleanPt &&
+        normDate(b.date) === newDate &&
+        normSlot(b.time) === newSlot
+      );
+    });
+
+    if (hasConflict) {
+      showToast(
+        `409 Conflict: HLV ${newBooking.trainerName} đã kín khung giờ ${newSlot} ngày ${newDate}. Vui lòng chọn giờ trống khác!`,
+        '⛔ Trùng Lịch Tập PT',
+        'error'
+      );
+      return;
+    }
+
+    const normalizedBooking: PtBooking = { ...newBooking, date: newDate, time: newSlot };
+    setPtBookings((prev) => [normalizedBooking, ...prev]);
+    publishSyncEvent('BOOKING_ADD', normalizedBooking);
     showToast(
-      `Đặt lịch tập 1-1 với ${newBooking.trainerName} lúc ${newBooking.time} (${newBooking.date}) thành công!`,
+      `Đặt lịch tập 1-1 với ${normalizedBooking.trainerName} lúc ${normalizedBooking.time} (${normalizedBooking.date}) thành công!`,
       'Đặt Lịch Huấn Luyện Viên',
       'success'
     );
@@ -1670,9 +1709,7 @@ export default function App() {
     if (booking) {
       setMemberships((prev) =>
         prev.map((m) => {
-          const isMatch =
-            (booking.memberPhone && m.memberPhone === booking.memberPhone) ||
-            m.memberName.toLowerCase() === booking.memberName.toLowerCase();
+          const isMatch = m.memberName.trim().toLowerCase() === booking.memberName.trim().toLowerCase();
           if (!isMatch) return m;
           const updated = { ...m, remainingSessions: Math.max(0, m.remainingSessions - 1) };
           publishSyncEvent('MEMBERSHIP_UPSERT', updated);
@@ -1715,9 +1752,7 @@ export default function App() {
     if (!isOnTime) {
       setMemberships((prev) =>
         prev.map((m) => {
-          const isMatch =
-            (booking.memberPhone && m.memberPhone === booking.memberPhone) ||
-            m.memberName.toLowerCase() === booking.memberName.toLowerCase();
+          const isMatch = m.memberName.trim().toLowerCase() === booking.memberName.trim().toLowerCase();
           if (!isMatch) return m;
           const updated = { ...m, remainingSessions: Math.max(0, m.remainingSessions - 1) };
           publishSyncEvent('MEMBERSHIP_UPSERT', updated);

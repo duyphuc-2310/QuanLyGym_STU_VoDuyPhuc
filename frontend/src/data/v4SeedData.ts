@@ -632,6 +632,20 @@ export const INITIAL_PT_SCHEDULES: PtScheduleEntry[] = [
     approvedBy: 'Admin CITYGYM',
     createdAt: new Date(Date.now() - 10 * 86400000).toISOString(),
   })),
+  // Ca làm việc tuần cố định cho Lê Văn Hùng (Thứ 2 -> Thứ 7: 07:00 - 21:30)
+  ...[2, 3, 4, 5, 6, 7].map((day, idx) => ({
+    id: 7040 + idx,
+    ptName: 'Lê Văn Hùng (PT)',
+    scheduleType: 'WORK_SHIFT' as const,
+    dayOfWeek: day,
+    specificDate: null,
+    startTime: '07:00',
+    endTime: '21:30',
+    reason: 'Ca làm việc cố định tuần do Admin phân công',
+    status: 'APPROVED' as const,
+    approvedBy: 'Admin CITYGYM',
+    createdAt: new Date(Date.now() - 10 * 86400000).toISOString(),
+  })),
   // Ca nghỉ phép ĐÃ DUYỆT mẫu (APPROVED) sáng ngày mai để kiểm thử khóa slot ngay lập tức (Kịch bản 20)
   {
     id: 7101,

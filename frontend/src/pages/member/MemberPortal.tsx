@@ -161,11 +161,22 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
     return Array.from(map.values());
   })();
 
+  const todayIso = new Date().toISOString().split('T')[0];
+  const normalizeBookingDate = (d: string) => {
+    const trimmed = (d || '').trim();
+    if (!trimmed || trimmed.toLowerCase() === 'hôm nay') return todayIso;
+    return trimmed;
+  };
+  const extractBaseSlot = (timeStr: string) => {
+    const match = (timeStr || '').match(/\d{2}:\d{2}\s*-\s*\d{2}:\d{2}/);
+    return match ? match[0].replace(/\s*-\s*/, ' - ') : (timeStr || '').trim();
+  };
+
   const [selectedTrainer, setSelectedTrainer] = useState(
     member.assignedPtName || (trainerOptions[0]?.value || 'Nguyễn Minh Tuấn (PT)')
   );
-  const [bookingDate, setBookingDate] = useState(new Date().toISOString().split('T')[0]);
-  const [bookingTime, setBookingTime] = useState('18:00 - 19:00');
+  const [bookingDate, setBookingDate] = useState(todayIso);
+  const [bookingTime, setBookingTime] = useState('');
   const [bookingGoal, setBookingGoal] = useState('Tăng cơ - Hypertrophy vai & ngực');
 
   const timeSlots = [
@@ -178,29 +189,134 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
     '20:30 - 21:30',
   ];
 
-  const isSlotBusy = (slot: string) => {
-    const cleanSelected = selectedTrainer.replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim().toLowerCase();
-    return ptBookings.some((b) => {
-      const cleanBooked = (b.trainerName || '').replace(/\s*\((HLV\s*)?PT\)\s*$/i, '').trim().toLowerCase();
+  // Đánh giá chi tiết trạng thái từng khung giờ của HLV đang chọn trên ngày đã chọn
+  const getSlotStatus = (
+    slot: string
+  ): {
+    available: boolean;
+    type: 'AVAILABLE' | 'BOOKED' | 'SELF_BOOKED' | 'SCHEDULE_BLOCKED';
+    reason: string;
+  } => {
+    const cleanSelected = normalizePtCleanName(selectedTrainer);
+
+    // 1. Kiểm tra ca làm việc & đơn nghỉ phép / báo bận đã duyệt của HLV (pt_schedules)
+    const schedBlock = checkPtSlotScheduleBlock(selectedTrainer, bookingDate, slot, ptSchedules);
+    if (schedBlock.blocked) {
+      return {
+        available: false,
+        type: 'SCHEDULE_BLOCKED',
+        reason: schedBlock.reason || 'PT không nhận lịch giờ này',
+      };
+    }
+
+    // 2. Kiểm tra HLV này đã có lịch đặt nào trùng ngày & khung giờ chưa (chuẩn hóa cả "Hôm nay" & "(Buổi 1)")
+    const trainerConflict = ptBookings.find((b) => {
+      if (b.status !== 'PENDING_CONFIRM' && b.status !== 'CONFIRMED' && b.status !== 'SCHEDULED') {
+        return false;
+      }
+      const cleanBooked = normalizePtCleanName(b.trainerName);
+      const sameTrainer =
+        cleanBooked === cleanSelected ||
+        cleanBooked.includes(cleanSelected) ||
+        cleanSelected.includes(cleanBooked);
       return (
-        (cleanBooked === cleanSelected || cleanBooked.includes(cleanSelected) || cleanSelected.includes(cleanBooked)) &&
-        b.date === bookingDate &&
-        b.time === slot &&
-        (b.status === 'PENDING_CONFIRM' || b.status === 'CONFIRMED' || b.status === 'SCHEDULED')
+        sameTrainer &&
+        normalizeBookingDate(b.date) === bookingDate &&
+        extractBaseSlot(b.time) === slot
       );
     });
+    if (trainerConflict) {
+      const isMine =
+        trainerConflict.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase();
+      return {
+        available: false,
+        type: isMine ? 'SELF_BOOKED' : 'BOOKED',
+        reason: isMine ? 'Bạn đã đặt khung giờ này' : 'HLV đã có lịch dạy',
+      };
+    }
+
+    // 3. Kiểm tra chính hội viên này có đang trùng lịch với HLV khác vào đúng khung giờ đó không
+    const memberConflict = ptBookings.find((b) => {
+      if (b.status !== 'PENDING_CONFIRM' && b.status !== 'CONFIRMED' && b.status !== 'SCHEDULED') {
+        return false;
+      }
+      return (
+        b.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase() &&
+        normalizeBookingDate(b.date) === bookingDate &&
+        extractBaseSlot(b.time) === slot
+      );
+    });
+    if (memberConflict) {
+      return {
+        available: false,
+        type: 'SELF_BOOKED',
+        reason: `Bạn đã đặt với ${memberConflict.trainerName}`,
+      };
+    }
+
+    return {
+      available: true,
+      type: 'AVAILABLE',
+      reason: 'Còn trống',
+    };
   };
 
+  const slotDetails = timeSlots.map((slot) => ({
+    slot,
+    ...getSlotStatus(slot),
+  }));
+  const availableSlots = slotDetails.filter((s) => s.available);
+
+  // Tự động chọn khung giờ trống đầu tiên mỗi khi đổi HLV, đổi ngày hoặc có lịch mới đặt
+  useEffect(() => {
+    const stillAvailable = availableSlots.some((s) => s.slot === bookingTime);
+    if (!stillAvailable) {
+      setBookingTime(availableSlots[0]?.slot || '');
+    }
+  }, [selectedTrainer, bookingDate, ptBookings, ptSchedules]);
+
+  // Ca làm việc hiển thị của HLV trong ngày đã chọn
+  const selectedDayShiftInfo = (() => {
+    const cleanSelected = normalizePtCleanName(selectedTrainer);
+    const dObj = new Date(`${bookingDate}T00:00:00`);
+    const jsDay = dObj.getDay();
+    const dayOfWeek = jsDay === 0 ? 8 : jsDay + 1;
+    const dayNames: Record<number, string> = {
+      2: 'Thứ 2', 3: 'Thứ 3', 4: 'Thứ 4', 5: 'Thứ 5', 6: 'Thứ 6', 7: 'Thứ 7', 8: 'Chủ Nhật',
+    };
+    const shifts = ptSchedules.filter(
+      (s) =>
+        s.status === 'APPROVED' &&
+        s.scheduleType === 'WORK_SHIFT' &&
+        normalizePtCleanName(s.ptName) === cleanSelected &&
+        s.dayOfWeek === dayOfWeek
+    );
+    const leaves = ptSchedules.filter(
+      (s) =>
+        s.status === 'APPROVED' &&
+        (s.scheduleType === 'LEAVE_REQUEST' || s.scheduleType === 'BUSY_BLOCK') &&
+        normalizePtCleanName(s.ptName) === cleanSelected &&
+        s.specificDate === bookingDate
+    );
+    return {
+      dayLabel: dayNames[dayOfWeek] || '',
+      shiftText:
+        shifts.length > 0
+          ? shifts.map((s) => `${s.startTime} – ${s.endTime}`).join(', ')
+          : 'Không có ca trực ngày này',
+      leaveText:
+        leaves.length > 0
+          ? leaves.map((l) => `${l.startTime}–${l.endTime} (${l.scheduleType === 'LEAVE_REQUEST' ? 'Nghỉ phép' : 'Báo bận'})`).join(', ')
+          : null,
+    };
+  })();
+
   const myBookings = ptBookings.filter(
-    (b) =>
-      (member.memberPhone && b.memberPhone === member.memberPhone) ||
-      b.memberName.toLowerCase() === member.memberName.toLowerCase()
+    (b) => b.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase()
   );
 
   const myCoachNotes = coachNotes.filter(
-    (n) =>
-      (member.memberPhone && n.memberPhone === member.memberPhone) ||
-      n.memberName.toLowerCase() === member.memberName.toLowerCase()
+    (n) => n.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase()
   );
 
   // InBody biometrics sample
@@ -224,27 +340,15 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
       return;
     }
 
-    // Kiểm tra ràng buộc ca làm việc / nghỉ phép đã duyệt của PT (UC-05 & Kịch bản 20)
-    const scheduleBlock = checkPtSlotScheduleBlock(selectedTrainer, bookingDate, bookingTime, ptSchedules);
-    if (scheduleBlock.blocked) {
-      alert(
-        `409 Conflict — Không thể đặt lịch!\n${scheduleBlock.reason} vào ngày ${bookingDate} (${bookingTime}).\nVui lòng chọn khung giờ trống thuộc ca làm việc của HLV.`
-      );
+    if (!bookingTime) {
+      alert(`HLV ${selectedTrainer} không còn khung giờ trống nào vào ngày ${bookingDate}. Vui lòng chọn ngày hoặc HLV khác!`);
       return;
     }
 
-    // Check conflict
-    const hasConflict = ptBookings.some(
-      (b) =>
-        b.trainerName === selectedTrainer &&
-        b.date === bookingDate &&
-        b.time === bookingTime &&
-        (b.status === 'PENDING_CONFIRM' || b.status === 'CONFIRMED' || b.status === 'SCHEDULED')
-    );
-
-    if (hasConflict) {
+    const currentStatus = getSlotStatus(bookingTime);
+    if (!currentStatus.available) {
       alert(
-        `Huấn luyện viên ${selectedTrainer} đã kín lịch vào khung giờ ${bookingTime} ngày ${bookingDate}!\nVui lòng chọn khung giờ khác.`
+        `409 Conflict — Không thể đặt khung giờ ${bookingTime} ngày ${bookingDate}!\nLý do: ${currentStatus.reason}.\nVui lòng chọn một khung giờ CÒN TRỐNG (màu xanh) của HLV.`
       );
       return;
     }
@@ -548,44 +652,107 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                       <label className="block font-bold text-slate-700 uppercase mb-1">Ngày Tập:</label>
                       <input
                         type="date"
+                        min={todayIso}
                         value={bookingDate}
                         onChange={(e) => setBookingDate(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
                       />
                     </div>
 
-                    <div>
-                      <label className="block font-bold text-slate-700 uppercase mb-1">Khung Giờ Rảnh (Theo HLV):</label>
-                      <select
-                        value={bookingTime}
-                        onChange={(e) => setBookingTime(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium focus:border-city-red"
-                      >
-                        {timeSlots.map((slot) => {
-                          const busy = isSlotBusy(slot);
-                          const schedBlock = checkPtSlotScheduleBlock(selectedTrainer, bookingDate, slot, ptSchedules);
-                          const isDisabled = busy || schedBlock.blocked;
-                          const labelSuffix = busy
-                            ? '(Đã kín lịch)'
-                            : schedBlock.blocked
-                            ? `(${schedBlock.reason})`
-                            : '(Còn trống)';
-                          return (
-                            <option key={slot} value={slot} disabled={isDisabled}>
-                              {slot} {labelSuffix}
-                            </option>
-                          );
-                        })}
-                      </select>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-center">
+                      <span className="text-[10px] font-black uppercase text-slate-500">
+                        Ca làm việc {selectedDayShiftInfo.dayLabel} ({bookingDate})
+                      </span>
+                      <p className="text-xs font-black text-slate-900 mt-0.5">
+                        {selectedDayShiftInfo.shiftText}
+                      </p>
+                      {selectedDayShiftInfo.leaveText && (
+                        <p className="text-[10px] font-bold text-amber-700 mt-0.5">
+                          ⚠ Khóa giờ: {selectedDayShiftInfo.leaveText}
+                        </p>
+                      )}
                     </div>
+                  </div>
+
+                  {/* Lưới khung giờ trống trực quan theo dữ liệu thực tế của HLV */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="font-bold text-slate-700 uppercase">
+                        Chọn Khung Giờ Trống Của {selectedTrainer}:
+                      </label>
+                      <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Còn {availableSlots.length} / {timeSlots.length} khung giờ trống
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                      {slotDetails.map((item) => {
+                        const isSelected = bookingTime === item.slot && item.available;
+                        return (
+                          <button
+                            key={item.slot}
+                            type="button"
+                            disabled={!item.available}
+                            onClick={() => item.available && setBookingTime(item.slot)}
+                            className={`p-3 rounded-2xl border-2 text-left transition-all ${isSelected
+                                ? 'bg-city-red text-white border-city-red shadow-md shadow-city-red/30 scale-[1.01]'
+                                : item.available
+                                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950 hover:border-city-red hover:bg-white cursor-pointer'
+                                  : item.type === 'BOOKED' || item.type === 'SELF_BOOKED'
+                                    ? 'bg-rose-50 border-rose-200 text-rose-800 opacity-75 cursor-not-allowed'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500 opacity-75 cursor-not-allowed'
+                              }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-mono font-black text-xs">{item.slot}</span>
+                              {isSelected ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
+                              ) : item.available ? (
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                              ) : (
+                                <XCircle className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                              )}
+                            </div>
+                            <p
+                              className={`text-[10px] font-bold mt-1 truncate ${isSelected
+                                  ? 'text-red-100'
+                                  : item.available
+                                    ? 'text-emerald-700'
+                                    : item.type === 'BOOKED' || item.type === 'SELF_BOOKED'
+                                      ? 'text-rose-700'
+                                      : 'text-slate-500'
+                                }`}
+                              title={item.reason}
+                            >
+                              {isSelected ? '✓ Đang chọn' : item.available ? '✓ Còn trống' : `⛔ ${item.reason}`}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {availableSlots.length === 0 && (
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>
+                          HLV <strong>{selectedTrainer}</strong> đã kín lịch hoặc không có ca làm việc vào ngày{' '}
+                          <strong>{bookingDate}</strong>. Vui lòng chọn ngày khác hoặc đổi HLV!
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-black rounded-xl text-xs shadow-md shadow-city-red/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+                    disabled={!bookingTime || availableSlots.length === 0}
+                    className="w-full py-3 bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red disabled:from-slate-400 disabled:to-slate-400 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs shadow-md shadow-city-red/30 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Gửi Yêu Cầu Đặt Lịch Huấn Luyện Viên</span>
+                    <span>
+                      {bookingTime
+                        ? `Gửi Yêu Cầu Đặt Lịch (${bookingTime} • ${bookingDate})`
+                        : 'Không Có Khung Giờ Trống Để Đặt'}
+                    </span>
                   </button>
                 </form>
 
@@ -767,9 +934,8 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({
                       className="p-1 transition hover:scale-110"
                     >
                       <Star
-                        className={`w-8 h-8 ${
-                          star <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'
-                        }`}
+                        className={`w-8 h-8 ${star <= reviewRating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'
+                          }`}
                       />
                     </button>
                   ))}
