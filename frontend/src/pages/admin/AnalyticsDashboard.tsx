@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  BarChart3, TrendingUp, Users, DollarSign, Flame, 
-  Download, Award, Zap, CheckCircle2, Wallet, Receipt
+import {
+  TrendingUp, Users, DollarSign, Flame,
+  Download, Award, CheckCircle2, Wallet, Receipt
 } from 'lucide-react';
 import { Membership, Lead, CheckInLog, PtBooking } from '../../types';
+import { formatDateVN } from '../../utils/dateFormat';
 
 interface AnalyticsDashboardProps {
   memberships?: Membership[];
@@ -94,7 +95,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       map.set(key, cur);
     });
 
-    const colors = ['bg-city-red', 'bg-amber-500', 'bg-emerald-600', 'bg-blue-600', 'bg-slate-600'];
+    const colors = ['bg-[#E11D48]', 'bg-[#111827]', 'bg-slate-600', 'bg-slate-400', 'bg-slate-300'];
     return Array.from(map.values())
       .sort((a, b) => b.revenue - a.revenue)
       .map((item, idx) => ({
@@ -130,7 +131,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         m.memberName,
         m.memberPhone,
         m.packageName,
-        m.startDate,
+        formatDateVN(m.startDate),
         'Da kich hoat HD',
         String(m.packagePrice),
       ]),
@@ -139,7 +140,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         l.fullName,
         l.phone,
         l.packageName || l.service,
-        l.date,
+        formatDateVN(l.date),
         'Cho duyet VietQR',
         String(l.packagePrice || 0),
       ]),
@@ -156,36 +157,34 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
-      
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+    <div className="max-w-7xl mx-auto space-y-5">
+      {/* Header trắng tối giản */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
-            <BarChart3 className="w-4 h-4" />
-            <span>Phân Hệ Quản Trị & Tổng Hợp Doanh Thu Realtime</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            Báo Cáo Doanh Thu & Hiệu Suất Vận Hành
+          <p className="text-xs font-semibold text-[#E11D48]">Tổng quan kinh doanh</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111827] mt-0.5">
+            Báo cáo doanh thu &amp; hiệu suất vận hành
           </h1>
-          <p className="text-xs text-slate-500">
-            Tự động cộng dồn doanh thu từ hợp đồng đã kích hoạt và giao dịch VietQR theo thời gian thực.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Tổng hợp tự động từ hợp đồng kích hoạt, giao dịch VietQR và công dạy huấn luyện viên.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
             {[
-              { id: 'all', label: 'Tất Cả' },
-              { id: 'today', label: 'Hôm Nay' },
-              { id: 'week', label: '7 Ngày' },
-              { id: 'month', label: 'Tháng Này' },
+              { id: 'all', label: 'Tất cả' },
+              { id: 'today', label: 'Hôm nay' },
+              { id: 'week', label: '7 ngày' },
+              { id: 'month', label: 'Tháng này' },
             ].map((r) => (
               <button
                 key={r.id}
                 onClick={() => setTimeRange(r.id as any)}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
-                  timeRange === r.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  timeRange === r.id
+                    ? 'bg-white text-[#111827] shadow-sm'
+                    : 'text-slate-500 hover:text-[#111827]'
                 }`}
               >
                 {r.label}
@@ -195,95 +194,109 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
           <button
             onClick={handleExportCsv}
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow transition-all"
+            className="px-3.5 py-2 rounded-xl bg-[#111827] hover:bg-[#E11D48] text-white text-xs font-semibold flex items-center gap-1.5 transition"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Xuất Excel (CSV)</span>
+            <span>Xuất Excel</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Cards (Dữ liệu thật 100% từ hệ thống) */}
+      {/* 4 Thẻ KPI đồng bộ nền trắng viền mảnh */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        {/* Tổng Doanh Thu */}
-        <div className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-6 rounded-3xl shadow-lg shadow-emerald-600/20 space-y-2">
-          <div className="flex justify-between items-center text-emerald-100">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Tổng Doanh Thu</span>
-            <DollarSign className="w-5 h-5 text-white" />
+        {/* Tổng doanh thu (đồng bộ nền trắng viền mảnh, nhấn ở icon & số liệu) */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-xs font-semibold text-slate-500">Tổng doanh thu</span>
+            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <DollarSign className="w-4 h-4" />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black">{totalRevenue.toLocaleString('vi-VN')} đ</p>
-          <div className="text-[11px] text-emerald-100 space-y-0.5 pt-1 border-t border-white/15">
-            <p>• Đã duyệt HĐ: <strong>{confirmedRevenue.toLocaleString('vi-VN')} đ</strong> ({filteredMemberships.length} HĐ)</p>
+          <p className="text-2xl font-bold text-emerald-600 tabular-nums">
+            {totalRevenue.toLocaleString('vi-VN')} đ
+          </p>
+          <div className="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-100">
+            <p>
+              Đã duyệt: <strong className="text-[#111827]">{confirmedRevenue.toLocaleString('vi-VN')} đ</strong> ({filteredMemberships.length} HĐ)
+            </p>
             {pendingRevenue > 0 && (
-              <p>• Chờ duyệt VietQR: <strong>{pendingRevenue.toLocaleString('vi-VN')} đ</strong></p>
+              <p>
+                Chờ duyệt VietQR: <strong className="text-[#111827]">{pendingRevenue.toLocaleString('vi-VN')} đ</strong>
+              </p>
             )}
           </div>
         </div>
 
-        {/* Doanh Thu Ròng Sau Hoa Hồng PT */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-2">
-          <div className="flex justify-between items-center text-slate-400">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Lợi Nhuận Ròng (Sau PT)</span>
-            <Wallet className="w-4 h-4 text-blue-600" />
+        {/* Lợi nhuận ròng sau hoa hồng PT */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-xs font-semibold text-slate-500">Lợi nhuận ròng (sau PT)</span>
+            <span className="w-8 h-8 rounded-lg bg-slate-100 text-[#111827] flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </span>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-slate-900">{netRevenue.toLocaleString('vi-VN')} đ</p>
-          <p className="text-[11px] text-slate-500 font-medium">
-            Đã trừ hoa hồng PT: <strong className="text-city-red">-{totalPtCommission.toLocaleString('vi-VN')} đ</strong> ({completedBookings.length} buổi)
+          <p className="text-2xl font-bold text-[#111827] tabular-nums">
+            {netRevenue.toLocaleString('vi-VN')} đ
+          </p>
+          <p className="text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+            Hoa hồng PT: <strong className="text-[#E11D48]">-{totalPtCommission.toLocaleString('vi-VN')} đ</strong> ({completedBookings.length} buổi)
           </p>
         </div>
 
-        {/* Hội Viên Hoạt Động */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-2">
-          <div className="flex justify-between items-center text-slate-400">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Hợp Đồng Đang Hoạt Động</span>
-            <Users className="w-4 h-4 text-city-red" />
+        {/* Hợp đồng đang hoạt động */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-xs font-semibold text-slate-500">Hợp đồng đang hoạt động</span>
+            <span className="w-8 h-8 rounded-lg bg-rose-50 text-[#E11D48] flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </span>
           </div>
-          <p className="text-3xl font-black text-slate-900">{activeMembersCount}</p>
-          <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-bold">
-            <TrendingUp className="w-3.5 h-3.5" />
+          <p className="text-2xl font-bold text-[#111827] tabular-nums">{activeMembersCount}</p>
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
             <span>Tổng {memberships.length} hợp đồng trên hệ thống</span>
           </div>
         </div>
 
         {/* Check-in & Chuyển đổi */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-2">
-          <div className="flex justify-between items-center text-slate-400">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Check-in & Chuyển Đổi</span>
-            <Flame className="w-4 h-4 text-amber-500" />
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-xs font-semibold text-slate-500">Check-in &amp; Chuyển đổi</span>
+            <span className="w-8 h-8 rounded-lg bg-rose-50 text-[#E11D48] flex items-center justify-center">
+              <Flame className="w-4 h-4" />
+            </span>
           </div>
-          <div className="flex items-baseline gap-3">
-            <p className="text-3xl font-black text-city-red">{successCheckins}</p>
-            <span className="text-xs font-bold text-slate-500">lượt vào tập</span>
+          <div className="flex items-baseline gap-2">
+            <p className="text-2xl font-bold text-[#E11D48] tabular-nums">{successCheckins}</p>
+            <span className="text-xs text-slate-500">lượt vào tập</span>
           </div>
-          <p className="text-[11px] text-slate-500 font-medium">
-            Tỷ lệ chốt gói từ Lead: <strong className="text-emerald-600">{conversionRate}%</strong> ({convertedLeadsCount}/{leads.length})
+          <p className="text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+            Chốt gói từ khách tập thử: <strong className="text-[#111827]">{conversionRate}%</strong> ({convertedLeadsCount}/{leads.length})
           </p>
         </div>
-
       </div>
 
-      {/* Trainer Performance & Package Revenue Share */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* Trainer Commission Table */}
-        <div className="lg:col-span-7 bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+      {/* Hiệu suất PT & Cơ cấu doanh thu theo gói */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-4">
           <div className="flex justify-between items-center">
             <div>
-              <h3 className="font-black text-slate-900 text-base">Hiệu Suất & Hoa Hồng Huấn Luyện Viên (PT)</h3>
-              <p className="text-xs text-slate-500">Tự động tổng hợp từ số buổi tập PT đã xác nhận hoàn thành (150.000đ/buổi).</p>
+              <h3 className="font-bold text-[#111827] text-sm">Hiệu suất &amp; hoa hồng huấn luyện viên</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Tổng hợp từ số buổi dạy đã hoàn thành (150.000đ/buổi).
+              </p>
             </div>
-            <Award className="w-5 h-5 text-amber-500" />
+            <Award className="w-4 h-4 text-slate-400" />
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-500 font-semibold border-y border-slate-200">
                 <tr>
-                  <th className="p-3">Huấn Luyện Viên</th>
-                  <th className="p-3 text-center">Đã Hoàn Thành</th>
-                  <th className="p-3 text-center">Lịch Sắp Tới</th>
-                  <th className="p-3 text-right">Tổng Hoa Hồng</th>
+                  <th className="py-2.5 px-3">Huấn luyện viên</th>
+                  <th className="py-2.5 px-3 text-center">Đã hoàn thành</th>
+                  <th className="py-2.5 px-3 text-center">Lịch sắp tới</th>
+                  <th className="py-2.5 px-3 text-right">Tổng hoa hồng</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -295,16 +308,16 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   </tr>
                 ) : (
                   trainersPerformance.map((t, idx) => (
-                    <tr key={t.name} className="hover:bg-slate-50">
-                      <td className="p-3 font-bold text-slate-900 flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] flex items-center justify-center font-bold">
+                    <tr key={t.name} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-3 font-semibold text-[#111827] flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-slate-100 text-[#111827] text-[10px] flex items-center justify-center font-bold">
                           {idx + 1}
                         </span>
                         <span>{t.name}</span>
                       </td>
-                      <td className="p-3 text-center font-bold text-emerald-700">{t.sessions} buổi</td>
-                      <td className="p-3 text-center font-semibold text-slate-500">{t.scheduled} lịch</td>
-                      <td className="p-3 text-right font-black text-city-red text-sm">
+                      <td className="py-3 px-3 text-center font-semibold text-[#111827]">{t.sessions} buổi</td>
+                      <td className="py-3 px-3 text-center text-slate-500">{t.scheduled} lịch</td>
+                      <td className="py-3 px-3 text-right font-bold text-[#E11D48] tabular-nums">
                         {t.commission.toLocaleString('vi-VN')} đ
                       </td>
                     </tr>
@@ -315,24 +328,27 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
         </div>
 
-        {/* Package Revenue Share */}
-        <div className="lg:col-span-5 bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="font-black text-slate-900 text-base">Cơ Cấu Doanh Thu Theo Gói</h3>
-          <p className="text-xs text-slate-500">Tỷ trọng đóng góp của từng gói tập vào tổng doanh thu.</p>
+        <div className="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-4">
+          <div>
+            <h3 className="font-bold text-[#111827] text-sm">Cơ cấu doanh thu theo gói</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Tỷ trọng đóng góp của từng gói tập.</p>
+          </div>
 
-          <div className="space-y-4 pt-2">
+          <div className="space-y-3.5 pt-1">
             {packageBreakdown.length === 0 ? (
-              <p className="text-xs text-slate-400 italic">Chưa có giao dịch trong khoảng thời gian này.</p>
+              <p className="text-xs text-slate-400">Chưa có giao dịch trong khoảng thời gian này.</p>
             ) : (
               packageBreakdown.map((pkg) => (
                 <div key={pkg.name} className="space-y-1.5 text-xs">
-                  <div className="flex justify-between items-center font-bold">
-                    <span className="text-slate-800">{pkg.name} ({pkg.count})</span>
-                    <span className="text-slate-900 font-black">
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="font-medium text-slate-700 truncate">
+                      {pkg.name} ({pkg.count})
+                    </span>
+                    <span className="font-semibold text-[#111827] whitespace-nowrap tabular-nums">
                       {pkg.revenue.toLocaleString('vi-VN')} đ ({pkg.percent}%)
                     </span>
                   </div>
-                  <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                     <div
                       style={{ width: `${pkg.percent}%` }}
                       className={`h-full rounded-full ${pkg.color}`}
@@ -343,18 +359,18 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             )}
           </div>
         </div>
-
       </div>
 
-      {/* Live Revenue Ledger Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+      {/* Sổ quỹ doanh thu */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-emerald-600" />
+            <Receipt className="w-4 h-4 text-[#E11D48]" />
             <div>
-              <h3 className="font-black text-sm text-slate-900">Chi Tiết Sổ Quỹ Doanh Thu Hợp Đồng & VietQR</h3>
-              <p className="text-[11px] text-slate-400">
-                Tổng cộng {filteredMemberships.length + filteredPendingPaidLeads.length} khoản thu • Tổng: {totalRevenue.toLocaleString('vi-VN')} đ
+              <h3 className="font-bold text-sm text-[#111827]">Sổ quỹ doanh thu hợp đồng &amp; VietQR</h3>
+              <p className="text-xs text-slate-500">
+                {filteredMemberships.length + filteredPendingPaidLeads.length} khoản thu • Tổng:{' '}
+                <strong className="text-[#111827]">{totalRevenue.toLocaleString('vi-VN')} đ</strong>
               </p>
             </div>
           </div>
@@ -362,46 +378,50 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
         <div className="overflow-x-auto max-h-96 overflow-y-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] sticky top-0">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold sticky top-0">
               <tr>
-                <th className="p-3.5">Mã HĐ / Đơn</th>
-                <th className="p-3.5">Khách Hàng</th>
-                <th className="p-3.5">Gói Tập</th>
-                <th className="p-3.5">Ngày Ghi Nhận</th>
-                <th className="p-3.5">Trạng Thái</th>
-                <th className="p-3.5 text-right">Số Tiền</th>
+                <th className="py-3 px-4 whitespace-nowrap">Mã HĐ / Đơn</th>
+                <th className="py-3 px-4">Khách hàng</th>
+                <th className="py-3 px-4">Gói tập</th>
+                <th className="py-3 px-4 whitespace-nowrap">Ngày ghi nhận</th>
+                <th className="py-3 px-4">Trạng thái</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Số tiền</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {filteredPendingPaidLeads.map((l) => (
-                <tr key={`lead-${l.id}`} className="hover:bg-amber-50/40">
-                  <td className="p-3.5 font-mono font-bold text-amber-700">{l.ticketCode}</td>
-                  <td className="p-3.5 font-bold text-slate-900">{l.fullName}</td>
-                  <td className="p-3.5">{l.packageName || l.service}</td>
-                  <td className="p-3.5 text-slate-500">{l.date}</td>
-                  <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800">
-                      Chờ Duyệt VietQR
+                <tr key={`lead-${l.id}`} className="hover:bg-slate-50/80">
+                  <td className="py-3 px-4 font-mono font-semibold text-amber-700 whitespace-nowrap">
+                    {l.ticketCode}
+                  </td>
+                  <td className="py-3 px-4 font-semibold text-[#111827]">{l.fullName}</td>
+                  <td className="py-3 px-4">{l.packageName || l.service}</td>
+                  <td className="py-3 px-4 text-slate-500 whitespace-nowrap">{formatDateVN(l.date)}</td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                      Chờ duyệt VietQR
                     </span>
                   </td>
-                  <td className="p-3.5 text-right font-black text-amber-700">
+                  <td className="py-3 px-4 text-right font-semibold text-[#111827] whitespace-nowrap tabular-nums">
                     {(Number(l.packagePrice) || 0).toLocaleString('vi-VN')} đ
                   </td>
                 </tr>
               ))}
               {filteredMemberships.map((m) => (
-                <tr key={`mem-${m.id}`} className="hover:bg-slate-50">
-                  <td className="p-3.5 font-mono font-bold text-city-red">{m.contractCode}</td>
-                  <td className="p-3.5 font-bold text-slate-900">{m.memberName}</td>
-                  <td className="p-3.5 font-semibold">{m.packageName}</td>
-                  <td className="p-3.5 text-slate-500">{m.startDate}</td>
-                  <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Đã Thu ({m.status})
+                <tr key={`mem-${m.id}`} className="hover:bg-slate-50/80">
+                  <td className="py-3 px-4 font-mono font-semibold text-[#E11D48] whitespace-nowrap">
+                    {m.contractCode}
+                  </td>
+                  <td className="py-3 px-4 font-semibold text-[#111827]">{m.memberName}</td>
+                  <td className="py-3 px-4">{m.packageName}</td>
+                  <td className="py-3 px-4 text-slate-500 whitespace-nowrap">{formatDateVN(m.startDate)}</td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-[#111827] inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      Đã thu
                     </span>
                   </td>
-                  <td className="p-3.5 text-right font-black text-emerald-700">
+                  <td className="py-3 px-4 text-right font-semibold text-[#111827] whitespace-nowrap tabular-nums">
                     {(Number(m.packagePrice) || 0).toLocaleString('vi-VN')} đ
                   </td>
                 </tr>
@@ -410,7 +430,6 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </table>
         </div>
       </div>
-
     </div>
   );
 };

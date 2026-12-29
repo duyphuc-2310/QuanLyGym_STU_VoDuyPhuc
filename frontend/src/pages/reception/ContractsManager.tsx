@@ -8,6 +8,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Membership, MembershipStatus } from '../../types';
 import { NewContractModal } from '../../components/modals/NewContractModal';
 import { PrintContractModal } from '../../components/modals/PrintContractModal';
+import { formatDateVN } from '../../utils/dateFormat';
 
 interface ContractsManagerProps {
   memberships: Membership[];
@@ -141,87 +142,99 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
   const frozenCount = memberships.filter((m) => m.status === 'FROZEN').length;
   const archivedCount = memberships.filter((m) => m.status === 'ARCHIVED').length;
 
+  const getStatusLabel = (status: MembershipStatus) => {
+    switch (status) {
+      case 'ACTIVE':
+        return 'Đang hoạt động';
+      case 'FROZEN':
+        return 'Đang bảo lưu';
+      case 'EXPIRED':
+        return 'Đã hết hạn';
+      case 'ARCHIVED':
+        return 'Đã lưu trữ';
+      default:
+        return status;
+    }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto space-y-5">
       
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
-            <CreditCard className="w-4 h-4" />
-            <span>Phân Hệ Quản Lý Hợp Đồng & Gia Hạn</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            Hợp Đồng, Sắp Hết Hạn & Lưu Trữ Dữ Liệu
+          <p className="text-xs font-semibold text-[#E11D48]">Quản lý hợp đồng &amp; gia hạn</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111827] mt-0.5">
+            Hợp đồng, bảo lưu &amp; lưu trữ thẻ
           </h1>
-          <p className="text-xs text-slate-500">
-            Theo dõi gói sắp hết hạn (≤15 ngày), gửi thông báo gia hạn qua App & Zalo, hoặc lưu trữ hợp đồng không gia hạn.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Theo dõi hợp đồng sắp hết hạn (≤15 ngày), gửi thông báo gia hạn, bảo lưu cộng bù ngày hoặc lưu trữ.
           </p>
         </div>
 
         <button
           onClick={() => setIsNewModalOpen(true)}
-          className="px-5 py-3 rounded-2xl bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-bold text-xs shadow-lg shadow-city-red/30 flex items-center gap-2 transition-all hover:scale-[1.02]"
+          className="px-4 py-2.5 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white font-semibold text-xs flex items-center gap-1.5 transition shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Lập Hợp Đồng Mới</span>
+          <span>Lập hợp đồng mới</span>
         </button>
       </div>
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div
           onClick={() => setStatusFilter('ACTIVE')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 shadow-sm flex items-center justify-between transition-all"
+          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 flex items-center justify-between transition"
         >
           <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Đang Hoạt Động</span>
-            <p className="text-2xl font-black text-emerald-600 mt-1">{activeCount}</p>
-            <p className="text-[10px] text-slate-500">Check-in tự do qua cửa</p>
+            <span className="text-xs font-semibold text-slate-500">Đang hoạt động</span>
+            <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">{activeCount}</p>
+            <p className="text-[11px] text-slate-400">Check-in tự do qua cổng</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setStatusFilter('EXPIRING_SOON')}
-          className="cursor-pointer bg-amber-50/70 p-5 rounded-2xl border-2 border-amber-300 hover:border-amber-500 shadow-sm flex items-center justify-between transition-all"
+          className="cursor-pointer bg-white p-5 rounded-2xl border border-amber-200 hover:border-amber-300 flex items-center justify-between transition"
         >
           <div>
-            <span className="text-[11px] font-black uppercase text-amber-800">Sắp Hết Hạn (≤15 ngày)</span>
-            <p className="text-2xl font-black text-amber-600 mt-1">{expiringSoonCount}</p>
-            <p className="text-[10px] text-amber-800 font-semibold">Bấm để lọc & gửi báo gia hạn</p>
+            <span className="text-xs font-semibold text-amber-700">Sắp hết hạn (≤15 ngày)</span>
+            <p className="text-2xl font-bold text-amber-600 mt-1 tabular-nums">{expiringSoonCount}</p>
+            <p className="text-[11px] text-slate-500">Bấm để lọc &amp; gửi báo gia hạn</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <AlertTriangle className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setStatusFilter('FROZEN')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-blue-400 shadow-sm flex items-center justify-between transition-all"
+          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 flex items-center justify-between transition"
         >
           <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Đang Bảo Lưu</span>
-            <p className="text-2xl font-black text-blue-600 mt-1">{frozenCount}</p>
-            <p className="text-[10px] text-slate-500">Tạm ngưng quyền ra vào</p>
+            <span className="text-xs font-semibold text-slate-500">Đang bảo lưu</span>
+            <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">{frozenCount}</p>
+            <p className="text-[11px] text-slate-400">Tạm ngưng quyền ra vào</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
             <Snowflake className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setStatusFilter('ARCHIVED')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-400 shadow-sm flex items-center justify-between transition-all"
+          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 flex items-center justify-between transition"
         >
           <div>
-            <span className="text-[11px] font-bold uppercase text-slate-400">Đã Lưu Trữ Dữ Liệu</span>
-            <p className="text-2xl font-black text-slate-700 mt-1">{archivedCount}</p>
-            <p className="text-[10px] text-slate-500">HĐ không gia hạn được lưu lại</p>
+            <span className="text-xs font-semibold text-slate-500">Đã lưu trữ</span>
+            <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">{archivedCount}</p>
+            <p className="text-[11px] text-slate-400">Hợp đồng không gia hạn</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
+          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
             <Archive className="w-5 h-5" />
           </div>
         </div>
@@ -269,18 +282,18 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
       </div>
 
       {/* Contracts Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
               <tr>
-                <th className="p-4">Mã Hợp Đồng</th>
-                <th className="p-4">Hội Viên</th>
-                <th className="p-4">Gói Dịch Vụ</th>
-                <th className="p-4">Thời Hạn Thẻ</th>
-                <th className="p-4">Số Buổi PT</th>
-                <th className="p-4">Trạng Thái</th>
-                <th className="p-4 text-right">Nghiệp Vụ & Gia Hạn</th>
+                <th className="py-3 px-4 whitespace-nowrap">Mã HĐ</th>
+                <th className="py-3 px-4">Hội viên</th>
+                <th className="py-3 px-4">Gói dịch vụ</th>
+                <th className="py-3 px-4 whitespace-nowrap">Hạn thẻ</th>
+                <th className="py-3 px-4 whitespace-nowrap">Buổi PT</th>
+                <th className="py-3 px-4 whitespace-nowrap">Trạng thái</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -300,68 +313,72 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
                       key={m.id}
                       className={`transition-colors ${
                         soon || m.status === 'EXPIRED'
-                          ? 'bg-amber-50/40 hover:bg-amber-50'
+                          ? 'bg-amber-50/30 hover:bg-amber-50/60'
                           : m.status === 'ARCHIVED'
-                          ? 'bg-slate-50/70 opacity-80'
-                          : 'hover:bg-slate-50'
+                          ? 'bg-slate-50/60 opacity-80'
+                          : 'hover:bg-slate-50/80'
                       }`}
                     >
-                      <td className="p-4 font-mono font-bold text-city-red">{m.contractCode}</td>
+                      <td className="py-3.5 px-4 font-mono font-semibold text-[#E11D48] whitespace-nowrap">
+                        {m.contractCode}
+                      </td>
                       
-                      <td className="p-4">
-                        <p className="font-bold text-slate-900 text-sm">{m.memberName}</p>
-                        <p className="text-slate-500 text-[11px] mt-0.5">{m.memberPhone}</p>
+                      <td className="py-3.5 px-4">
+                        <p className="font-semibold text-[#111827] text-sm whitespace-nowrap">{m.memberName}</p>
+                        <p className="text-slate-500 text-[11px] mt-0.5 whitespace-nowrap">{m.memberPhone}</p>
                       </td>
 
-                      <td className="p-4">
-                        <p className="font-bold text-slate-900">{m.packageName}</p>
+                      <td className="py-3.5 px-4">
+                        <p className="font-semibold text-[#111827]">{m.packageName}</p>
                         {m.assignedPtName && (
-                          <p className="text-[10px] text-slate-400">PT: {m.assignedPtName}</p>
+                          <p className="text-[11px] text-slate-400">PT: {m.assignedPtName}</p>
                         )}
                       </td>
 
-                      <td className="p-4">
-                        <p className="font-semibold text-slate-800">Đến: {m.endDate}</p>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <p className="font-medium text-[#111827] whitespace-nowrap">{formatDateVN(m.endDate)}</p>
                         {m.status === 'ACTIVE' && soon && (
-                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
-                            {daysLeft <= 0 ? 'Đã đến hạn!' : `⏳ Còn ${daysLeft} ngày`}
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                            {daysLeft <= 0 ? 'Đã đến hạn' : `Còn ${daysLeft} ngày`}
                           </span>
                         )}
                         {m.status === 'ARCHIVED' && m.archivedAt && (
-                          <p className="text-[10px] text-slate-500">Lưu trữ: {m.archivedAt}</p>
+                          <p className="text-[10px] text-slate-400 whitespace-nowrap">
+                            Lưu trữ: {formatDateVN(m.archivedAt)}
+                          </p>
                         )}
                       </td>
 
-                      <td className="p-4">
-                        <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="font-semibold text-[#111827] bg-slate-100 px-2.5 py-1 rounded-md whitespace-nowrap">
                           {m.remainingSessions} / {m.totalSessions || m.remainingSessions} buổi
                         </span>
                       </td>
 
-                      <td className="p-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {m.status === 'ACTIVE' && !soon && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 border border-emerald-200">
-                            Đang Hoạt Động
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                            Đang hoạt động
                           </span>
                         )}
                         {m.status === 'ACTIVE' && soon && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">
-                            Sắp Hết Hạn
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                            Sắp hết hạn
                           </span>
                         )}
                         {m.status === 'FROZEN' && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-100 text-blue-700 border border-blue-200">
-                            Đang Bảo Lưu ({m.frozenDaysUsed}d)
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+                            Bảo lưu ({m.frozenDaysUsed} ngày)
                           </span>
                         )}
                         {m.status === 'EXPIRED' && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-red-100 text-red-700 border border-red-200">
-                            Đã Hết Hạn
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-[#E11D48] border border-rose-200 whitespace-nowrap">
+                            Đã hết hạn
                           </span>
                         )}
                         {m.status === 'ARCHIVED' && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-200 text-slate-700 border border-slate-300">
-                            🗄️ Đã Lưu Trữ
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+                            Đã lưu trữ
                           </span>
                         )}
                       </td>
@@ -520,38 +537,38 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
                     )}
                     <div className="flex justify-between">
                       <span className="text-slate-500">Trạng thái:</span>
-                      <strong className="text-city-red">{detailContract.status}</strong>
+                      <strong className="text-[#E11D48]">{getStatusLabel(detailContract.status)}</strong>
                     </div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                    <p className="font-black text-slate-900 uppercase text-[11px] flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-city-red" />
-                      <span>Chi Tiết Gói & Thời Hạn</span>
+                    <p className="font-bold text-[#111827] text-xs flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#E11D48]" />
+                      <span>Chi tiết gói &amp; thời hạn</span>
                     </p>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Gói đăng ký:</span>
-                      <strong className="text-slate-900">{detailContract.packageName}</strong>
+                      <strong className="text-[#111827]">{detailContract.packageName}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Giá trị HĐ:</span>
-                      <strong className="text-emerald-700 font-black">
+                      <strong className="text-emerald-700 font-bold">
                         {(Number(detailContract.packagePrice) || 0).toLocaleString('vi-VN')} đ
                       </strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Ngày bắt đầu:</span>
-                      <span className="font-semibold text-slate-800">{detailContract.startDate}</span>
+                      <span className="font-semibold text-slate-800 whitespace-nowrap">{formatDateVN(detailContract.startDate)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Ngày hết hạn:</span>
-                      <strong className="text-slate-900">
-                        {detailContract.endDate} ({getDaysLeft(detailContract.endDate) <= 0 ? 'Đã hết hạn' : `Còn ${getDaysLeft(detailContract.endDate)} ngày`})
+                      <strong className="text-[#111827] whitespace-nowrap">
+                        {formatDateVN(detailContract.endDate)} ({getDaysLeft(detailContract.endDate) <= 0 ? 'Đã hết hạn' : `Còn ${getDaysLeft(detailContract.endDate)} ngày`})
                       </strong>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Buổi tập PT 1-1:</span>
-                      <strong className="text-city-red">
+                      <strong className="text-[#E11D48]">
                         {detailContract.remainingSessions} / {detailContract.totalSessions || detailContract.remainingSessions} buổi
                       </strong>
                     </div>
@@ -570,7 +587,7 @@ export const ContractsManager: React.FC<ContractsManagerProps> = ({
                     {detailContract.archivedAt && (
                       <div className="flex justify-between text-slate-500 pt-1 border-t border-slate-200">
                         <span>Lưu trữ lúc:</span>
-                        <span>{detailContract.archivedAt} ({detailContract.archiveReason})</span>
+                        <span className="whitespace-nowrap">{formatDateVN(detailContract.archivedAt)} ({detailContract.archiveReason})</span>
                       </div>
                     )}
                   </div>

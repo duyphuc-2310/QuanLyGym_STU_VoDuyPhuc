@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
-  QrCode, ShieldCheck, CheckCircle2, XCircle, Search, 
-  Volume2, VolumeX, RefreshCw, Clock, UserCheck, Flame, Dumbbell,
-  Camera, CameraOff, SwitchCamera, Zap, AlertTriangle
+  QrCode, CheckCircle2, XCircle,
+  Volume2, VolumeX, Flame,
+  Camera, CameraOff, SwitchCamera, Zap, AlertTriangle, ChevronDown, ChevronUp, FlaskConical
 } from 'lucide-react';
 import { CheckInLog, CheckInStatus, Lead, Membership } from '../../types';
+import { formatDateVN } from '../../utils/dateFormat';
 
 interface CheckinScannerProps {
   memberships: Membership[];
@@ -27,6 +28,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
 }) => {
   const [scanInput, setScanInput] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showDemoMode, setShowDemoMode] = useState(false);
   const [filterType, setFilterType] = useState<'ALL' | 'SUCCESS' | 'DENIED'>('ALL');
   const [activeResult, setActiveResult] = useState<{
     status: CheckInStatus;
@@ -446,7 +448,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           name: member.memberName,
           phone: member.memberPhone,
           title: 'GÓI TẬP ĐÃ HẾT HẠN HIỆU LỰC',
-          detail: `Hợp đồng ${member.contractCode} đã hết hạn vào ngày ${member.endDate}.`,
+          detail: `Hợp đồng ${member.contractCode} đã hết hạn vào ngày ${formatDateVN(member.endDate)}.`,
           subDetail: 'Nhân viên lễ tân vui lòng hỗ trợ hội viên tư vấn gia hạn gói mới.',
         };
         setActiveResult(result);
@@ -468,7 +470,7 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           name: member.memberName,
           phone: member.memberPhone,
           title: 'CHECK-IN THÀNH CÔNG (HỢP LỆ)',
-          detail: `Gói tập: ${member.packageName} (Hiệu lực đến ${member.endDate}).`,
+          detail: `Gói tập: ${member.packageName} (Hiệu lực đến ${formatDateVN(member.endDate)}).`,
           subDetail: `Số buổi PT 1-1 còn lại: ${member.remainingSessions} buổi (HLV: ${member.assignedPtName || 'Chưa phân công'}).`,
         };
         setActiveResult(result);
@@ -773,39 +775,36 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-8 space-y-5 sm:space-y-6">
+    <div className="max-w-7xl mx-auto space-y-5">
       
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-city-red animate-ping" />
-            <span>Phân Hệ Vận Hành Cửa Khẩu & Camera QR</span>
-          </div>
-          <h1 className="text-xl sm:text-3xl font-black text-slate-900 mt-1">
-            Kiểm Soát Check-in Ra Vào Realtime
+          <p className="text-xs font-semibold text-[#E11D48]">Vận hành cửa khẩu &amp; quét QR</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111827] mt-0.5">
+            Kiểm soát Check-in ra vào
           </h1>
-          <p className="text-xs text-slate-500">
-            Mở camera trực tiếp trên điện thoại hoặc máy tính để quét mã QR từ tin nhắn Zalo / Cổng Hội Viên.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Mở camera trực tiếp để quét mã QR thẻ hội viên hoặc vé tập thử E-Pass.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${
               soundEnabled
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                : 'bg-slate-100 text-slate-500 border-slate-300'
+                ? 'bg-slate-50 text-[#111827] border-slate-200'
+                : 'bg-slate-100 text-slate-400 border-slate-200'
             }`}
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#E11D48]" /> : <VolumeX className="w-3.5 h-3.5" />}
             <span>Âm thanh: {soundEnabled ? 'Bật' : 'Tắt'}</span>
           </button>
           
-          <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 flex items-center gap-1.5">
+          <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Cổng Turnstile: Sẵn sàng</span>
+            <span>Cổng kiểm soát: Sẵn sàng</span>
           </span>
         </div>
       </div>
@@ -849,10 +848,10 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         
-        {/* Left Col: Real Camera Scanner & Manual/Test Controls */}
-        <div className="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+        {/* Left Col: Real Camera Scanner & Manual/Demo Controls */}
+        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
           
           {/* Camera Controls Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -860,41 +859,41 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
               {!cameraActive ? (
                 <button
                   onClick={() => startCamera(facingMode)}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-[#DC2626] to-[#EF4444] hover:from-red-700 hover:to-red-600 text-white shadow-lg shadow-[#DC2626]/30 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="px-4 py-2 rounded-xl font-semibold text-xs bg-[#E11D48] hover:bg-[#BE123C] text-white flex items-center gap-1.5 transition"
                 >
                   <Camera className="w-4 h-4" />
-                  <span>Bật Camera Quét QR</span>
+                  <span>Bật camera quét QR</span>
                 </button>
               ) : (
                 <button
                   onClick={stopCamera}
-                  className="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-white shadow flex items-center gap-2 transition-all"
+                  className="px-4 py-2 rounded-xl font-semibold text-xs bg-[#111827] hover:bg-slate-800 text-white flex items-center gap-1.5 transition"
                 >
-                  <CameraOff className="w-4 h-4 text-red-400" />
-                  <span>Tắt Camera</span>
+                  <CameraOff className="w-4 h-4 text-rose-400" />
+                  <span>Tắt camera</span>
                 </button>
               )}
 
               <button
                 onClick={handleSwitchCamera}
-                title="Đổi Camera Trước / Sau (Dùng cho điện thoại)"
-                className="px-3 py-2.5 rounded-xl font-bold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1.5 transition-all"
+                title="Đổi camera trước / sau"
+                className="px-3 py-2 rounded-xl font-semibold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition"
               >
-                <SwitchCamera className="w-4 h-4 text-[#DC2626]" />
+                <SwitchCamera className="w-4 h-4 text-slate-600" />
                 <span>
                   {availableCameras.length > 1
-                    ? `Đổi Cam (${activeCameraIndex + 1}/${availableCameras.length})`
+                    ? `Đổi cam (${activeCameraIndex + 1}/${availableCameras.length})`
                     : facingMode === 'environment'
-                    ? 'Cam Sau'
-                    : 'Cam Trước'}
+                    ? 'Cam sau'
+                    : 'Cam trước'}
                 </span>
               </button>
             </div>
 
             {cameraActive && (
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                 <Zap className="w-3 h-3 text-emerald-600 fill-current animate-pulse" />
-                <span>Realtime ({scannerEngine})</span>
+                <span>Đang quét</span>
               </span>
             )}
           </div>
@@ -966,82 +965,93 @@ export const CheckinScanner: React.FC<CheckinScannerProps> = ({
           </div>
 
           {/* Manual Input Field */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-700 uppercase">
-              Hoặc nhập mã QR / Số Điện Thoại kiểm tra nhanh:
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-600">
+              Hoặc nhập mã QR / Số điện thoại kiểm tra nhanh
             </label>
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="vd: 0901234567, HD-2026-0001, TRIAL-..."
+                placeholder="VD: 0901234567, HD-2026-0001, TRIAL-..."
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleExecuteScan()}
-                className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-city-red"
+                className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-[#111827] focus:outline-none focus:border-[#E11D48]"
               />
               <button
                 onClick={() => handleExecuteScan()}
-                className="px-5 py-2.5 bg-city-red hover:bg-city-darkred text-white font-bold rounded-xl text-xs shadow-md shadow-city-red/30 transition-all"
+                className="px-4 py-2 bg-[#111827] hover:bg-[#E11D48] text-white font-semibold rounded-xl text-xs transition"
               >
-                Quét
+                Kiểm tra
               </button>
             </div>
           </div>
 
-          {/* Quick Click Scenario Buttons */}
-          <div className="pt-4 border-t border-slate-100 space-y-2.5">
-            <div className="flex justify-between items-center">
-              <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
-                Kịch bản thử nghiệm nhanh:
+          {/* Chế độ Demo / Test (mặc định thu gọn) */}
+          <div className="pt-3 border-t border-slate-100 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowDemoMode((prev) => !prev)}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600 transition"
+            >
+              <span className="flex items-center gap-1.5">
+                <FlaskConical className="w-3.5 h-3.5 text-slate-400" />
+                <span>Chế độ Demo / Test</span>
               </span>
-              <span className="text-[10px] text-slate-400">Click để test</span>
-            </div>
+              {showDemoMode ? (
+                <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              )}
+            </button>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                onClick={() => handleExecuteScan('0901234567')}
-                className="p-3 text-left rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors"
-              >
-                <p className="font-black flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>1. Hợp Lệ (Võ Duy Phúc)</span>
-                </p>
-                <p className="text-[10px] text-emerald-600 mt-0.5">Gói VIP 12T - Cho phép mở cổng</p>
-              </button>
+            {showDemoMode && (
+              <div className="grid grid-cols-2 gap-2 text-xs pt-0.5">
+                <button
+                  onClick={() => handleExecuteScan('0901234567')}
+                  className="p-2.5 text-left rounded-xl bg-slate-50 hover:bg-slate-100 text-[#111827] border border-slate-200 transition"
+                >
+                  <p className="font-semibold flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="truncate">Hợp lệ (Võ Duy Phúc)</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Gói VIP 12T • Mở cổng</p>
+                </button>
 
-              <button
-                onClick={() => handleExecuteScan('0912333444')}
-                className="p-3 text-left rounded-xl bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-colors"
-              >
-                <p className="font-black flex items-center gap-1">
-                  <span className="text-blue-600">❄</span>
-                  <span>2. Đang Bảo Lưu</span>
-                </p>
-                <p className="text-[10px] text-blue-600 mt-0.5">Nguyễn Thị Bích - Khóa cửa</p>
-              </button>
+                <button
+                  onClick={() => handleExecuteScan('0912333444')}
+                  className="p-2.5 text-left rounded-xl bg-slate-50 hover:bg-slate-100 text-[#111827] border border-slate-200 transition"
+                >
+                  <p className="font-semibold flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span className="truncate">Đang bảo lưu</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Nguyễn Thị Bích • Khóa cổng</p>
+                </button>
 
-              <button
-                onClick={() => handleExecuteScan('0988777666')}
-                className="p-3 text-left rounded-xl bg-red-50 text-red-800 border border-red-200 hover:bg-red-100 transition-colors"
-              >
-                <p className="font-black flex items-center gap-1">
-                  <XCircle className="w-3.5 h-3.5 text-red-600" />
-                  <span>3. Hết Hạn Gói</span>
-                </p>
-                <p className="text-[10px] text-red-600 mt-0.5">Lê Hoàng Nam - Từ chối check-in</p>
-              </button>
+                <button
+                  onClick={() => handleExecuteScan('0988777666')}
+                  className="p-2.5 text-left rounded-xl bg-slate-50 hover:bg-slate-100 text-[#111827] border border-slate-200 transition"
+                >
+                  <p className="font-semibold flex items-center gap-1">
+                    <XCircle className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
+                    <span className="truncate">Hết hạn gói</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Lê Hoàng Nam • Từ chối</p>
+                </button>
 
-              <button
-                onClick={() => handleExecuteScan('TRIAL-882910')}
-                className="p-3 text-left rounded-xl bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100 transition-colors"
-              >
-                <p className="font-black flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-purple-600" />
-                  <span>4. Vé Tập Thử E-Pass</span>
-                </p>
-                <p className="text-[10px] text-purple-600 mt-0.5">Khách từ Landing - Hợp lệ</p>
-              </button>
-            </div>
+                <button
+                  onClick={() => handleExecuteScan('TRIAL-882910')}
+                  className="p-2.5 text-left rounded-xl bg-slate-50 hover:bg-slate-100 text-[#111827] border border-slate-200 transition"
+                >
+                  <p className="font-semibold flex items-center gap-1">
+                    <Flame className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
+                    <span className="truncate">Vé tập thử E-Pass</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Khách đăng ký mới • Hợp lệ</p>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

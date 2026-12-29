@@ -217,11 +217,11 @@ const SAMPLE_AUDIT_LOGS: AuditLog[] = [
   },
 ];
 
-export const AccountManagement: React.FC<AccountManagementProps> = ({ 
+export const AccountManagement: React.FC<AccountManagementProps> = ({
   accounts: externalAccounts,
   onToggleStatus: externalToggleStatus,
   onIssueMemberAccount,
-  onAccountCreated 
+  onAccountCreated
 }) => {
   const [internalAccounts, setInternalAccounts] = useState<SystemAccount[]>(INITIAL_ACCOUNTS);
   const accounts = externalAccounts || internalAccounts;
@@ -373,112 +373,108 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
   const getRoleBadge = (role: UserRole) => {
     switch (role) {
       case 'ADMIN':
-        return <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-200">👑 QUẢN TRỊ VIÊN (ADMIN)</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-900 text-white whitespace-nowrap">Quản trị viên</span>;
       case 'TRAINER':
-        return <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">🏋️ HUẤN LUYỆN VIÊN (PT)</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-[#111827] border border-slate-200 whitespace-nowrap">Huấn luyện viên</span>;
       case 'RECEPTION':
-        return <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-200">🛡️ LỄ TÂN QUẦY</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">Lễ tân</span>;
       case 'MEMBER':
-        return <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">👤 HỘI VIÊN CHÍNH THỨC</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-[#E11D48] border border-rose-200 whitespace-nowrap">Hội viên</span>;
       default:
-        return <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">KHÁCH HÀNG</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 whitespace-nowrap">Khách hàng</span>;
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto space-y-5">
 
-      {/* Top Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* Top Header */}
+      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
-            <KeyRound className="w-4 h-4" />
-            <span>Phân Hệ Quản Trị Cấp Cao (RBAC Security)</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            Phân Quyền & Cấp Tài Khoản Hệ Thống
+          <p className="text-xs font-semibold text-[#E11D48]">Quản lý truy cập</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111827] mt-0.5">
+            Tài khoản &amp; phân quyền hệ thống
           </h1>
-          <p className="text-xs text-slate-500 max-w-2xl mt-1">
-            Chỉ Quản trị viên (Admin) mới có quyền cấp tài khoản đăng nhập cho <strong>Huấn luyện viên (PT)</strong>, <strong>Hội viên (Member)</strong> và <strong>Lễ tân</strong>.
+          <p className="text-xs text-slate-500 max-w-2xl mt-0.5">
+            Cấp mới, khóa/mở tài khoản và kiểm soát quyền truy cập cho Quản trị viên, Huấn luyện viên, Lễ tân và Hội viên.
           </p>
         </div>
 
-        {/* Nút Cấp Tài Khoản Mới */}
         <button
           onClick={() => setIsCreateModalOpen(true)}
-          className="px-6 py-3 rounded-2xl bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white font-bold text-xs shadow-lg shadow-city-red/30 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          className="px-4 py-2.5 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white font-semibold text-xs flex items-center gap-2 transition shrink-0"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Cấp Tài Khoản Mới (HLV / Hội Viên)</span>
+          <span>Cấp tài khoản mới</span>
         </button>
       </div>
 
       {/* KPI Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-slate-400">Tổng Tài Khoản Đã Cấp</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{accounts.length}</p>
-          <span className="text-[10px] text-emerald-600 font-bold">100% bảo mật phân quyền</span>
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Tổng tài khoản</span>
+          <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">{accounts.length}</p>
+          <span className="text-[11px] text-slate-400">Đang quản lý trên hệ thống</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-amber-600">Huấn Luyện Viên (PT)</span>
-          <p className="text-2xl font-black text-amber-700 mt-1">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Huấn luyện viên (PT)</span>
+          <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">
             {accounts.filter((a) => a.role === 'TRAINER').length}
           </p>
-          <span className="text-[10px] text-slate-400">Có quyền quản lý học viên</span>
+          <span className="text-[11px] text-slate-400">Quản lý lịch dạy &amp; giáo án</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-emerald-600">Hội Viên Đã Cấp Quyền</span>
-          <p className="text-2xl font-black text-emerald-700 mt-1">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Hội viên</span>
+          <p className="text-2xl font-bold text-[#E11D48] mt-1 tabular-nums">
             {accounts.filter((a) => a.role === 'MEMBER').length}
           </p>
-          <span className="text-[10px] text-slate-400">Có mã QR động & AI Scanner</span>
+          <span className="text-[11px] text-slate-400">Sử dụng thẻ QR &amp; AI Dinh dưỡng</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-blue-600">Nhân Sự Lễ Tân</span>
-          <p className="text-2xl font-black text-blue-700 mt-1">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Nhân sự lễ tân</span>
+          <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">
             {accounts.filter((a) => a.role === 'RECEPTION').length}
           </p>
-          <span className="text-[10px] text-slate-400">Có quyền Check-in cửa xoay</span>
+          <span className="text-[11px] text-slate-400">Check-in quầy &amp; hợp đồng</span>
         </div>
       </div>
 
-      {/* 3 Sub-View Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 pb-1 border-b border-slate-200">
+      {/* Horizontal Sub-Navigation Tabs */}
+      <div className="flex flex-wrap gap-1 border-b border-slate-200">
         <button
           onClick={() => setActiveSubTab('ACCOUNTS')}
-          className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${activeSubTab === 'ACCOUNTS'
-            ? 'bg-city-red text-white shadow-md shadow-city-red/30'
-            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 -mb-px transition ${activeSubTab === 'ACCOUNTS'
+              ? 'border-[#E11D48] text-[#E11D48]'
+              : 'border-transparent text-slate-500 hover:text-[#111827]'
             }`}
         >
           <Users className="w-4 h-4" />
-          <span>Danh Sách Tài Khoản & Cấp Quyền ({accounts.length})</span>
+          <span>Danh sách tài khoản ({accounts.length})</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('RBAC_MATRIX')}
-          className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${activeSubTab === 'RBAC_MATRIX'
-            ? 'bg-city-red text-white shadow-md shadow-city-red/30'
-            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 -mb-px transition ${activeSubTab === 'RBAC_MATRIX'
+              ? 'border-[#E11D48] text-[#E11D48]'
+              : 'border-transparent text-slate-500 hover:text-[#111827]'
             }`}
         >
           <Shield className="w-4 h-4" />
-          <span>Ma Trận Phân Quyền RBAC (Báo Cáo Luận Văn)</span>
+          <span>Ma trận phân quyền</span>
         </button>
 
         <button
           onClick={() => setActiveSubTab('AUDIT_LOGS')}
-          className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${activeSubTab === 'AUDIT_LOGS'
-            ? 'bg-city-red text-white shadow-md shadow-city-red/30'
-            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 -mb-px transition ${activeSubTab === 'AUDIT_LOGS'
+              ? 'border-[#E11D48] text-[#E11D48]'
+              : 'border-transparent text-slate-500 hover:text-[#111827]'
             }`}
         >
           <History className="w-4 h-4" />
-          <span>Nhật Ký Kiểm Toán Hệ Thống (Audit Logs)</span>
+          <span>Nhật ký hệ thống</span>
         </button>
       </div>
 
@@ -616,13 +612,12 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                                 handleToggleStatus(acc.id);
                               }
                             }}
-                            className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all ${
-                              acc.status === 'ACTIVE'
+                            className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all ${acc.status === 'ACTIVE'
                                 ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
                                 : acc.role === 'MEMBER'
-                                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
-                            }`}
+                                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-sm'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                              }`}
                           >
                             {acc.status === 'ACTIVE' ? (
                               <>
@@ -689,8 +684,8 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                   <td className="p-3 text-center text-slate-300">✕ Không quyền</td>
                 </tr>
                 <tr>
-                  <td className="p-3 font-semibold text-slate-900">3. Phân ca PT, Duyệt nghỉ phép &amp; Chốt Bảng lương PT</td>
-                  <td className="p-3 text-center text-emerald-600 font-black">✓ Phân ca &amp; Chốt PAID</td>
+                  <td className="p-3 font-semibold text-slate-900">3. Phân ca PT, Duyệt nghỉ phép &amp; Chốt bảng lương PT</td>
+                  <td className="p-3 text-center text-emerald-600 font-black">✓ Phân ca &amp; Chốt lương</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
                   <td className="p-3 text-center text-blue-600 font-bold">✓ Gửi đơn &amp; Xem lương</td>
                   <td className="p-3 text-center text-slate-300">✕ Bị ẩn</td>
@@ -884,11 +879,10 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                           department: r.dept,
                         });
                       }}
-                      className={`py-2.5 px-2 rounded-xl font-bold border transition-all flex flex-col items-center justify-center gap-1 ${
-                        newAccountForm.role === r.id
+                      className={`py-2.5 px-2 rounded-xl font-bold border transition-all flex flex-col items-center justify-center gap-1 ${newAccountForm.role === r.id
                           ? 'bg-city-red text-white border-city-red shadow-md scale-[1.02]'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       <r.icon className="w-4 h-4" />
                       <span className="text-[11px]">{r.label}</span>
@@ -972,8 +966,8 @@ export const AccountManagement: React.FC<AccountManagementProps> = ({
                         newAccountForm.department.includes('Pro')
                           ? 'CityPro 6 Tháng'
                           : newAccountForm.department.includes('Basic')
-                          ? 'CityBasic 1 Tháng'
-                          : 'CityVIP 12 Tháng'
+                            ? 'CityBasic 1 Tháng'
+                            : 'CityVIP 12 Tháng'
                       }
                       onChange={(e) =>
                         setNewAccountForm({

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  Users, Search, UserCheck, Flame, Phone, Calendar, 
-  ArrowRight, CheckCircle2, QrCode, Filter, Sparkles, Zap
+import {
+  Search, UserCheck, Phone, Calendar,
+  CheckCircle2, QrCode, Filter, Sparkles
 } from 'lucide-react';
 import { Lead, Membership } from '../../types';
 import { NewContractModal } from '../../components/modals/NewContractModal';
+import { formatDateVN } from '../../utils/dateFormat';
 
 interface LeadCRMProps {
   leads: Lead[];
@@ -39,71 +40,67 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
   const conversionRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(1) : '0';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
-      
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+    <div className="max-w-7xl mx-auto space-y-5">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200">
         <div>
-          <div className="flex items-center gap-2 text-city-red font-black text-xs uppercase tracking-wider">
-            <Users className="w-4 h-4" />
-            <span>Phân Hệ Phễu Bán Hàng & Chăm Sóc Khách Hàng</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            CRM Khách Vãng Lai & Vé Tập Thử E-Pass
+          <p className="text-xs font-semibold text-[#E11D48]">Chăm sóc khách hàng &amp; chuyển đổi</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111827] mt-0.5">
+            Khách tập thử (CRM) &amp; duyệt đơn VietQR
           </h1>
-          <p className="text-xs text-slate-500">
-            Khách hàng đăng ký từ Landing Page được tự động đồng bộ theo thời gian thực về phễu CRM này.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Khách hàng đăng ký tập thử hoặc thanh toán gói từ trang chủ được đồng bộ trực tiếp tại đây.
           </p>
         </div>
 
-        <div className="px-4 py-2 bg-red-50 border border-city-red/30 rounded-2xl flex items-center gap-2 text-city-red font-black text-xs">
-          <Sparkles className="w-4 h-4" />
+        <div className="px-3.5 py-2 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-1.5 text-[#E11D48] font-semibold text-xs shrink-0">
+          <Sparkles className="w-3.5 h-3.5" />
           <span>Tỷ lệ chuyển đổi: {conversionRate}%</span>
         </div>
       </div>
 
       {/* KPI Funnel */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-slate-400">1. Đăng Ký Mới Từ Landing</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{totalLeads}</p>
-          <p className="text-[10px] text-slate-500">Khách gửi thông tin qua web</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Tổng đăng ký mới</span>
+          <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">{totalLeads}</p>
+          <p className="text-[11px] text-slate-400">Từ trang giới thiệu</p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/40 shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-amber-700">2. Chờ Kích Hoạt HĐ</span>
-          <p className="text-2xl font-black text-amber-600 mt-1">{pendingApprovalLeads}</p>
-          <p className="text-[10px] text-amber-800">Đã thanh toán - Chờ xác nhận HĐ</p>
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-amber-200">
+          <span className="text-xs font-semibold text-amber-700">Chờ kích hoạt HĐ</span>
+          <p className="text-2xl font-bold text-amber-600 mt-1 tabular-nums">{pendingApprovalLeads}</p>
+          <p className="text-[11px] text-slate-500">Đã thanh toán VietQR</p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-slate-400">3. Đã Quét Đến Tập Thử</span>
-          <p className="text-2xl font-black text-purple-600 mt-1">{checkedInLeads}</p>
-          <p className="text-[10px] text-slate-500">Đã trải nghiệm phòng tập</p>
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Đã đến tập thử</span>
+          <p className="text-2xl font-bold text-[#111827] mt-1 tabular-nums">{checkedInLeads}</p>
+          <p className="text-[11px] text-slate-400">Đã check-in trải nghiệm</p>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-slate-400">4. Đã Chốt Gói Hội Viên</span>
-          <p className="text-2xl font-black text-emerald-600 mt-1">{convertedLeads}</p>
-          <p className="text-[10px] text-slate-500">Đã chuyển thành hội viên chính thức</p>
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
+          <span className="text-xs font-semibold text-slate-500">Đã chốt hội viên</span>
+          <p className="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">{convertedLeads}</p>
+          <p className="text-[11px] text-slate-400">Đã chuyển đổi thành công</p>
         </div>
       </div>
 
       {/* Search & Filter */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-3 items-center justify-between">
         <div className="flex-1 min-w-[240px] relative">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Tìm theo tên khách hàng, số điện thoại, mã vé E-Pass..."
+            placeholder="Tìm theo tên khách hàng, số điện thoại, mã vé..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-city-red"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#E11D48]"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs">
-          <span className="text-slate-400 font-bold mr-1 flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-slate-400 font-semibold mr-1 flex items-center gap-1">
             <Filter className="w-3.5 h-3.5" />
             Trạng thái:
           </span>
@@ -111,15 +108,15 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
             { id: 'ALL', label: 'Tất cả' },
             { id: 'NEW', label: 'Mới đăng ký' },
             { id: 'PAID_PENDING_APPROVAL', label: `Chờ duyệt VietQR (${pendingApprovalLeads})` },
-            { id: 'TRIAL_CHECKED_IN', label: 'Đã check-in tập' },
+            { id: 'TRIAL_CHECKED_IN', label: 'Đã tập thử' },
             { id: 'CONVERTED', label: 'Đã mua gói' },
           ].map((st) => (
             <button
               key={st.id}
               onClick={() => setStatusFilter(st.id)}
-              className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all ${
+              className={`px-3 py-1.5 rounded-xl font-semibold text-[11px] transition ${
                 statusFilter === st.id
-                  ? 'bg-slate-900 text-white shadow'
+                  ? 'bg-[#111827] text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -130,73 +127,79 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[11px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
               <tr>
-                <th className="p-4">Mã Vé E-Pass</th>
-                <th className="p-4">Khách Hàng</th>
-                <th className="p-4">Số Điện Thoại</th>
-                <th className="p-4">Dịch Vụ Quan Tâm</th>
-                <th className="p-4">Ngày Đăng Ký</th>
-                <th className="p-4">Trạng Thái Lead</th>
-                <th className="p-4 text-right">Hành Động Chăm Sóc</th>
+                <th className="py-3 px-4 whitespace-nowrap">Mã vé</th>
+                <th className="py-3 px-4">Khách hàng</th>
+                <th className="py-3 px-4 whitespace-nowrap">Số điện thoại</th>
+                <th className="py-3 px-4">Dịch vụ quan tâm</th>
+                <th className="py-3 px-4 whitespace-nowrap">Ngày đăng ký</th>
+                <th className="py-3 px-4 whitespace-nowrap">Trạng thái</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {filteredLeads.map((lead) => (
-                <tr key={lead.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-4 font-mono font-bold text-city-red flex items-center gap-1.5">
-                    <QrCode className="w-4 h-4 text-city-red" />
-                    <span>{lead.ticketCode}</span>
+                <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="py-3.5 px-4 font-mono font-semibold text-[#E11D48] whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <QrCode className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
+                      {lead.ticketCode}
+                    </span>
                   </td>
 
-                  <td className="p-4 font-bold text-slate-900 text-sm">{lead.fullName}</td>
+                  <td className="py-3.5 px-4 font-semibold text-[#111827] text-sm whitespace-nowrap">
+                    {lead.fullName}
+                  </td>
 
-                  <td className="p-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     <a
                       href={`tel:${lead.phone}`}
-                      className="text-slate-700 hover:text-city-red font-semibold flex items-center gap-1"
+                      className="text-slate-700 hover:text-[#E11D48] font-medium inline-flex items-center gap-1 whitespace-nowrap"
                     >
-                      <Phone className="w-3 h-3 text-slate-400" />
+                      <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                       <span>{lead.phone}</span>
                     </a>
                   </td>
 
-                  <td className="p-4">
-                    <span className="font-semibold text-slate-800">{lead.service}</span>
+                  <td className="py-3.5 px-4">
+                    <span className="font-medium text-[#111827]">{lead.service}</span>
                   </td>
 
-                  <td className="p-4 text-slate-500 flex items-center gap-1">
-                    <Calendar className="w-3 h-3 text-slate-400" />
-                    <span>{lead.date}</span>
+                  <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                      {formatDateVN(lead.date)}
+                    </span>
                   </td>
 
-                  <td className="p-4">
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     {lead.status === 'NEW' && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-700 border border-amber-200">
-                        Mới Đăng Ký
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+                        Mới đăng ký
                       </span>
                     )}
                     {lead.status === 'PAID_PENDING_APPROVAL' && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm flex items-center gap-1 w-fit animate-pulse">
-                        ⚡ Đã Trả VietQR (Chờ Duyệt)
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                        Chờ duyệt VietQR
                       </span>
                     )}
                     {lead.status === 'TRIAL_CHECKED_IN' && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-purple-100 text-purple-700 border border-purple-200">
-                        Đã Quét Đến Tập Thử
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-[#111827] border border-slate-200 whitespace-nowrap">
+                        Đã tập thử
                       </span>
                     )}
                     {lead.status === 'CONVERTED' && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 border border-emerald-200">
-                        Đã Mua Gói Hội Viên
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                        Đã mua gói
                       </span>
                     )}
                   </td>
 
-                  <td className="p-4 text-right space-x-2">
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
                     {lead.status === 'PAID_PENDING_APPROVAL' ? (
                       <button
                         onClick={() => {
@@ -206,22 +209,22 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
                             setSelectedLeadForConvert(lead);
                           }
                         }}
-                        className="px-3.5 py-1.5 rounded-xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white shadow-md flex items-center gap-1.5 ml-auto text-xs hover:scale-105 active:scale-95 transition-all"
-                        title="Xác nhận thanh toán & kích hoạt hợp đồng hội viên"
+                        className="px-3 py-1.5 rounded-xl font-semibold bg-[#111827] hover:bg-[#E11D48] text-white inline-flex items-center gap-1.5 text-xs transition whitespace-nowrap"
+                        title="Xác nhận thanh toán và kích hoạt hợp đồng hội viên"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Xác Nhận & Kích Hoạt HĐ</span>
+                        <span>Duyệt &amp; kích hoạt HĐ</span>
                       </button>
                     ) : lead.status !== 'CONVERTED' ? (
                       <button
                         onClick={() => setSelectedLeadForConvert(lead)}
-                        className="px-3 py-1.5 rounded-xl font-bold bg-gradient-to-r from-city-red to-city-accent hover:from-city-darkred hover:to-city-red text-white shadow-sm flex items-center gap-1.5 ml-auto text-xs"
+                        className="px-3 py-1.5 rounded-xl font-semibold bg-[#E11D48] hover:bg-[#BE123C] text-white inline-flex items-center gap-1.5 text-xs transition whitespace-nowrap"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
-                        <span>Chốt Gói Hội Viên</span>
+                        <span>Chốt gói hội viên</span>
                       </button>
                     ) : (
-                      <span className="text-emerald-600 font-bold text-xs inline-flex items-center gap-1">
+                      <span className="text-emerald-600 font-semibold text-xs inline-flex items-center gap-1 whitespace-nowrap">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Đã kích hoạt HĐ
                       </span>
@@ -248,8 +251,6 @@ export const LeadCRM: React.FC<LeadCRMProps> = ({
           }}
         />
       )}
-
     </div>
   );
 };
-
