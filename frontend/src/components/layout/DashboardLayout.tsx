@@ -159,35 +159,31 @@ const ROLE_NAV_GROUPS: Record<UserRole, NavGroupDef[]> = {
   ],
   MEMBER: [
     {
-      groupTitle: 'Dịch Vụ Hội Viên',
+      groupTitle: 'Cổng Hội Viên',
       items: [
         {
           id: 'member_portal',
-          label: 'Thẻ QR 60s & InBody',
-          description: 'Mã QR Check-in tự đổi 60s, hạn hợp đồng & chỉ số InBody',
+          label: 'Thẻ QR & InBody',
+          description: 'Thẻ tập QR tự đổi 60 giây và chỉ số thể chất',
           icon: ShieldCheck,
-          badge: 'QR 60s',
         },
         {
           id: 'member_pt_booking',
-          label: 'Đặt Lịch PT & Đánh Giá',
-          description: 'Đặt lịch PT 1-1 theo ca rảnh, xem ghi chú & chấm sao HLV',
+          label: 'Đặt lịch PT',
+          description: 'Đặt lịch tập 1-1 cùng huấn luyện viên và đánh giá',
           icon: Calendar,
-          badge: '1-1',
         },
         {
           id: 'workouts',
-          label: 'Giáo Án Tập Cá Nhân',
-          description: 'Xem lịch tập theo thứ do PT giao & đánh dấu hoàn thành',
+          label: 'Giáo án tập',
+          description: 'Lịch tập cá nhân theo tuần và theo dõi tiến độ',
           icon: ClipboardList,
-          badge: 'Lịch tập',
         },
         {
           id: 'nutrition',
-          label: 'AI Dinh Dưỡng & Góp Ý PT',
-          description: 'Quét món ăn AI Camera, thực đơn TDEE & nhận xét của PT',
+          label: 'AI Dinh dưỡng',
+          description: 'Phân tích bữa ăn, nhật ký và gợi ý khẩu phần',
           icon: Sparkles,
-          badge: 'AI',
         },
       ],
     },
@@ -212,9 +208,9 @@ const ROLE_META: Record<UserRole, { subtitle: string; badgeLabel: string; breadc
     breadcrumbRoot: 'Cổng Huấn Luyện Viên (PT)',
   },
   MEMBER: {
-    subtitle: 'Cổng Hội Viên 24/7',
-    badgeLabel: 'Hội Viên',
-    breadcrumbRoot: 'Cổng Hội Viên (Member)',
+    subtitle: 'Hội Viên 24/7',
+    badgeLabel: 'Hội viên',
+    breadcrumbRoot: 'Cổng Hội Viên',
   },
   GUEST: {
     subtitle: 'Khách Vãng Lai',

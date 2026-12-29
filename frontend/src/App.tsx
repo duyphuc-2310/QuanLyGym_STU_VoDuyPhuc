@@ -2086,7 +2086,7 @@ export default function App() {
                   />
                 )}
                 {currentTab === 'workouts' && (
-                  <div className="max-w-6xl mx-auto px-4 py-8">
+                  <div className="max-w-6xl mx-auto">
                     <MemberWorkoutView
                       member={currentMemberData}
                       workoutPlans={workoutPlans}
@@ -2095,7 +2095,7 @@ export default function App() {
                   </div>
                 )}
                 {currentTab === 'nutrition' && (
-                  <div className="max-w-6xl mx-auto px-4 py-8">
+                  <div className="max-w-6xl mx-auto">
                     <SmartNutritionPlanner
                       memberWeight={68.2}
                       memberHeight={172}

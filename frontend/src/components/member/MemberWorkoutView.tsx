@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import {
   Dumbbell, CheckCircle2, Circle, Clock, Flame, UserCheck,
-  ExternalLink, Info, Calendar, Award, BookOpen
+  ExternalLink, Info, Calendar, BookOpen
 } from 'lucide-react';
 import { Membership, WorkoutPlanEntry, WorkoutPlanItemEntry } from '../../types';
 import { DAY_OF_WEEK_LABELS, MUSCLE_GROUP_LABELS } from '../../data/v4SeedData';
+import { formatDateVN } from '../../utils/dateFormat';
 
 interface MemberWorkoutViewProps {
   member: Membership;
@@ -28,7 +29,11 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
         p.status === 'ACTIVE' &&
         Boolean(member.memberPhone) &&
         p.memberPhone === member.memberPhone &&
-        !workoutPlans.some((other) => other.status === 'ACTIVE' && other.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase())
+        !workoutPlans.some(
+          (other) =>
+            other.status === 'ACTIVE' &&
+            other.memberName.trim().toLowerCase() === member.memberName.trim().toLowerCase()
+        )
     ) ||
     null;
 
@@ -41,14 +46,14 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
 
   if (!myActivePlan) {
     return (
-      <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-3 shadow-sm">
-        <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
-          <Dumbbell className="w-7 h-7" />
+      <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3">
+        <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+          <Dumbbell className="w-6 h-6" />
         </div>
-        <h3 className="text-xl font-black text-slate-900">Chưa Có Giáo Án Cá Nhân Hóa Được Giao</h3>
+        <h3 className="text-lg font-bold text-[#111827]">Chưa có giáo án tập luyện</h3>
         <p className="text-sm text-slate-500 max-w-md mx-auto">
-          Huấn luyện viên phụ trách ({member.assignedPtName || 'Bộ phận PT CITYGYM'}) sẽ thiết kế lịch tập cá nhân hóa
-          từ kho bài tập chuẩn Free Exercise DB và giao trực tiếp vào tài khoản của bạn.
+          Huấn luyện viên phụ trách ({member.assignedPtName || 'Bộ phận PT CITYGYM'}) sẽ sớm thiết kế lịch tập phù hợp
+          với thể trạng và cập nhật trực tiếp tại đây.
         </p>
       </div>
     );
@@ -66,64 +71,64 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
   const dayProgress = dayItems.length > 0 ? Math.round((dayCompleted / dayItems.length) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      {/* HEADER GIÁO ÁN */}
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-white rounded-3xl p-6 md:p-8 shadow-xl space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 text-xs font-black uppercase">
-              <Award className="w-3.5 h-3.5" />
-              Giáo Án Cá Nhân Hóa • Free Exercise DB (GitHub)
-            </span>
-            <h2 className="text-2xl font-black leading-tight">{myActivePlan.title}</h2>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+    <div className="space-y-5">
+      {/* HEADER GIÁO ÁN SÁNG TỐI GIẢN */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[#E11D48]">Giáo án cá nhân hóa</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#111827] leading-tight">
+              {myActivePlan.title}
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 pt-0.5">
               <span className="flex items-center gap-1.5">
-                <UserCheck className="w-4 h-4 text-emerald-400" />
-                HLV Thiết kế: <strong className="text-white">{myActivePlan.ptName}</strong>
+                <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                HLV thiết kế: <strong className="text-[#111827]">{myActivePlan.ptName}</strong>
               </span>
               <span className="flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-amber-400" />
-                Mục tiêu: <strong className="text-white">{myActivePlan.goal}</strong>
+                <Flame className="w-3.5 h-3.5 text-slate-400" />
+                Mục tiêu: <strong className="text-[#111827]">{myActivePlan.goal}</strong>
               </span>
               <span className="flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-sky-400" />
-                Áp dụng: {myActivePlan.startDate} → {myActivePlan.endDate || 'Đang duy trì'}
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                Thời gian: {formatDateVN(myActivePlan.startDate)} →{' '}
+                {myActivePlan.endDate ? formatDateVN(myActivePlan.endDate) : 'Đang duy trì'}
               </span>
             </div>
           </div>
 
-          {/* Tiến độ tuần */}
-          <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 min-w-[230px]">
-            <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-              <span className="text-slate-300">TIẾN ĐỘ TUÂN THỦ GIÁO ÁN</span>
-              <span className="text-emerald-400 font-black">{overallProgress}%</span>
+          {/* Tiến độ tổng */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 min-w-[230px]">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="font-medium text-slate-600">Tiến độ hoàn thành</span>
+              <span className="font-bold text-[#111827]">{overallProgress}%</span>
             </div>
-            <div className="h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-red-500 to-emerald-500 rounded-full transition-all duration-500"
+                className="h-full bg-[#E11D48] rounded-full transition-all duration-300"
                 style={{ width: `${overallProgress}%` }}
               />
             </div>
-            <p className="text-[11px] text-slate-300 mt-1.5">
-              Đã hoàn thành <strong className="text-white">{completedItems}/{totalItems}</strong> hạng mục bài tập
+            <p className="text-[11px] text-slate-500 mt-1.5">
+              Đã hoàn thành <strong className="text-[#111827]">{completedItems}/{totalItems}</strong> bài tập
             </p>
           </div>
         </div>
 
         {myActivePlan.notes && (
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#E11D48] shrink-0 mt-0.5" />
             <span>
-              <strong>Lưu ý từ HLV {myActivePlan.ptName}:</strong> {myActivePlan.notes}
+              <strong className="text-[#111827]">Lưu ý từ HLV {myActivePlan.ptName}:</strong> {myActivePlan.notes}
             </span>
           </div>
         )}
       </div>
 
-      {/* CHỌN NGÀY TẬP TRONG TUẦN (day_of_week: 2..8) */}
-      <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
+      {/* CHỌN NGÀY TẬP & DANH SÁCH BÀI TẬP */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {[2, 3, 4, 5, 6, 7, 8].map((day) => {
               const count = myActivePlan.items.filter((i) => i.dayOfWeek === day).length;
               const doneCount = myActivePlan.items.filter((i) => i.dayOfWeek === day && i.isCompleted).length;
@@ -133,23 +138,23 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
                   key={day}
                   type="button"
                   onClick={() => setSelectedDay(day)}
-                  className={`px-3.5 py-2 rounded-2xl text-xs font-black border transition flex items-center gap-2 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-red-600 text-white border-red-600 shadow'
+                      ? 'bg-[#E11D48] text-white border-[#E11D48]'
                       : count > 0
-                      ? 'bg-slate-50 text-slate-800 border-slate-200 hover:border-red-300'
-                      : 'bg-white text-slate-400 border-slate-100'
+                      ? 'bg-white text-[#111827] border-slate-200 hover:bg-slate-50'
+                      : 'bg-slate-50 text-slate-400 border-slate-100 hover:text-slate-600'
                   }`}
                 >
                   <span>{DAY_OF_WEEK_LABELS[day]}</span>
                   {count > 0 && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
                         isSelected
                           ? 'bg-white/20 text-white'
                           : doneCount === count
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-slate-200 text-slate-700'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {doneCount}/{count}
@@ -161,35 +166,33 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
           </div>
 
           {dayItems.length > 0 && (
-            <span className="text-xs font-extrabold text-slate-600">
-              Tiến độ {DAY_OF_WEEK_LABELS[selectedDay]}:{' '}
-              <strong className="text-emerald-600">
+            <span className="text-xs text-slate-500">
+              {DAY_OF_WEEK_LABELS[selectedDay]}:{' '}
+              <strong className="text-[#111827]">
                 {dayCompleted}/{dayItems.length} bài ({dayProgress}%)
               </strong>
             </span>
           )}
         </div>
 
-        {/* DANH SÁCH BÀI TẬP TRONG NGÀY */}
         {dayItems.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-            {DAY_OF_WEEK_LABELS[selectedDay]} là ngày nghỉ phục hồi cơ (Rest & Active Recovery). Hãy ngủ đủ 7–8 tiếng!
+          <div className="py-10 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            {DAY_OF_WEEK_LABELS[selectedDay]} là ngày nghỉ phục hồi cơ bắp. Hãy ngủ đủ 7–8 tiếng và uống đủ nước.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {dayItems.map((item, index) => (
               <div
                 key={item.id}
-                className={`p-4 sm:p-5 rounded-2xl border-2 transition ${
+                className={`p-4 rounded-xl border transition ${
                   item.isCompleted
-                    ? 'bg-emerald-50/50 border-emerald-300'
+                    ? 'bg-slate-50/80 border-slate-200'
                     : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    {/* Ảnh minh họa bài tập từ Free Exercise DB */}
-                    <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -200,87 +203,86 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
                           }}
                         />
                       ) : (
-                        <Dumbbell className="w-7 h-7 text-slate-400" />
+                        <Dumbbell className="w-6 h-6 text-slate-400" />
                       )}
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-black">
-                          Bài #{index + 1}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded bg-[#111827] text-white text-[10px] font-bold">
+                          Bài {index + 1}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">
                           {MUSCLE_GROUP_LABELS[item.muscleGroup] || item.muscleGroup}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
-                          {item.equipment}
-                        </span>
+                        <span className="text-[11px] text-slate-400">• {item.equipment}</span>
                       </div>
 
                       <h4
-                        className={`text-base font-black ${
-                          item.isCompleted ? 'line-through text-slate-500' : 'text-slate-900'
+                        className={`text-sm font-bold ${
+                          item.isCompleted ? 'line-through text-slate-400' : 'text-[#111827]'
                         }`}
                       >
                         {item.exerciseName}
                       </h4>
 
-                      {/* Thông số cá nhân hóa: Sets - Reps - Target Weight - Rest */}
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                        <span className="px-3 py-1 rounded-xl bg-slate-100 text-slate-900 text-xs font-black">
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-[#111827] font-semibold">
                           {item.sets} hiệp × {item.reps}
                         </span>
-                        <span className="px-3 py-1 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">
-                          Mức tạ: {item.targetWeightKg && item.targetWeightKg > 0 ? `${item.targetWeightKg} kg` : 'Bodyweight'}
+                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                          Mức tạ:{' '}
+                          {item.targetWeightKg && item.targetWeightKg > 0
+                            ? `${item.targetWeightKg} kg`
+                            : 'Trọng lượng cơ thể'}
                         </span>
-                        <span className="px-3 py-1 rounded-xl bg-sky-50 text-sky-800 text-xs font-bold flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
+                        <span className="px-2.5 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-600 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-400" />
                           Nghỉ {item.restSeconds}s
                         </span>
                       </div>
 
                       {item.ptInstruction && (
-                        <p className="text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80 mt-1">
-                          <strong className="text-slate-800">Chỉ dẫn HLV:</strong> {item.ptInstruction}
+                        <p className="text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 mt-1">
+                          <strong className="text-[#111827]">Chỉ dẫn HLV:</strong> {item.ptInstruction}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* Cụm nút Hướng dẫn / Video & Tick hoàn thành */}
                   <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => onToggleWorkoutItem(myActivePlan.id, item.id)}
-                      className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition shadow-sm ${
+                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
                         item.isCompleted
-                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                          : 'bg-slate-900 text-white hover:bg-red-600'
+                          ? 'bg-slate-200 text-[#111827] hover:bg-slate-300'
+                          : 'bg-[#111827] text-white hover:bg-[#E11D48]'
                       }`}
                     >
                       {item.isCompleted ? (
                         <>
-                          <CheckCircle2 className="w-4 h-4" />
-                          Đã Hoàn Thành
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#E11D48]" />
+                          Đã hoàn thành
                         </>
                       ) : (
                         <>
-                          <Circle className="w-4 h-4" />
-                          Tick Hoàn Thành
+                          <Circle className="w-3.5 h-3.5" />
+                          Đánh dấu hoàn thành
                         </>
                       )}
                     </button>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       {item.instructions && (
                         <button
                           type="button"
                           onClick={() =>
                             setExpandedInstructionId(expandedInstructionId === item.id ? null : item.id)
                           }
-                          className="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700 flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-medium text-slate-600 flex items-center gap-1 transition"
                         >
-                          <BookOpen className="w-3.5 h-3.5" />
+                          <BookOpen className="w-3 h-3" />
                           Kỹ thuật
                         </button>
                       )}
@@ -289,9 +291,9 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
                           href={item.videoUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 text-[11px] font-bold text-slate-700 flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-[#E11D48] hover:text-[#E11D48] text-[11px] font-medium text-slate-600 flex items-center gap-1 transition"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
+                          <ExternalLink className="w-3 h-3" />
                           Video
                         </a>
                       )}
@@ -300,8 +302,8 @@ export const MemberWorkoutView: React.FC<MemberWorkoutViewProps> = ({
                 </div>
 
                 {expandedInstructionId === item.id && item.instructions && (
-                  <div className="mt-3 pt-3 border-t border-slate-200 text-xs text-slate-700 leading-relaxed">
-                    <strong>Hướng dẫn kỹ thuật chuẩn (Free Exercise DB Việt hóa):</strong> {item.instructions}
+                  <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+                    <strong className="text-[#111827]">Hướng dẫn kỹ thuật:</strong> {item.instructions}
                   </div>
                 )}
               </div>
